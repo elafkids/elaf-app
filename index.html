@@ -830,7 +830,32 @@ function b64ToU8(str){
 }
 function updatePushBtn(on){
   const b=document.getElementById('pushBtn');
-  if(b)b.textContent=on?'🔔 الإشعارات شغالة':'🔔 تشغيل الإشعارات';
+  if(!b)return;
+  if(on){b.textContent='🔔 الإشعارات شغالة على الجهاز ده';return;}
+  if(iosNeedsInstall()){b.textContent='📲 ثبّت إيلاف شات على الشاشة الرئيسية';return;}
+  b.textContent='🔔 تشغيل الإشعارات';
+}
+function isIOS(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function isStandalone(){return (window.navigator.standalone===true)||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);}
+function iosNeedsInstall(){return isIOS()&&!isStandalone();}
+function iosInstallHint(){
+  let m=document.getElementById('iosHint');
+  if(!m){
+    m=document.createElement('div');
+    m.id='iosHint';
+    m.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(10,10,20,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+    m.innerHTML='<div style="background:#fff;color:#14141B;border-radius:24px;padding:20px;max-width:420px;width:100%;font-family:inherit;direction:rtl;box-shadow:0 20px 50px rgba(0,0,0,.3)">'
+      +'<div style="font-size:19px;font-weight:900;margin-bottom:10px">عشان الإشعارات تشتغل على الآيفون 📲</div>'
+      +'<div style="font-size:14.5px;line-height:2;color:#3a3a48">الآيفون مش بيسمح بالإشعارات من داخل سفاري. لازم تضيف إيلاف شات على الشاشة الرئيسية:<br>'
+      +'1) دوس على زرار المشاركة <b>⬆️</b> تحت في سفاري.<br>'
+      +'2) اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.<br>'
+      +'3) افتح إيلاف شات من الأيقونة اللي على الشاشة، وبعدها من «حسابي» دوس «تشغيل الإشعارات».</div>'
+      +'<button id="iosHintOk" style="margin-top:16px;width:100%;padding:14px;border:0;border-radius:16px;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(95deg,#EC1B6E,#E00050)">تمام، فهمت</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('#iosHintOk').onclick=()=>m.remove();
+    m.onclick=(e)=>{if(e.target===m)m.remove();};
+  }
+  m.style.display='flex';
 }
 async function pushState(){
   try{
@@ -843,7 +868,8 @@ async function pushState(){
 }
 async function enablePush(){
   if(!me)return;
-  if(!('serviceWorker' in navigator)||!('PushManager' in window))return toast('المتصفح ده مش بيدعم إشعارات الخلفية.',4000);
+  if(iosNeedsInstall())return iosInstallHint();
+  if(!('serviceWorker' in navigator)||!('PushManager' in window))return toast('المتصفح ده مش بيدعم إشعارات الخلفية. جرّب كروم أو سفاري على الآيفون بعد ما تضيف التطبيق للشاشة الرئيسية.',5000);
   try{
     const perm=await Notification.requestPermission();
     if(perm!=='granted')return toast('لازم تسمح بالإشعارات من إعدادات المتصفح.',4500);
@@ -855,9 +881,11 @@ async function enablePush(){
     const{error}=await sb.from('push_subs').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
     if(error)throw error;
     updatePushBtn(true);
-    toast('جهازك اتسجل للإشعارات 🔔 — التوصيل نفسه لسه بيتفعّل، وهشتغل عليه دلوقتي.',4500);
+    toast('تم ✅ الإشعارات شغالة على الجهاز ده. هتوصلك الرسايل والمكالمات حتى لو التطبيق مقفول.',4500);
   }catch(e){
-    toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||e),5000);
+    const msg=(e&&e.message)||String(e);
+    if(/denied|notallowed/i.test(msg))toast('الإشعارات مرفوضة من إعدادات المتصفح. افتح إعدادات الموقع واسمح بالإشعارات.',5000);
+    else toast('مش قادر أفعّل الإشعارات: '+msg,5000);
   }
 }
 function wirePushUI(){
