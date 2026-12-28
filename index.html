@@ -318,9 +318,9 @@ body.dark .q-item:active{background:#22222C}
       </div>
       <div style="padding:0 16px">
         <div style="display:flex;gap:8px;margin-bottom:12px">
-          <button data-lang="ar" style="flex:1;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي مصري</button>
-          <button data-lang="g" style="flex:1;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي خليجي</button>
-          <button data-lang="en" style="flex:1;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">English</button>
+          <button data-lang="ar" style="flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي مصري</button>
+          <button data-lang="g" style="flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي خليجي</button>
+          <button data-lang="en" style="flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">English</button>
         </div>
         <button class="btn ghost" id="quranBtn" style="margin-bottom:10px">🎧 اسمع قرآن</button>
         <button class="btn ghost" id="podBtn" style="margin-bottom:10px">🎙 بودكاست مشهورين</button>
@@ -1315,8 +1315,9 @@ init();
   function paintPicker(){
     document.querySelectorAll('[data-lang]').forEach(function(b){
       var on = b.getAttribute('data-lang') === lang;
-      b.style.background = on ? 'linear-gradient(95deg,var(--pink),var(--pink2))' : '#F1F1F7';
+      b.style.background = on ? 'linear-gradient(95deg,var(--pink),var(--pink2))' : 'rgba(140,140,160,.18)';
       b.style.color = on ? '#fff' : 'var(--ink)';
+      b.style.opacity = '1';
     });
   }
   document.addEventListener('DOMContentLoaded', function(){
