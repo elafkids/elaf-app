@@ -345,8 +345,32 @@ async function sendPhoto(file){if(!current)return;toast('بنرفع الصورة
 $('#micBtn').onclick=async()=>{if(recorder&&recorder.state==='recording'){recorder.stop();return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];recStartAt=Date.now();recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm'});recorder.ondataavailable=(e)=>{if(e.data.size)recChunks.push(e.data);};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#micBtn').classList.remove('rec');$('#micBtn').textContent='🎤';const dur=Date.now()-recStartAt;const blob=new Blob(recChunks,{type:'audio/webm'});if(dur<700){toast('التسجيل قصير جدًا');return;}try{const path=current.conversation_id+'/'+crypto.randomUUID()+'.webm';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'audio/webm'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'voice',media_url:pub.publicUrl,duration_ms:dur});}catch(e){toast('الفويس مش اترفع: '+(e.message||''));}};recorder.start();$('#micBtn').classList.add('rec');$('#micBtn').textContent='⏹';toast('بنسجل... دوس تاني عشان تبعت',2500);}catch(e){toast('محتاج إذن المايك');}};
 function sendTyping(){if(!current||!typingChannel)return;if(typingStop)return;typingChannel.send({type:'broadcast',event:'typing',payload:{name:myProfile.display_name,id:me.id}});typingStop=setTimeout(()=>{typingStop=null;},2200);}
 function joinTyping(){if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}typingChannel=sb.channel('typing:'+current.conversation_id,{config:{broadcast:{self:false}}});typingChannel.on('broadcast',{event:'typing'},({payload})=>{if(!payload||payload.id===me.id)return;$('#chatStatus').innerHTML='<span class="typing-dot">يكتب...</span>';clearTimeout(typingTimer);typingTimer=setTimeout(()=>{$('#chatStatus').textContent='';},2600);});typingChannel.subscribe();}
-function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe();}
-function notify(row,chat){const who=(chat&&chat.peer_name)||'رسالة جديدة';const text=row.kind==='text'?row.body:row.kind==='image'?'📷 صورة':'🎤 فويس';toast(who+': '+text,4000);try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){new Notification('إيلاف — '+who,{body:text,icon:'icon-512.png'});}}catch(e){}}
+function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();try{beep('msg');}catch(e){}}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe();}
+
+/* ================= notification sounds (Web Audio, no files) ================= */
+let AC=null;
+function audioUnlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
+['touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,audioUnlock,{passive:true}));
+function beep(kind){
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const t0=AC.currentTime+0.01;
+    const notes=kind==='call'?[880,1180,880]:[880,1320];
+    notes.forEach((f,i)=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type='sine';o.frequency.value=f;
+      const at=t0+i*0.15;
+      g.gain.setValueAtTime(0.0001,at);
+      g.gain.exponentialRampToValueAtTime(0.16,at+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,at+0.14);
+      o.connect(g);g.connect(AC.destination);o.start(at);o.stop(at+0.16);
+    });
+  }catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate(kind==='call'?[200,120,200]:90);}catch(e){}
+}
+
+function notify(row,chat){try{beep('msg');}catch(e){}const who=(chat&&chat.peer_name)||'رسالة جديدة';const text=row.kind==='text'?row.body:row.kind==='image'?'📷 صورة':'🎤 فويس';toast(who+': '+text,4000);try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){new Notification('إيلاف — '+who,{body:text,icon:'icon-512.png'});}}catch(e){}}
 window.addEventListener('focus',()=>{if(current){markRead().then(renderMessages);}});
 window.addEventListener('online',()=>{$('#offlineBar').classList.add('hidden');loadChats();});
 window.addEventListener('offline',()=>{$('#offlineBar').classList.remove('hidden');});
@@ -555,7 +579,7 @@ async function onCallSignal(p){
     if(callState!=='idle'){const sP=callPeer,sC=callConv,sI=callId,sK=callKind;callPeer=p.from;callConv=p.conv;callId=p.callId;callKind=p.kind||'audio';await openTx(p.from);sendSig('busy');callPeer=sP;callConv=sC;callId=sI;callKind=sK;return;}
     callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=p.kind||'audio';callPeerInfo=p.info||{name:'إيلاف'};
     callState='incoming';drawCall('incoming');
-    try{if(navigator.vibrate)navigator.vibrate([280,180,280]);}catch(e){}
+    try{beep('call');}catch(e){}
     return;
   }
   if(p.callId&&callId&&p.callId!==callId)return;
