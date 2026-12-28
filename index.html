@@ -1102,12 +1102,12 @@ init();
   function prevTrack(){ if(mode==='pod') playEp(podIdx-1); else play(idx-1); }
   async function loadShows(){
     if(podShows) return podShows;
-    const r=await fetch(FN,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    const r=await fetch(FN+'?t='+Date.now(),{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
     const j=await r.json(); podShows=(j&&j.shows)||[]; return podShows;
   }
   async function openShow(sh){
     podShow=sh; podLoading=true; podEps=[]; render();
-    try{ const r=await fetch(FN+'?id='+encodeURIComponent(sh.id),{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}); const j=await r.json(); podEps=(j&&j.episodes)||[]; }
+    try{ const r=await fetch(FN+'?id='+encodeURIComponent(sh.id)+'&t='+Date.now(),{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}}); const j=await r.json(); podEps=(j&&j.episodes)||[]; }
     catch(e){ podEps=[]; }
     podLoading=false; render();
   }
