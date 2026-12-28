@@ -652,22 +652,35 @@ wireBioUI();
 /* ================= profile photo ================= */
 async function changeAvatar(file){
   if(!me)return;
-  toast('بنرفع صورتك...',1800);
+  toast('بنرفع صورتك...',2500);
   try{
-    const blob=await compress(file);
+    const bmp=await createImageBitmap(file);
+    const S=512;
+    const cv=document.createElement('canvas');cv.width=S;cv.height=S;
+    const ctx=cv.getContext('2d');
+    const scale=Math.max(S/bmp.width,S/bmp.height);
+    const w=bmp.width*scale,h=bmp.height*scale;
+    ctx.drawImage(bmp,(S-w)/2,(S-h)/2,w,h);
+    const blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',0.85));
     const path='avatars/'+me.id+'-'+Date.now()+'.jpg';
-    const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'});
-    if(error)throw error;
+    const up=await Promise.race([
+      sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'}),
+      new Promise(r=>setTimeout(()=>r({error:new Error('timeout')}),20000))
+    ]);
+    if(up&&up.error)throw up.error;
     const{data:pub}=sb.storage.from('media').getPublicUrl(path);
-    const{error:e2}=await sb.from('profiles').update({avatar_emoji:pub.publicUrl}).eq('id',me.id);
-    if(e2)throw e2;
+    const upd=await Promise.race([
+      sb.from('profiles').update({avatar_emoji:pub.publicUrl}).eq('id',me.id),
+      new Promise(r=>setTimeout(()=>r({error:new Error('timeout')}),20000))
+    ]);
+    if(upd&&upd.error)throw upd.error;
     myProfile.avatar_emoji=pub.publicUrl;
     profiles.set(myProfile.id,myProfile);
     const a=$('#meAv');
     if(a){a.textContent='';a.style.backgroundImage="url('"+pub.publicUrl+"')";a.style.backgroundSize='cover';a.style.backgroundPosition='center';}
     await loadChats();
-    toast('صورتك اتغيرت ✅');
-  }catch(e){toast('مش قادر أرفع الصورة: '+((e&&e.message)||''));}
+    toast('صورتك اتغيرت ✅',3000);
+  }catch(e){toast('مش قادر أرفع الصورة: '+((e&&e.message)||e),4500);}
 }
 function wireAvatarUI(){
   const b=$('#avaBtn'),i=$('#avaInput');
