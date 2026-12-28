@@ -429,7 +429,7 @@ const esc = (s)=>(s==null?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 const EMOJIS=['🙂','😎','🦋','🌸','⭐','🐼','🍓','🚀','💙','🎈'];
 const COLORS=['#EC1B6E','#0090F0','#8018C8','#4CB41A','#F0A000','#E00050'];
 const RX_SET=['❤️','😂','👍','😮','😢'];
-function toast(t,ms=3200){const n=el('div','toast',esc(t));$('#toast').appendChild(n);setTimeout(()=>n.remove(),ms);}
+function toast(t,ms=3200){try{if(window.elafT)t=window.elafT(t);}catch(e){}const n=el('div','toast',esc(t));$('#toast').appendChild(n);setTimeout(()=>n.remove(),ms);}
 function timeShort(iso){const d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});}
 function clockOf(iso){return new Date(iso).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});}
 function dayLabel(iso){const d=new Date(iso),n=new Date(),y=new Date(n.getTime()-864e5);if(d.toDateString()===n.toDateString())return'النهاردة';if(d.toDateString()===y.toDateString())return'امبارح';return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});}
@@ -1246,6 +1246,65 @@ init();
     'تمام، فهمت':     {g:'تمام، فهمت', e:'Got it'},
     'عشان الإشعارات تشتغل على الآيفون 📲': {g:'عشان الإشعارات تشتغل على الآيفون 📲', e:'To get notifications on iPhone 📲'},
     '«إضافة إلى الشاشة الرئيسية»': {g:'«إضافة إلى الشاشة الرئيسية»', e:'"Add to Home Screen"'},
+    'النهاردة': {g:'اليوم', e:'Today'},
+    'امبارح': {g:'أمس', e:'Yesterday'},
+    'تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.': {g:'تعذّر تحميل مكتبة الشات. تأكد من النت وجرّب مرة ثانية.', e:'Could not load the chat library. Check your connection and try again.'},
+    'اعمل حسابي': {g:'سوّ حسابي', e:'Create my account'},
+    'اسم المستخدم هو اللي الناس هتلاقيك بيه.': {g:'اسم المستخدم هو اللي الناس بتلقاك فيه.', e:'Your username is how people find you.'},
+    'أول مرة؟ اضغط «حساب جديد».': {g:'أول مرة؟ اضغط «حساب جديد».', e:'First time? Tap "Sign up".'},
+    'كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.': {g:'كلمة السر ٣ حروف على الأقل، حروف وأرقام عادي.', e:'Password must be at least 3 characters.'},
+    'الاسم ده متاخد، جرّب اسم تاني.': {g:'هذا الاسم مأخوذ، جرّب اسم ثاني.', e:'That username is taken, try another.'},
+    'الحساب اتعمل. جرّب تدخل.': {g:'الحساب انسوى. جرّب تدخل.', e:'Account created. Try signing in.'},
+    'حصلت مشكلة': {g:'صارت مشكلة', e:'Something went wrong'},
+    'الاسم أو كلمة السر غلط.': {g:'الاسم أو كلمة السر غلط.', e:'Wrong username or password.'},
+    'ابدأ الكلام': {g:'ابدأ الكلام', e:'Say hi'},
+    '📷 صورة': {g:'📷 صورة', e:'📷 Photo'},
+    '🎤 رسالة صوتية': {g:'🎤 رسالة صوتية', e:'🎤 Voice message'},
+    '🎥 فيديو': {g:'🎥 فيديو', e:'🎥 Video'},
+    'محادثة جماعية': {g:'محادثة جماعية', e:'Group chat'},
+    'مش قادر أشغل الرسالة': {g:'ما أقدر أشغّل الرسالة', e:'Cannot play this message'},
+    'مش اتبعتت:': {g:'ما انبعتت:', e:'Not sent:'},
+    'الفيديو كبير. أقصى حجم ٢٤ ميجا.': {g:'الفيديو كبير. أقصى حجم ٢٤ ميجا.', e:'Video too large. Max 24 MB.'},
+    'بنرفع الفيديو... ممكن ياخد شوية': {g:'نرفع الفيديو... ممكن ياخذ شوي', e:'Uploading video...'},
+    'الفيديو مش اترفع:': {g:'الفيديو ما انرفع:', e:'Video upload failed:'},
+    'بنرفع الصورة...': {g:'نرفع الصورة...', e:'Uploading photo...'},
+    'الصورة مش اترفعت:': {g:'الصورة ما انرفعت:', e:'Photo upload failed:'},
+    'التسجيل قصير جدًا': {g:'التسجيل قصير جدًا', e:'Recording too short'},
+    'الفويس مش اترفع:': {g:'الفويس ما انرفع:', e:'Voice upload failed:'},
+    'بنسجل... دوس تاني عشان تبعت': {g:'نسجّل... دوس مرة ثانية عشان ترسل', e:'Recording... tap again to send'},
+    'محتاج إذن المايك': {g:'نحتاج إذن المايك', e:'Microphone permission needed'},
+    'رسالة جديدة': {g:'رسالة جديدة', e:'New message'},
+    '🎤 فويس': {g:'🎤 فويس', e:'🎤 Voice'},
+    'فيه مكالمة شغالة دلوقتي': {g:'فيه مكالمة شغالة الحين', e:'A call is already running'},
+    'المكالمات في المحادثات الفردية بس': {g:'المكالمات في المحادثات الفردية بس', e:'Calls work in one-to-one chats only'},
+    'الكاميرا مش متاحة، هنكلم صوت بس.': {g:'الكاميرا ما هي متاحة، بنكلّم صوت بس.', e:'Camera unavailable, continuing with voice.'},
+    'محتاج إذن المايك عشان تعمل مكالمة.': {g:'نحتاج إذن المايك عشان تسوي مكالمة.', e:'Microphone permission is needed to call.'},
+    'الكاميرا مش متاحة، هترد صوت بس.': {g:'الكاميرا ما هي متاحة، بترد صوت بس.', e:'Camera unavailable, answering with voice.'},
+    'مفيش كاميرا في المكالمة دي.': {g:'ما فيه كاميرا في هالمكالمة.', e:'No camera in this call.'},
+    'الكاميرا مقفولة': {g:'الكاميرا مقفولة', e:'Camera off'},
+    'جهازك مش بيسمح بالتبديل من المتصفح. استخدم زرار الصوت في التليفون.': {g:'جهازك ما يسمح بالتبديل من المتصفح. استخدم زر الصوت في الجوال.', e:'This device cannot switch from the browser. Use the phone volume button.'},
+    'مفيش مخرج صوت تاني متاح على الجهاز ده.': {g:'ما فيه مخرج صوت ثاني على هالجهاز.', e:'No other audio output on this device.'},
+    'أذن': {g:'أذن', e:'Ear'},
+    'مش قادر أبدل مخرج الصوت على المتصفح ده.': {g:'ما أقدر أبدّل مخرج الصوت على هالمتصفح.', e:'Cannot switch audio output in this browser.'},
+    'متصل مباشر': {g:'متصل مباشر', e:'Direct connection'},
+    'الشبكة مش بتوصل مباشر — بنحدّث كل ١٠ ثواني': {g:'الشبكة ما توصل مباشر — نحدّث كل ١٠ ثواني', e:'Network cannot connect directly. Refreshing every 10s'},
+    'لازم تسمح بالإشعارات من إعدادات المتصفح.': {g:'لازم تسمح بالإشعارات من إعدادات المتصفح.', e:'Allow notifications from your browser settings.'},
+    'المتصفح ده مش بيدعم البصمة.': {g:'هالمتصفح ما يدعم البصمة.', e:'This browser does not support fingerprint.'},
+    'الجهاز ده مفيهوش بصمة أو وش متاح للمتصفح.': {g:'هالجهاز ما فيه بصمة أو وجه متاح للمتصفح.', e:'No fingerprint or face available for the browser here.'},
+    'تمام، البصمة اتفعّلت 🔐': {g:'تمام، البصمة اشتغلت 🔐', e:'Fingerprint lock is on 🔐'},
+    'البصمة اتقفلت.': {g:'البصمة اتقفلت.', e:'Fingerprint lock is off.'},
+    'ماحصلش تأكيد، جرب تاني.': {g:'ما صار تأكيد، جرّب مرة ثانية.', e:'No confirmation, try again.'},
+    'البصمة مامشيتش. جرب تاني أو استخدم كلمة السر.': {g:'البصمة ما مشيت. جرّب مرة ثانية أو استخدم كلمة السر.', e:'Fingerprint failed. Try again or use your password.'},
+    'بنرفع صورتك...': {g:'نرفع صورتك...', e:'Uploading your photo...'},
+    'صورتك اتغيرت ✅': {g:'صورتك تغيّرت ✅', e:'Photo updated ✅'},
+    'مش قادر أرفع الصورة:': {g:'ما أقدر أرفع الصورة:', e:'Could not upload the photo:'},
+    'مكالمة فيديو داخلة...': {g:'مكالمة فيديو واردة...', e:'Incoming video call...'},
+    'مكالمة صوتية داخلة...': {g:'مكالمة صوتية واردة...', e:'Incoming voice call...'},
+    'بيتصل...': {g:'يتصل...', e:'Calling...'},
+    'بيوصل...': {g:'يوصل...', e:'Connecting...'},
+    'المكالمة شغالة': {g:'المكالمة شغالة', e:'Call in progress'},
+    'مكالمة فيديو شغالة': {g:'مكالمة فيديو شغالة', e:'Video call in progress'},
+    'رد فعل': {g:'رد فعل', e:'React'},
     'اللغة':          {g:'اللغة', e:'Language'}
   };
   var PH = {
@@ -1331,6 +1390,7 @@ init();
     }catch(e){}
   });
   window.elafSetLang = setLang;
+  window.elafT = function(text){ try{ return pick(L, String(text).trim()) || text; }catch(e){ return text; } };
 })();
 </script>
 </body>
