@@ -317,6 +317,11 @@ body.dark .q-item:active{background:#22222C}
         <div style="color:var(--muted)" id="meUser">@—</div>
       </div>
       <div style="padding:0 16px">
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <button data-lang="ar" style="flex:1;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي مصري</button>
+          <button data-lang="g" style="flex:1;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي خليجي</button>
+          <button data-lang="en" style="flex:1;border:0;border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">English</button>
+        </div>
         <button class="btn ghost" id="quranBtn" style="margin-bottom:10px">🎧 اسمع قرآن</button>
         <button class="btn ghost" id="podBtn" style="margin-bottom:10px">🎙 بودكاست مشهورين</button>
         <button class="btn ghost" id="pushBtn" style="margin-bottom:10px">🔔 تشغيل الإشعارات</button>
@@ -1174,5 +1179,158 @@ init();
 })();
 </script>
 
+<script>
+/* ===== اللغة: مصري / خليجي / English ===== */
+(function(){
+  var L = {
+    'المحادثات':      {g:'المحادثات', e:'Chats'},
+    'الأشخاص':        {g:'الأشخاص', e:'People'},
+    'حسابي':          {g:'حسابي', e:'Account'},
+    'دخول':           {g:'دخول', e:'Sign in'},
+    'حساب جديد':      {g:'حساب جديد', e:'Sign up'},
+    'اسم المستخدم (بالإنجليزي)': {g:'اسم المستخدم (بالإنجليزي)', e:'Username (English)'},
+    'كلمة السر':      {g:'كلمة السر', e:'Password'},
+    'الاسم اللي هيظهر للناس': {g:'الاسم اللي يظهر للناس', e:'Your display name'},
+    'شات فوري.. رسايل وصور وفويس نوت': {g:'شات فوري.. رسايل وصور وفويس نوت', e:'Instant chat. Messages, photos and voice notes'},
+    'نسخة تجريبية مفتوحة للناس كلها': {g:'نسخة تجريبية مفتوحة للكل', e:'Open beta for everyone'},
+    'أول مرة؟ اضغط «حساب جديد» واعمل حسابك في ثانية.': {g:'أول مرة؟ اضغط «حساب جديد» وسوّ حسابك في ثانية.', e:'First time? Tap "Sign up" and you are in, in seconds.'},
+    'اختار شكل حسابك': {g:'اختر شكل حسابك', e:'Pick your avatar'},
+    'إيلاف':          {g:'إيلاف', e:'Elaf'},
+    'إيلاف شات':      {g:'إيلاف شات', e:'Elaf Chat'},
+    'الناس على إيلاف': {g:'الناس على إيلاف', e:'People on Elaf'},
+    'اكتب اسم مستخدم وابدأ كلام': {g:'اكتب اسم مستخدم وابدأ كلام', e:'Search a username to start'},
+    'مفيش حد بالاسم ده.': {g:'ما فيه أحد بهالاسم.', e:'No one with that username.'},
+    'مفيش محادثات لسه.': {g:'ما فيه محادثات للحين.', e:'No chats yet.'},
+    'قول لصاحبك يعمل حساب على إيلاف.': {g:'قول لصاحبك يسوي حساب على إيلاف.', e:'Tell a friend to join Elaf.'},
+    'مفيش رسايل لسه.. ابدأ إنت': {g:'ما فيه رسايل للحين.. ابدأ إنت', e:'No messages yet. Say hi.'},
+    'اكتب رسالة...':  {g:'اكتب رسالة...', e:'Type a message...'},
+    'يكتب...':        {g:'يكتب...', e:'typing...'},
+    'تم الإرسال ✓':   {g:'تم الإرسال ✓', e:'Sent ✓'},
+    'تم القراءة ✓✓':  {g:'تم القراءة ✓✓', e:'Read ✓✓'},
+    'دور في محادثاتك': {g:'دوّر في محادثاتك', e:'Search your chats'},
+    '✏️':             {g:'✏️', e:'✏️'},
+    '🔔 تشغيل الإشعارات': {g:'🔔 تشغيل الإشعارات', e:'🔔 Enable notifications'},
+    '🔔 الإشعارات شغالة على الجهاز ده': {g:'🔔 الإشعارات شغالة على هالجهاز', e:'🔔 Notifications on for this device'},
+    '📲 ثبّت إيلاف شات على الشاشة الرئيسية': {g:'📲 ثبّت إيلاف شات على الشاشة الرئيسية', e:'📲 Add Elaf Chat to your home screen'},
+    '🌙 الوضع الليلي': {g:'🌙 الوضع الليلي', e:'🌙 Dark mode'},
+    '☀️ الوضع النهاري': {g:'☀️ الوضع النهاري', e:'☀️ Light mode'},
+    '🔐 قفل بالبصمة: مقفول': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off'},
+    '🔐 قفل بالبصمة: شغال': {g:'🔐 قفل بالبصمة: شغال', e:'🔐 Fingerprint lock: on'},
+    '🎧 اسمع قرآن':   {g:'🎧 اسمع قرآن', e:'🎧 Listen to Quran'},
+    '🎙 بودكاست مشهورين': {g:'🎙 بودكاست مشهورين', e:'🎙 Popular podcasts'},
+    '📷 غيّر صورتك':  {g:'📷 غيّر صورتك', e:'📷 Change your photo'},
+    'خروج':           {g:'خروج', e:'Sign out'},
+    'إيلاف نسخة تجريبية مجانية.': {g:'إيلاف نسخة تجريبية مجانية.', e:'Elaf is a free beta.'},
+    'محادثاتك خاصة بينك وبين اللي بتكلمه.': {g:'محادثاتك خاصة بينك وبين اللي تكلّمه.', e:'Your chats stay between you and them.'},
+    'اسمع قرآن':      {g:'اسمع قرآن', e:'Quran'},
+    'السور':          {g:'السور', e:'Surahs'},
+    'القرّاء':        {g:'القرّاء', e:'Reciters'},
+    'بودكاست':        {g:'بودكاست', e:'Podcasts'},
+    'القرآن الكريم كامل': {g:'القرآن الكريم كامل', e:'Full Quran'},
+    'بيحمّل البودكاستات...': {g:'يتحمّل البودكاستات...', e:'Loading podcasts...'},
+    'مش قادر أحمّل البودكاستات، جرّب تاني.': {g:'ما قدرت أحمّل البودكاستات، جرّب مرة ثانية.', e:'Could not load podcasts, try again.'},
+    'بيحمّل الحلقات...': {g:'يتحمّل الحلقات...', e:'Loading episodes...'},
+    'مفيش حلقات ظاهرة دلوقتي': {g:'ما فيه حلقات ظاهرة الحين', e:'No episodes right now'},
+    'حلقة':           {g:'حلقة', e:'episodes'},
+    'رد فعل':         {g:'رد فعل', e:'React'},
+    'إقفال':          {g:'إقفال', e:'Hang up'},
+    'الكاميرا':       {g:'الكاميرا', e:'Camera'},
+    'سماعة':          {g:'سماعة', e:'Speaker'},
+    'كتم الصوت':      {g:'كتم الصوت', e:'Mute'},
+    'الصوت مقفول':    {g:'الصوت مقفول', e:'Muted'},
+    'إلغاء':          {g:'إلغاء', e:'Cancel'},
+    'بيتصل...':       {g:'يتصل...', e:'Calling...'},
+    'مقفول — افتح بالبصمة': {g:'مقفول — افتح بالبصمة', e:'Locked. Open with fingerprint'},
+    'استخدم كلمة السر': {g:'استخدم كلمة السر', e:'Use password'},
+    'دوس في أي مكان عشان تقفل': {g:'دوس في أي مكان عشان تقفل', e:'Tap anywhere to close'},
+    'تمام، فهمت':     {g:'تمام، فهمت', e:'Got it'},
+    'عشان الإشعارات تشتغل على الآيفون 📲': {g:'عشان الإشعارات تشتغل على الآيفون 📲', e:'To get notifications on iPhone 📲'},
+    '«إضافة إلى الشاشة الرئيسية»': {g:'«إضافة إلى الشاشة الرئيسية»', e:'"Add to Home Screen"'},
+    'اللغة':          {g:'اللغة', e:'Language'}
+  };
+  var PH = {
+    'اكتب رسالة...': {g:'اكتب رسالة...', e:'Type a message...'},
+    'دور في محادثاتك': {g:'دوّر في محادثاتك', e:'Search your chats'},
+    'اكتب اسم مستخدم': {g:'اكتب اسم مستخدم', e:'Search username'},
+    'اسم المستخدم (بالإنجليزي)': {g:'اسم المستخدم (بالإنجليزي)', e:'Username (English)'},
+    'الاسم اللي هيظهر للناس': {g:'الاسم اللي يظهر للناس', e:'Display name'},
+    'كلمة السر': {g:'كلمة السر', e:'Password'},
+    '3 حروف على الأقل': {g:'٣ حروف على الأقل', e:'At least 3 characters'},
+    'إيلاف': {g:'إيلاف', e:'Elaf'},
+    'elaf_2026': {g:'elaf_2026', e:'elaf_2026'}
+  };
+  var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, NOSCRIPT:1};
+  var lang = 'ar';
+  try{ lang = localStorage.getItem('elaf_lang') || 'ar'; }catch(e){}
+
+  function pick(map, key){
+    var v = map[key];
+    if(!v) return null;
+    if(lang === 'g') return v.g;
+    if(lang === 'en') return v.e;
+    return null;
+  }
+  var ORIG = new WeakMap(), ORIGPH = new WeakMap();
+  function walk(node){
+    if(node.nodeType === 3){
+      var p = node.parentNode;
+      if(!p || SKIP[p.nodeName]) return;
+      if(p.closest && p.closest('#msgs')) return;
+      if(!ORIG.has(node)) ORIG.set(node, node.nodeValue);
+      var raw = ORIG.get(node);
+      var t = raw.trim();
+      if(!t) return;
+      var out = pick(L, t);
+      node.nodeValue = out ? raw.replace(t, out) : raw;
+      return;
+    }
+    if(node.nodeType === 1){
+      if(SKIP[node.nodeName]) return;
+      if(node.id === 'msgs') return;
+      var ph = node.getAttribute && node.getAttribute('placeholder');
+      if(ph){
+        if(!ORIGPH.has(node)) ORIGPH.set(node, ph);
+        var base = ORIGPH.get(node);
+        var np = pick(PH, base.trim());
+        node.setAttribute('placeholder', np || base);
+      }
+      for(var i=0;i<node.childNodes.length;i++) walk(node.childNodes[i]);
+    }
+  }
+  function apply(){
+    if(!document.body) return;
+    var root = document.getElementById('app') || document.body;
+    walk(root);
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'ar';
+    document.documentElement.dir = (lang === 'en') ? 'ltr' : 'rtl';
+  }
+  var t=null;
+  function applySoon(){ if(t) clearTimeout(t); t=setTimeout(apply,120); }
+  function setLang(l){
+    lang = l;
+    try{ localStorage.setItem('elaf_lang', l); }catch(e){}
+    // reset to source strings before re-applying: simplest is a full re-render of static parts
+    apply(); paintPicker();
+  }
+  function paintPicker(){
+    document.querySelectorAll('[data-lang]').forEach(function(b){
+      var on = b.getAttribute('data-lang') === lang;
+      b.style.background = on ? 'linear-gradient(95deg,var(--pink),var(--pink2))' : '#F1F1F7';
+      b.style.color = on ? '#fff' : 'var(--ink)';
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    apply();
+    paintPicker();
+    document.querySelectorAll('[data-lang]').forEach(function(b){
+      b.onclick = function(){ setLang(b.getAttribute('data-lang')); };
+    });
+    try{
+      new MutationObserver(function(){ applySoon(); }).observe(document.body, {childList:true, subtree:true});
+    }catch(e){}
+  });
+  window.elafSetLang = setLang;
+})();
+</script>
 </body>
 </html>
