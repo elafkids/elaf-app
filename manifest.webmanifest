@@ -1,6 +1,6 @@
 {
-  "name": "إيلاف — شات",
-  "short_name": "إيلاف",
+  "name": "إيلاف شات",
+  "short_name": "إيلاف شات",
   "description": "شات إيلاف: رسايل وصور ومكالمات صوتية وفيديو",
   "lang": "ar",
   "dir": "rtl",
@@ -11,6 +11,11 @@
   "background_color": "#0B0B0D",
   "theme_color": "#EC1B6E",
   "icons": [
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
