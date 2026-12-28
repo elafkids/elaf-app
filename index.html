@@ -785,7 +785,7 @@ async function enablePush(){
     const{error}=await sb.from('push_subs').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
     if(error)throw error;
     updatePushBtn(true);
-    toast('تمام، الإشعارات هتوصلك حتى لو الصفحة مقفولة 🔔',4200);
+    toast('جهازك اتسجل للإشعارات 🔔 — التوصيل نفسه لسه بيتفعّل، وهشتغل عليه دلوقتي.',4500);
   }catch(e){
     toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||e),5000);
   }
