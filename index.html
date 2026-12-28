@@ -141,6 +141,10 @@ input,textarea{font-family:inherit}
   .cbtn.ok{background:#22C55E}
   .cbtn.no{background:#EF4444}
   .cbtn.mute.off{background:#fff;color:#EC1B6E}
+  .cbtn.spk{background:rgba(255,255,255,.22)}
+  .cbtn.spk.off{background:#fff;color:#EC1B6E}
+  .cact{display:flex;flex-direction:column;align-items:center;gap:7px}
+  .clabel{font-size:11.5px;opacity:.92}
   .call-line{text-align:center;font-size:12.5px;color:#8A8A99;background:#F2F2F7;border-radius:14px;padding:5px 12px;margin:6px auto;width:max-content;max-width:82%}
 </style>
 </head>
@@ -359,7 +363,7 @@ function drawCall(mode){
   if(mode==='incoming'){$('#callState').textContent='مكالمة صوتية داخلة...';$('#callTimer').textContent='';acts.innerHTML='<button class="cbtn ok" data-accept>📞</button><button class="cbtn no" data-decline>✕</button>';}
   else if(mode==='calling'){$('#callState').textContent='بيتصل...';$('#callTimer').textContent='';acts.innerHTML='<button class="cbtn no" data-hang>✕</button>';}
   else if(mode==='connecting'){$('#callState').textContent='بيوصل...';$('#callTimer').textContent='';acts.innerHTML='<button class="cbtn no" data-hang>✕</button>';}
-  else{$('#callState').textContent='المكالمة شغالة';$('#callTimer').textContent='0:00';acts.innerHTML='<button class="cbtn mute" data-mute>🎙</button><button class="cbtn no" data-hang>✕</button>';}
+  else{$('#callState').textContent='المكالمة شغالة';$('#callTimer').textContent='0:00';acts.innerHTML='<div class="cact"><button class="cbtn mute" data-mute>🎙</button><span class="clabel" data-mlabel>كتم الصوت</span></div><div class="cact"><button class="cbtn spk" data-spk>🔊</button><span class="clabel" data-slabel>سماعة</span></div><div class="cact"><button class="cbtn no" data-hang>✕</button><span class="clabel">إقفال</span></div>';}
 }
 async function makePc(){
   callPc=new RTCPeerConnection(RTC_CFG);
@@ -414,6 +418,25 @@ function toggleMute(btn){
   const t=callLocal.getAudioTracks()[0];if(!t)return;
   t.enabled=!t.enabled;btn.classList.toggle('off',!t.enabled);
   btn.textContent=t.enabled?'🎙':'🔇';
+  const l=document.querySelector('[data-mlabel]');if(l)l.textContent=t.enabled?'كتم الصوت':'الصوت مقفول';
+}
+let spkOn=true;
+async function toggleSpeaker(btn){
+  const a=$('#remoteAudio');if(!a)return;
+  const label=document.querySelector('[data-slabel]');
+  if(!('setSinkId' in HTMLMediaElement.prototype)){toast('جهازك مش بيسمح بالتبديل من المتصفح. استخدم زرار الصوت في التليفون.',4200);return;}
+  try{
+    if(spkOn){
+      const outs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');
+      const pick=outs.find(d=>/speaker|سماعة|haut-parleur|loud/i.test(d.label||''))||outs.find(d=>d.deviceId!=='default'&&d.deviceId!=='')||null;
+      if(!pick){toast('مفيش مخرج صوت تاني متاح على الجهاز ده.',3800);return;}
+      await a.setSinkId(pick.deviceId);
+      spkOn=false;btn.classList.add('off');btn.textContent='🔈';if(label)label.textContent='أذن';
+    }else{
+      await a.setSinkId('');
+      spkOn=true;btn.classList.remove('off');btn.textContent='🔊';if(label)label.textContent='سماعة';
+    }
+  }catch(e){toast('مش قادر أبدل مخرج الصوت على المتصفح ده.');}
 }
 async function logCall(convId,text){
   if(!me||!convId)return;
@@ -464,9 +487,11 @@ function wireCallUI(){
     else if('decline' in t.dataset){sendSig('decline');finishCall('declined-by-me');}
     else if('hang' in t.dataset)finishCall('hangup');
     else if('mute' in t.dataset)toggleMute(t);
+    else if('spk' in t.dataset)toggleSpeaker(t);
   });
 }
 wireCallUI();
+if(location.search.indexOf('dev')>=0){window.__elaf={drawCall:drawCall,state:()=>callState};}
 
 init();
 </script>
