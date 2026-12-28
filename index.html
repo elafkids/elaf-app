@@ -550,6 +550,13 @@ function onConnected(){
   clearInterval(callTimerIv);
   callTimerIv=setInterval(()=>{$('#callTimer').textContent=fmtCall(Math.round((Date.now()-callStart)/1000));},1000);
 }
+const PUSH_FN = 'https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/push-send';
+function ringPush(){
+  try{
+    fetch(PUSH_FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
+      body:JSON.stringify({type:'call',to:callPeer,name:(myProfile&&myProfile.display_name)||'إيلاف شات',conv:callConv})}).catch(()=>{});
+  }catch(e){}
+}
 async function startCall(kind){
   callKind=kind==='video'?'video':'audio';
   if(callState!=='idle')return toast('فيه مكالمة شغالة دلوقتي');
@@ -557,6 +564,7 @@ async function startCall(kind){
   callPeer=current.peer_id;callConv=current.conversation_id;callId=crypto.randomUUID();
   callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
   callState='calling';drawCall('calling');
+  ringPush();
   await openTx(callPeer);
   try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));}
   catch(e){
