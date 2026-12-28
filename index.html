@@ -570,7 +570,7 @@ function setReply(m){
   const bar=document.getElementById('replyBar'); if(!bar) return;
   if(!m){ bar.classList.add('hidden'); return; }
   bar.classList.remove('hidden');
-  const who=(m.sender_id===me.id)?'إنت':((current&&current.peer_name)||'إيلاف');
+  const who=(m.sender_id===me.id)?'رسالتك':((current&&current.peer_name)||'إيلاف');
   document.getElementById('replyWho').textContent='رد على '+who;
   document.getElementById('replyTxt').textContent=replyQuote(m);
   const inp=document.getElementById('msgInput'); if(inp) inp.focus();
