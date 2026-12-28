@@ -307,6 +307,21 @@ body.dark .q-item:active{background:#22222C}
       <div class="list-head"><h3>المكالمات</h3><button class="iconbtn primary" id="newCallBtn" title="مكالمة جديدة">＋</button></div>
       <div id="callList"><div class="empty"><span class="big">📞</span>لسه مفيش مكالمات.<br>افتح أي محادثة واضغط 📞 أو 📹</div></div>
     </div>
+    <div class="tabpane hidden" id="tabStatuses">
+      <div class="list-head"><h3>الحالات</h3></div>
+      <div style="margin:6px 14px 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px">
+        <textarea id="stText" rows="2" placeholder="اكتب حالتك..." style="width:100%;border:0;outline:none;resize:none;font-family:inherit;font-size:15px;background:transparent"></textarea>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <button class="st-emoji" data-e="💬" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">💬</button>
+          <button class="st-emoji" data-e="🙏" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">🙏</button>
+          <button class="st-emoji" data-e="❤️" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">❤️</button>
+          <button class="st-emoji" data-e="☕" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">☕</button>
+          <div style="flex:1"></div>
+          <button class="btn" id="stPost" style="width:auto;padding:9px 16px;font-size:14px;border-radius:14px">انشر حالتك</button>
+        </div>
+      </div>
+      <div id="statusList"><div class="empty"><span class="big">◎</span>لسه مفيش حالات.</div></div>
+    </div>
     <div class="tabpane hidden" id="tabPeople">
       <div class="list-head"><h3>الناس على إيلاف</h3></div>
       <div class="search"><span>🔎</span><input id="searchPeople" placeholder="اكتب اسم المستخدم"></div>
@@ -338,6 +353,7 @@ body.dark .q-item:active{background:#22222C}
     <nav class="bottomnav">
       <button class="on" data-tab="chats"><span class="ic">💬</span>المحادثات</button>
       <button data-tab="calls"><span class="ic">📞</span>المكالمات</button>
+      <button data-tab="statuses"><span class="ic">◎</span>الحالات</button>
       <button data-tab="people"><span class="ic">👥</span>الأشخاص</button>
       <button data-tab="me"><span class="ic">🙂</span>حسابي</button>
     </nav>
@@ -471,12 +487,44 @@ $('#segUp').onclick=()=>setMode('up');
 function setMode(m){mode=m;$('#segIn').classList.toggle('on',m==='in');$('#segUp').classList.toggle('on',m==='up');$('#nameField').style.display=m==='up'?'':'none';$('#avaField').style.display=m==='up'?'':'none';$('#authBtn').textContent=m==='up'?'اعمل حسابي':'دخول';$('#authErr').textContent='';$('#authHint').textContent=m==='up'?'اسم المستخدم هو اللي الناس هتلاقيك بيه.':'أول مرة؟ اضغط «حساب جديد».';}
 $('#authBtn').onclick=async()=>{const rawUser=($('#fUser').value||'').trim();const user=rawUser.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_.]/g,'');if(user!==rawUser){$('#fUser').value=user;toast('ظبطنا اسم المستخدم: '+user,3500);}const pass=$('#fPass').value||'';const pwOk=(p)=>p.length>=6?p:p+'_elaf_min6';const name=($('#fName').value||'').trim();const err=$('#authErr');err.textContent='';if(!/^[a-z0-9_.]{3,20}$/.test(user))return err.textContent='اسم المستخدم لازم 3–20 حرف إنجليزي أو أرقام أو _ . والمسافة بتتحول لـ _';if(pass.length<3)return err.textContent='كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.';$('#authBtn').disabled=true;try{if(mode==='up'){const{data:taken}=await sb.rpc('username_taken',{u:user});if(taken){err.textContent='الاسم ده متاخد، جرّب اسم تاني.';return;}const{data,error}=await sb.auth.signUp({email:user+'@'+EMAIL_DOMAIN,password:pwOk(pass),options:{data:{username:user,display_name:name||user,avatar_emoji:pickEmoji,avatar_color:pickColor}}});if(error)throw error;if(!data.session){err.textContent='الحساب اتعمل. جرّب تدخل.';setMode('in');return;}}else{let{error}=await sb.auth.signInWithPassword({email:user+'@'+EMAIL_DOMAIN,password:pass});if(error&&pass.length<6){const r2=await sb.auth.signInWithPassword({email:user+'@'+EMAIL_DOMAIN,password:pwOk(pass)});error=r2.error;}if(error)throw error;}await boot();}catch(e){const m=(e&&e.message)||'حصلت مشكلة';err.textContent=/Invalid login/i.test(m)?'الاسم أو كلمة السر غلط.':m;}finally{$('#authBtn').disabled=false;}};
 renderAvatars();
-document.querySelectorAll('.bottomnav button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.bottomnav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=b.dataset.tab;['chats','people','calls','me'].forEach(k=>$('#tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));if(t==='calls')renderCalls();if(t==='people')setTimeout(()=>$('#searchPeople').focus(),60);};});
+document.querySelectorAll('.bottomnav button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.bottomnav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=b.dataset.tab;['chats','people','calls','statuses','me'].forEach(k=>$('#tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));if(t==='calls')renderCalls();if(t==='statuses')loadStatuses();if(t==='people')setTimeout(()=>$('#searchPeople').focus(),60);};});
 $('#newChatBtn').onclick=()=>{document.querySelector('[data-tab="people"]').click();};
 $('#newCallBtn')&&($('#newCallBtn').onclick=()=>{document.querySelector('[data-tab="people"]').click();});
+$('#stPost')&&($('#stPost').onclick=postStatus);
+document.querySelectorAll('.st-emoji').forEach(b=>{b.onclick=()=>{stEmoji=b.getAttribute('data-e');document.querySelectorAll('.st-emoji').forEach(x=>{x.style.background=x===b?'var(--pink-soft)':'#F2F2F7';});};});
 $('#logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload();};
 $('#backBtn').onclick=closeChat;
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
+let stEmoji='💬';
+function agoShort(iso){ const d=new Date(iso), n=Date.now(), m=Math.round((n-d.getTime())/60000); if(m<1)return 'الآن'; if(m<60)return m+' د'; const h=Math.round(m/60); if(h<24)return h+' س'; return Math.round(h/24)+' ي'; }
+async function loadStatuses(){
+  const box=$('#statusList'); if(!box) return;
+  const{data,error}=await sb.from('statuses').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(100);
+  if(error){ box.innerHTML='<div class="empty">تعذر تحميل الحالات.</div>'; return; }
+  const list=data||[];
+  const ids=[...new Set(list.map(x=>x.user_id))];
+  let profs={};
+  if(ids.length){ const{data:pp}=await sb.from('profiles').select('id,display_name,avatar_emoji,avatar_color').in('id',ids); (pp||[]).forEach(x=>profs[x.id]=x); }
+  if(!list.length){ box.innerHTML='<div class="empty"><span class="big">◎</span>لسه مفيش حالات.<br>اكتب حالتك فوق وهتظهر لكل الناس ٢٤ ساعة.</div>'; return; }
+  box.innerHTML='';
+  list.forEach(st=>{
+    const p=profs[st.user_id]||{display_name:'إيلاف',avatar_emoji:'🙂',avatar_color:'#EC1B6E'};
+    const mine=st.user_id===me.id;
+    const row=el('div','row');
+    row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${esc(p.display_name)}${mine?' (إنت)':''}</div><div class="row-time">${agoShort(st.created_at)}</div></div><div class="row-prev" style="font-size:14px;color:var(--ink)">${esc(st.emoji||'')} ${esc(st.text)}</div></div>${mine?'<button class="iconbtn" data-del="1">🗑</button>':''}`;
+    const del=row.querySelector('[data-del]');
+    if(del) del.onclick=async(e)=>{ e.stopPropagation(); await sb.from('statuses').delete().eq('id',st.id); loadStatuses(); };
+    box.appendChild(row);
+  });
+}
+async function postStatus(){
+  const ta=$('#stText'); const text=(ta&&ta.value||'').trim();
+  if(!text) return toast('اكتب حاجة الأول');
+  if(text.length>140) return toast('الحالة أقصى ١٤٠ حرف');
+  const{error}=await sb.from('statuses').insert({user_id:me.id,text:text,emoji:stEmoji});
+  if(error) return toast('مش قادر أنشر: '+error.message);
+  ta.value=''; toast('حالتك اتنشرت ✅ هتختفي بعد ٢٤ ساعة'); loadStatuses();
+}
 async function renderCalls(){
   const box=$('#callList'); if(!box) return;
   const ids=(chats||[]).map(c=>c.conversation_id);
@@ -1329,6 +1377,9 @@ init();
     'مكالمة فيديو شغالة': {g:'مكالمة فيديو شغالة', e:'Video call in progress'},
     'رد فعل': {g:'رد فعل', e:'React'},
     'المكالمات': {g:'المكالمات', e:'Calls'},
+    'الحالات': {g:'الحالات', e:'Status'},
+    'انشر حالتك': {g:'انشر حالتك', e:'Post status'},
+    'اكتب حالتك...': {g:'اكتب حالتك...', e:'Write a status...'},
     'اللغة':          {g:'اللغة', e:'Language'}
   };
   var PH = {
