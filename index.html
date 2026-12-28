@@ -513,7 +513,7 @@ async function loadStatuses(){
     const row=el('div','row');
     row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${esc(p.display_name)}${mine?' (إنت)':''}</div><div class="row-time">${agoShort(st.created_at)}</div></div><div class="row-prev" style="font-size:14px;color:var(--ink)">${esc(st.emoji||'')} ${esc(st.text)}</div></div>${mine?'<button class="iconbtn" data-del="1">🗑</button>':''}`;
     const del=row.querySelector('[data-del]');
-    if(del) del.onclick=async(e)=>{ e.stopPropagation(); await sb.from('statuses').delete().eq('id',st.id); loadStatuses(); };
+    if(del) del.onclick=async(e)=>{ e.stopPropagation(); row.remove(); const{error:de}=await sb.from('statuses').delete().eq('id',st.id); if(de) toast('مش قادر أمسح الحالة: '+de.message); loadStatuses(); };
     box.appendChild(row);
   });
 }
