@@ -379,12 +379,12 @@ function mediaFor(kind){
   return {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
           video:kind==='video'?{facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}}:false};
 }
-function callBtnHTML(kind){
+function callBtnHTML(kind,noHang){
   const mute='<div class="cact"><button class="cbtn mute'+(preMuted?' off':'')+'" data-mute>'+(preMuted?'🔇':'🎙')+'</button><span class="clabel" data-mlabel>'+(preMuted?'الصوت مقفول':'كتم الصوت')+'</span></div>';
   const cam=kind==='video'?'<div class="cact"><button class="cbtn mute" data-cam>📷</button><span class="clabel" data-clabel>الكاميرا</span></div>':'';
   const spk='<div class="cact"><button class="cbtn spk" data-spk>🔊</button><span class="clabel" data-slabel>سماعة</span></div>';
   const hang='<div class="cact"><button class="cbtn no" data-hang>✕</button><span class="clabel">إقفال</span></div>';
-  return mute+cam+spk+hang;
+  return mute+cam+spk+(noHang?'':hang);
 }
 function drawCall(mode){
   const ov=$('#callOverlay');ov.classList.remove('hidden');
@@ -402,7 +402,7 @@ function drawCall(mode){
   if(mode==='incoming'){
     $('#callState').textContent=callKind==='video'?'مكالمة فيديو داخلة...':'مكالمة صوتية داخلة...';
     acts.innerHTML='<div class="row"><button class="cbtn ok" data-accept>📞</button><button class="cbtn no" data-decline>✕</button></div>'
-      +'<div class="row">'+callBtnHTML(callKind)+'</div>';
+      +'<div class="row">'+callBtnHTML(callKind,true)+'</div>';
   }else if(mode==='calling'){
     $('#callState').textContent=callKind==='video'?'بيتصل (فيديو)...':'بيتصل...';
     acts.innerHTML=callBtnHTML(callKind);
