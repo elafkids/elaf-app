@@ -282,6 +282,7 @@ input,textarea{font-family:inherit}
         <div style="color:var(--muted)" id="meUser">@—</div>
       </div>
       <div style="padding:0 16px">
+        <button class="btn ghost" id="pushBtn" style="margin-bottom:10px">🔔 تشغيل الإشعارات</button>
         <button class="btn ghost" id="themeBtn" style="margin-bottom:10px">🌙 الوضع الليلي</button>
         <button class="btn ghost" id="bioBtn" style="margin-bottom:10px">🔐 قفل بالبصمة: مقفول</button>
         <button class="btn ghost" id="logoutBtn" style="margin-bottom:10px">خروج</button>
@@ -730,6 +731,58 @@ document.addEventListener('click',(e)=>{
     if(e.target.closest('#avView')){v.classList.add('hidden');}
   }catch(err){}
 });
+
+
+/* ================= background push notifications ================= */
+const VAPID_PUBLIC='BN9jFDaTyaRlnUA0RMNhRAlp5QSyYwtAyfi00ZWcto7rNak5Fjn05mQa8cyzu99fKGat985UebelMJSX7Rrz6hg';
+function b64ToU8(str){
+  const pad='='.repeat((4-str.length%4)%4);
+  const b=(str+pad).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(b);const out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  return out;
+}
+function updatePushBtn(on){
+  const b=document.getElementById('pushBtn');
+  if(b)b.textContent=on?'🔔 الإشعارات شغالة':'🔔 تشغيل الإشعارات';
+}
+async function pushState(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window))return false;
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(!reg)return false;
+    const sub=await reg.pushManager.getSubscription();
+    return !!sub;
+  }catch(e){return false;}
+}
+async function enablePush(){
+  if(!me)return;
+  if(!('serviceWorker' in navigator)||!('PushManager' in window))return toast('المتصفح ده مش بيدعم إشعارات الخلفية.',4000);
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted')return toast('لازم تسمح بالإشعارات من إعدادات المتصفح.',4500);
+    const reg=await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+    const j=sub.toJSON();
+    const{error}=await sb.from('push_subs').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+    if(error)throw error;
+    updatePushBtn(true);
+    toast('تمام، الإشعارات هتوصلك حتى لو الصفحة مقفولة 🔔',4200);
+  }catch(e){
+    toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||e),5000);
+  }
+}
+function wirePushUI(){
+  const b=document.getElementById('pushBtn');
+  if(b)b.onclick=()=>enablePush();
+  pushState().then(updatePushBtn);
+  if('serviceWorker' in navigator){
+    try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+  }
+}
+wirePushUI();
 
 if(location.search.indexOf('dev')>=0){window.__elaf={drawCall:drawCall,state:()=>callState,setKind:(k)=>{callKind=k;}};}
 
