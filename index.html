@@ -460,10 +460,10 @@ function wireCallUI(){
   const acts=$('#callActions');
   if(acts)acts.addEventListener('click',(e)=>{
     const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.accept)acceptCall();
-    else if(t.dataset.decline){sendSig('decline');finishCall('declined-by-me');}
-    else if(t.dataset.hang)finishCall('hangup');
-    else if(t.dataset.mute)toggleMute(t);
+    if('accept' in t.dataset)acceptCall();
+    else if('decline' in t.dataset){sendSig('decline');finishCall('declined-by-me');}
+    else if('hang' in t.dataset)finishCall('hangup');
+    else if('mute' in t.dataset)toggleMute(t);
   });
 }
 wireCallUI();
