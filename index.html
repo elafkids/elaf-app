@@ -1679,7 +1679,7 @@ function openContactPicker(){
   var t;$('#cpQ').oninput=function(){clearTimeout(t);t=setTimeout(run,320);};
   setTimeout(function(){$('#cpQ').focus();},150);
 }
-var STICKER_NAMES=['audio-1','audio-2','audio-3','audio-4','audio-5','audio-6','hop','tilt','spin','slide','wiggle','bounce'];
+var STICKER_NAMES=['audio-1','audio-2','audio-3','audio-4','audio-5','audio-6','text-1','text-2','text-3','text-4','text-5','text-6','hop','tilt','spin','slide','wiggle','bounce'];
 var STICKERS=STICKER_NAMES.map(function(n){return 'https://uzzxgotfvnhwltdgutzr.supabase.co/storage/v1/object/public/media/stickers/'+n+'.mp4';});
 function openStickers(){
   var sh=el('div','sheet');
