@@ -610,7 +610,72 @@ function renderMessages(){const box=$('#msgs');box.innerHTML='';if(!msgs.length)
     b.addEventListener('touchend',()=>{b.style.transform='';if(sw){setReply(m);sw=false;}});b.addEventListener('touchstart',()=>{holdTimer=setTimeout(()=>reactPicker(m.id),480);},{passive:true});b.addEventListener('touchend',()=>clearTimeout(holdTimer));b.addEventListener('contextmenu',(e)=>{e.preventDefault();reactPicker(m.id);});wrap.appendChild(b);box.appendChild(wrap);const rs=rx.get(m.id);if(rs&&rs.length){const counts={};rs.forEach(r=>counts[r.emoji]=(counts[r.emoji]||0)+1);const line=el('div','rx');line.style.alignSelf=mine?'flex-start':'flex-end';line.innerHTML=Object.entries(counts).map(([e,n])=>`<span>${e}${n>1?' '+n:''}</span>`).join('');box.appendChild(line);}const isLastMine=mine&&!msgs.slice(i+1).some(x=>x.sender_id===me.id);if(isLastMine){const seen=peerReadAt&&new Date(peerReadAt)>=new Date(m.server_created_at);const meta=el('div','meta me');meta.innerHTML=seen?'<span class="seen">تم القراءة ✓✓</span>':'<span>تم الإرسال ✓</span>';box.appendChild(meta);}});}
 let voiceRate=1;
 function playVoice(btn,url){if(audioEl){audioEl.pause();audioEl=null;}audioEl=new Audio(url);audioEl.playbackRate=voiceRate;btn.textContent='⏸';audioEl.onended=()=>{btn.textContent='▶';};audioEl.play().catch(()=>toast('مش قادر أشغل الرسالة'));}
-function reactPicker(mid){const sheet=el('div','sheet');sheet.innerHTML=`<div class="body"><h4>رد فعل</h4><div class="pick">${RX_SET.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div><button class="btn ghost" data-x>إلغاء</button></div>`;sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{await react(mid,b.dataset.e);sheet.remove();});sheet.querySelector('[data-x]').onclick=()=>sheet.remove();sheet.onclick=(e)=>{if(e.target===sheet)sheet.remove();};$('#app').appendChild(sheet);}
+function reactPicker(mid){
+  const m=msgs.find(x=>x.id===mid); if(!m) return;
+  const mine=m.sender_id===me.id;
+  const RX1=['❤️','😆','😮','😢','😡','👍'];
+  const RX2=['😍','🔥','👏','🙏','💯','😂','🎉','🤍'];
+  const sheet=el('div','sheet');
+  sheet.style.alignItems='center';
+  const btn=(e)=>`<button data-e="${e}" style="border:0;background:transparent;font-size:27px;line-height:1;padding:2px 4px">${e}</button>`;
+  const row=(arr)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#fff;border-radius:26px;padding:8px 10px;box-shadow:0 12px 28px rgba(0,0,0,.18);margin-bottom:10px;direction:ltr">${arr.map(btn).join('')}<button data-more style="border:0;background:#F1F1F7;border-radius:50%;width:34px;height:34px;font-size:17px;flex:none">＋</button></div>`;
+  const item=(act,label,icon)=>`<button data-act="${act}" style="display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:#fff;padding:14px 18px;font-family:inherit;font-size:15.5px;font-weight:700;color:#14141B;border-bottom:1px solid #F0F0F4"><span>${label}</span><span style="font-size:17px">${icon}</span></button>`;
+  sheet.innerHTML=`<div style="width:min(420px,92vw);padding:10px 8px">
+    <div id="rxRow">${row(RX1)}</div>
+    <div id="rxRow2" style="display:none">${row(RX2)}</div>
+    <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.18)">
+      ${item('reply','رد','↩')}
+      ${item('forward','إعادة توجيه','➦')}
+      ${item('more','المزيد','⋯')}
+    </div>
+  </div>`;
+  const close=()=>sheet.remove();
+  sheet.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{ await react(mid,b.dataset.e); close(); });
+  const more=sheet.querySelector('[data-more]');
+  if(more) more.onclick=()=>{ const r2=sheet.querySelector('#rxRow2'); const r1=sheet.querySelector('#rxRow'); const show=r2.style.display==='none'; r2.style.display=show?'block':'none'; r1.style.display=show?'none':'block'; };
+  const act=(a)=>sheet.querySelector(`[data-act="${a}"]`);
+  act('reply').onclick=()=>{ close(); setReply(m); };
+  act('forward').onclick=()=>{ close(); forwardPicker(m); };
+  act('more').onclick=()=>{ close(); moreActions(m); };
+  sheet.onclick=(e)=>{ if(e.target===sheet) close(); };
+  document.getElementById('app').appendChild(sheet);
+}
+function forwardPicker(m){
+  const sheet=el('div','sheet');
+  const rows=(chats||[]).map(c=>`<div class="row" data-c="${c.conversation_id}" style="cursor:pointer"><div class="av sm" style="background:${esc(c.peer_color||'#EC1B6E')}">${esc(c.peer_emoji||'🙂')}</div><div class="row-main"><div class="row-name">${esc(c.peer_name||'إيلاف')}</div><div class="row-prev">${esc(c.is_group?'محادثة جماعية':'محادثة')}</div></div></div>`).join('');
+  sheet.innerHTML=`<div class="body"><h4>إعادة توجيه إلى</h4><div style="max-height:52vh;overflow:auto">${rows||'<div class="hint">مفيش محادثات</div>'}</div><button class="btn ghost" data-x>إلغاء</button></div>`;
+  sheet.querySelectorAll('[data-c]').forEach(r=>r.onclick=async()=>{
+    const cid=r.dataset.c;
+    sheet.remove();
+    const row={id:crypto.randomUUID(),conversation_id:cid,sender_id:me.id,kind:m.kind,body:m.body||null,media_url:m.media_url||null,duration_ms:m.duration_ms||null,reply_to_id:null,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};
+    const{error}=await sb.from('messages').insert(row);
+    if(error) return toast('مش قادر أحوّل الرسالة: '+error.message);
+    toast('الرسالة اتحوّلت ✅',2200);
+    if(current&&current.conversation_id===cid) loadMessages();
+  });
+  sheet.querySelector('[data-x]').onclick=()=>sheet.remove();
+  sheet.onclick=(e)=>{ if(e.target===sheet) sheet.remove(); };
+  document.getElementById('app').appendChild(sheet);
+}
+function moreActions(m){
+  const when=new Date(m.server_created_at||m.client_created_at||Date.now()).toLocaleString('ar-EG');
+  const sheet=el('div','sheet');
+  sheet.innerHTML=`<div class="body"><h4>المزيد</h4>
+    <div style="background:#fff;border-radius:16px;overflow:hidden;margin-bottom:10px">
+      <button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button>
+      <button data-info style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700">معلومات الرسالة</button>
+    </div>
+    <div id="mAInfo" class="hint hidden" style="text-align:center;margin-bottom:10px">${esc(when)}</div>
+    <button class="btn ghost" data-x>إلغاء</button></div>`;
+  sheet.querySelector('[data-copy]').onclick=async()=>{
+    try{ await navigator.clipboard.writeText(replyQuote(m)); toast('اتنسخ ✅',1800); }catch(e){ toast('مش قادر أنسخ'); }
+    sheet.remove();
+  };
+  sheet.querySelector('[data-info]').onclick=()=>{ const i=sheet.querySelector('#mAInfo'); i.classList.toggle('hidden'); };
+  sheet.querySelector('[data-x]').onclick=()=>sheet.remove();
+  sheet.onclick=(e)=>{ if(e.target===sheet) sheet.remove(); };
+  document.getElementById('app').appendChild(sheet);
+}
 async function react(mid,emoji){const mine=(rx.get(mid)||[]).find(r=>r.user_id===me.id);if(mine&&mine.emoji===emoji){await sb.from('reactions').delete().eq('message_id',mid).eq('user_id',me.id);}else{await sb.from('reactions').upsert({message_id:mid,user_id:me.id,emoji});}}
 const inp=$('#msgInput');
 inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(120,inp.scrollHeight)+'px';const has=inp.value.trim().length>0;$('#sendBtn').classList.toggle('hidden',!has);$('#micBtn').classList.toggle('hidden',has);sendTyping();});
