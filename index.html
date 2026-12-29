@@ -650,7 +650,7 @@ paintStatusPriv();
 }
 function openStatusPrivacy(){
 var sh=el('div','sheet');
-sh.innerHTML='<div class="body"><h4>'+tr('مين يقدر يشوف حالاتي؟')+'</h4>'
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('مين يقدر يشوف حالاتي؟')+'</h4>'
 +'<div id="spOpts" style="display:flex;flex-direction:column;gap:8px"></div>'
 +'<div id="spPeople" style="display:none;max-height:38vh;overflow:auto;margin-top:10px"></div>'
 +'<button id="spSave" class="btn" style="margin-top:12px">'+tr('حفظ')+'</button></div>';
@@ -662,7 +662,7 @@ var box=document.getElementById('spOpts'); box.innerHTML='';
 [['all',tr('كل الناس')],['except',tr('الكل ما عدا...')],['only',tr('مختارين بس')]].forEach(function(o){
 var b=document.createElement('button');
 var on=(draft.mode===o[0]);
-b.style.cssText='width:100%;text-align:right;border:0;border-radius:14px;padding:13px 14px;font-family:inherit;font-weight:900;font-size:14.5px;background:'+(on?'var(--pink-soft)':'#F5F5FA')+';color:'+(on?'var(--pink)':'var(--ink)');
+b.style.cssText='width:100%;text-align:right;border:0;border-radius:14px;padding:13px 14px;font-family:inherit;font-weight:900;font-size:14.5px;background:'+(on?'var(--pink-soft)':'rgba(127,127,127,.14)')+';color:'+(on?'var(--pink)':'var(--ink)');
 b.textContent=(on?'\u2713 ':'')+o[1];
 b.onclick=function(){draft.mode=o[0];paintOpts();};
 box.appendChild(b);
@@ -675,7 +675,7 @@ if(draft.mode==='all'){box.style.display='none';box.innerHTML='';return;}
 box.style.display='';
 if(!peopleCache){
 box.innerHTML='<div class="empty">'+tr('بنحمّل...')+'</div>';
-var r=await sb.from('profiles').select('id,display_name,username,avatar_url,avatar_emoji,avatar_color').neq('id',me.id).limit(200);
+var r=await sb.from('profiles').select('*').neq('id',me.id).limit(300);
 peopleCache=(r.data||[]);
 }
 box.innerHTML='';
