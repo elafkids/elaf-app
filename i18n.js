@@ -1,470 +1,515 @@
+/* ===== اسمع قرآن + بودكاست مشهورين ===== */
 (function(){
-const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
-const FN='https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/podcast';
-const SURAHS=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدّخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الإنفطار", "المطففين", "الإنشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];
-const RECITERS=[{"n": "مشاري العفاسي", "s": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"}, {"n": "ماهر المعيقلي", "s": "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/"}, {"n": "عبدالرحمن السديس", "s": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"}, {"n": "سعد الغامدي", "s": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/"}, {"n": "ياسر الدوسري", "s": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"}, {"n": "أحمد بن علي العجمي", "s": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/"}, {"n": "سعود الشريم", "s": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/"}, {"n": "محمد صديق المنشاوي", "s": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/"}, {"n": "محمود خليل الحصري", "s": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/"}, {"n": "إبراهيم الدوسري", "s": "https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/"}];
-const LS_REC='elaf_q_rec', LS_LAST='elaf_q_last';
-let rec=null, idx=0, audio=null, repeatOne=false, qtab='surah', mode='quran';
-let podShows=null, podShow=null, podEps=[], podIdx=0, podLoading=false;
-try{ rec=JSON.parse(localStorage.getItem(LS_REC)||'null'); }catch(e){}
-if(!rec||!rec.s) rec=RECITERS[0];
-try{ const l=parseInt(localStorage.getItem(LS_LAST)||'0',10); if(l>=0&&l<114) idx=l; }catch(e){}
-const $=(id)=>document.getElementById(id);
-const fmt=(s)=>{ if(!isFinite(s)||s<0) return '0:00'; s=Math.floor(s); const m=Math.floor(s/60), x=s%60; return m+':'+(x<10?'0':'')+x; };
-const esc=(t)=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const url=(i)=> rec.s + String(i+1).padStart(3,'0') + '.mp3';
-function ensureAudio(){
-if(audio) return audio;
-audio=new Audio(); audio.preload='metadata'; audio.setAttribute('playsinline',''); audio.style.display='none'; try{document.body.appendChild(audio);}catch(e){}
-audio.addEventListener('timeupdate',()=>{ const f=$('qFill'),c=$('qCur'); if(audio.duration){ if(f)f.style.width=(audio.currentTime/audio.duration*100)+'%'; if(c)c.textContent=fmt(audio.currentTime);} });
-audio.addEventListener('loadedmetadata',()=>{ const d=$('qDur'); if(d)d.textContent=fmt(audio.duration); });
-audio.addEventListener('play',()=>{ const b=$('qToggle'); if(b)b.textContent='⏸'; });
-audio.addEventListener('pause',()=>{ const b=$('qToggle'); if(b)b.textContent='▶'; });
-audio.addEventListener('ended',()=>{
-if(repeatOne){ audio.currentTime=0; audio.play(); return; }
-if(mode==='pod'){ if(podIdx<podEps.length-1) playEp(podIdx+1); else { const b=$('qToggle'); if(b)b.textContent='▶'; } return; }
-if(idx<113) play(idx+1); else { const b=$('qToggle'); if(b)b.textContent='▶'; }
-});
-audio.addEventListener('error',()=>{ if(window.toast) toast('مش قادر أشغّل الحلقة دي، جرّب تاني.',3000); });
-return audio;
-}
-function meta(title,sub){
-try{ if('mediaSession' in navigator){
-navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:sub,album:'إيلاف شات'});
-navigator.mediaSession.setActionHandler('play',()=>audio&&audio.play());
-navigator.mediaSession.setActionHandler('pause',()=>audio&&audio.pause());
-navigator.mediaSession.setActionHandler('nexttrack',()=>nextTrack());
-navigator.mediaSession.setActionHandler('previoustrack',()=>prevTrack());
-} }catch(e){}
-}
-function paintPlayer(title,sub){
-const p=$('qPlayer'); if(p)p.classList.remove('hidden');
-if($('qTitle'))$('qTitle').textContent=title;
-if($('qRecName'))$('qRecName').textContent=sub;
-if($('qDur'))$('qDur').textContent='0:00';
-if($('qFill'))$('qFill').style.width='0%';
-if($('qCur'))$('qCur').textContent='0:00';
-}
-function playUrl(u,title,sub){ const a=ensureAudio(); a.src=u; a.play().catch(()=>{}); paintPlayer(title,sub); meta(title,sub); }
-function play(i){ mode='quran'; idx=Math.max(0,Math.min(113,i)); try{ localStorage.setItem(LS_LAST,String(idx)); }catch(e){} playUrl(url(idx),SURAHS[idx],rec.n); render(); }
-function playEp(i){ if(!podEps.length)return; mode='pod'; podIdx=Math.max(0,Math.min(podEps.length-1,i)); const e=podEps[podIdx]; playUrl(e.url,e.title,(podShow&&podShow.name)||'بودكاست'); render(); }
-function nextTrack(){ if(mode==='pod') playEp(podIdx+1); else play(idx+1); }
-function prevTrack(){ if(mode==='pod') playEp(podIdx-1); else play(idx-1); }
-async function loadShows(){
-if(podShows) return podShows;
-const r=await fetch(FN+'?t='+Date.now(),{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
-const j=await r.json(); podShows=(j&&j.shows)||[]; return podShows;
-}
-async function openShow(sh){
-podShow=sh; podLoading=true; podEps=[]; render();
-try{ const r=await fetch(FN+'?id='+encodeURIComponent(sh.id)+'&t='+Date.now(),{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}}); const j=await r.json(); podEps=(j&&j.episodes)||[]; }
-catch(e){ podEps=[]; }
-podLoading=false; render();
-}
-function openYT(vid,title){
-try{ if(audio) audio.pause(); }catch(e){}
-let o=document.getElementById('ytOverlay');
-if(!o){
-o=document.createElement('div');
-o.id='ytOverlay';
-o.style.cssText='position:fixed;inset:0;z-index:9998;background:#0b0b12;display:flex;flex-direction:column';
-o.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;background:#14141c;color:#fff"><button id="ytClose" style="width:38px;height:38px;border-radius:50%;border:0;background:#26263a;color:#fff;font-size:17px">X</button><div id="ytTitle" style="flex:1;font-size:14px;font-weight:800;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl"></div></div><div style="flex:1;background:#000;position:relative"><iframe id="ytFrame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
-document.body.appendChild(o);
-o.querySelector('#ytClose').onclick=()=>{ const f=o.querySelector('#ytFrame'); f.src='about:blank'; o.style.display='none'; };
-}
-o.style.display='flex';
-o.querySelector('#ytTitle').textContent=title||'فيديو';
-o.querySelector('#ytFrame').src='https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&playsinline=1&rel=0';
-}
-function render(){
-const list=$('qList'); if(!list) return;
-if(qtab==='rec'){
-list.innerHTML=RECITERS.map((r,i)=>'<div class="q-item'+(r.s===rec.s?' on':'')+'" data-rec="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(r.n)+'<div class="q-sub">القرآن الكريم كامل</div></div><button class="q-play">'+(r.s===rec.s?'✓':'▶')+'</button></div>').join('');
-list.querySelectorAll('[data-rec]').forEach(el=>el.onclick=()=>{ rec=RECITERS[+el.dataset.rec]; try{ localStorage.setItem(LS_REC,JSON.stringify(rec)); }catch(e){} qtab='surah'; document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); });
-return;
-}
-if(qtab==='pod'){
-if(podShow){
-const head='<div class="q-item" data-backpod><div class="q-num">‹</div><div class="q-name">'+esc(podShow.emoji+' '+podShow.name)+'<div class="q-sub">'+(podLoading?'بيحمّل الحلقات...':(podEps.length+' حلقة'))+'</div></div></div>';
-const rows=podEps.map((e,i)=>'<div class="q-item'+(mode==='pod'&&i===podIdx?' on':'')+'" data-ep="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name" style="font-size:14.5px;line-height:1.5">'+esc(e.title)+'<div class="q-sub">'+(e.date||'')+(e.dur?' · '+Math.round(e.dur/60)+' د':'')+'</div></div><button class="q-play">'+(mode==='pod'&&i===podIdx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
-list.innerHTML=head+(podEps.length?rows:'<div style="padding:30px 16px;text-align:center;color:#8A8A99">'+(podLoading?'لحظة...':'مفيش حلقات ظاهرة دلوقتي')+'</div>');
-const bk=list.querySelector('[data-backpod]'); if(bk)bk.onclick=()=>{ podShow=null; podEps=[]; render(); };
-list.querySelectorAll('[data-ep]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.ep; const e=podEps[i]||{}; if(e.yt){ openYT(e.url,e.title); return; } if(mode==='pod'&&i===podIdx&&audio&&!audio.paused){ audio.pause(); render(); return; } playEp(i); });
-return;
-}
-if(!podShows){
-list.innerHTML='<div style="padding:30px 16px;text-align:center;color:#8A8A99">بيحمّل البودكاستات...</div>';
-loadShows().then(render).catch(()=>{ list.innerHTML='<div style="padding:30px 16px;text-align:center;color:#8A8A99">مش قادر أحمّل البودكاستات، جرّب تاني.</div>'; });
-return;
-}
-list.innerHTML=podShows.map((sh,i)=>'<div class="q-item" data-show="'+i+'"><div class="q-num">'+esc(sh.emoji)+'</div><div class="q-name">'+esc(sh.name)+'<div class="q-sub">بودكاست</div></div><button class="q-play">▶</button></div>').join('');
-list.querySelectorAll('[data-show]').forEach(el=>el.onclick=()=>openShow(podShows[+el.dataset.show]));
-return;
-}
-list.innerHTML=SURAHS.map((n,i)=>'<div class="q-item'+(mode==='quran'&&i===idx?' on':'')+'" data-s="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(n)+'<div class="q-sub">'+esc(rec.n)+'</div></div><button class="q-play">'+(mode==='quran'&&i===idx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
-list.querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.s; if(mode==='quran'&&i===idx&&audio&&!audio.paused){ audio.pause(); render(); return; } play(i); });
-}
-function openQuran(){ const s=$('quranScreen'); if(!s)return; s.classList.remove('hidden'); render(); }
-function closeQuran(){ const s=$('quranScreen'); if(s)s.classList.add('hidden'); }
-function openPodcasts(){ qtab='pod'; podShow=null; const s=$('quranScreen'); if(s)s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='pod')); render(); }
-document.addEventListener('DOMContentLoaded',function(){
-const back=$('qBack'); if(back) back.onclick=closeQuran;
-const rep=$('qRepeat'); if(rep) rep.onclick=()=>{ repeatOne=!repeatOne; rep.style.background=repeatOne?'var(--pink)':'#F2F2F7'; rep.style.color=repeatOne?'#fff':''; if(window.toast) toast(repeatOne?'التكرار شغال':'التكرار اتقفل',2000); };
-const t=$('qToggle'); if(t) t.onclick=()=>{ const a=ensureAudio(); if(!a.src){ play(idx); return; } if(a.paused)a.play().catch(()=>{}); else a.pause(); };
-const n=$('qNext'); if(n) n.onclick=nextTrack;
-const p=$('qPrev'); if(p) p.onclick=prevTrack;
-const bar=$('qBar'); if(bar) bar.onclick=(e)=>{ const a=ensureAudio(); if(!a.duration)return; const r=bar.getBoundingClientRect(); const x=1-((e.clientX-r.left)/r.width); a.currentTime=Math.max(0,Math.min(a.duration,x*a.duration)); };
-document.querySelectorAll('[data-qtab]').forEach(b=>b.onclick=()=>{ qtab=b.dataset.qtab; if(qtab!=='pod')podShow=null; document.querySelectorAll('[data-qtab]').forEach(x=>x.classList.toggle('on',x===b)); render(); });
-const btn=$('quranBtn'); if(btn) btn.onclick=openQuran;
-const top=$('quranTopBtn'); if(top) top.onclick=openQuran;
-const pb=$('podBtn'); if(pb) pb.onclick=openPodcasts;
-const pt=$('podTopBtn'); if(pt) pt.onclick=openPodcasts;
-});
-window.openQuran=openQuran; window.closeQuran=closeQuran; window.openPodcasts=openPodcasts;
+  const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
+  const FN='https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/podcast';
+  const SURAHS=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدّخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الإنفطار", "المطففين", "الإنشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];
+  const RECITERS=[{"n": "مشاري العفاسي", "s": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"}, {"n": "ماهر المعيقلي", "s": "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/"}, {"n": "عبدالرحمن السديس", "s": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"}, {"n": "سعد الغامدي", "s": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/"}, {"n": "ياسر الدوسري", "s": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"}, {"n": "أحمد بن علي العجمي", "s": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/"}, {"n": "سعود الشريم", "s": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/"}, {"n": "محمد صديق المنشاوي", "s": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/"}, {"n": "محمود خليل الحصري", "s": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/"}, {"n": "إبراهيم الدوسري", "s": "https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/"}];
+  const LS_REC='elaf_q_rec', LS_LAST='elaf_q_last';
+  let rec=null, idx=0, audio=null, repeatOne=false, qtab='surah', mode='quran';
+  let podShows=null, podShow=null, podEps=[], podIdx=0, podLoading=false;
+  const TAW=[
+    {id:'ibtihalet-tessgilette-zemene', n:'الشيخ طه الفشني', sub:'ابتهالات · CC0'},
+    {id:'MedElFeyoumi-tessgilette-zemene', n:'الشيخ محمد الفيومي', sub:'ابتهالات وتسابيح · CC0'},
+    {id:'20240220_20240220_0219', n:'تواشيح وابتهالات مختارة', sub:'النقشبندي وطوبار وغيرهم · ملكية عامة'}
+  ];
+  let tawCol=null, tawItems=[], tawIdx=0, tawLoading=false;
+  try{ rec=JSON.parse(localStorage.getItem(LS_REC)||'null'); }catch(e){}
+  if(!rec||!rec.s) rec=RECITERS[0];
+  try{ const l=parseInt(localStorage.getItem(LS_LAST)||'0',10); if(l>=0&&l<114) idx=l; }catch(e){}
+  const $=(id)=>document.getElementById(id);
+  const fmt=(s)=>{ if(!isFinite(s)||s<0) return '0:00'; s=Math.floor(s); const m=Math.floor(s/60), x=s%60; return m+':'+(x<10?'0':'')+x; };
+  const esc=(t)=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const url=(i)=> rec.s + String(i+1).padStart(3,'0') + '.mp3';
+  function ensureAudio(){
+    if(audio) return audio;
+    audio=new Audio(); audio.preload='metadata'; audio.setAttribute('playsinline',''); audio.style.display='none'; try{document.body.appendChild(audio);}catch(e){}
+    audio.addEventListener('timeupdate',()=>{ const f=$('qFill'),c=$('qCur'); if(audio.duration){ if(f)f.style.width=(audio.currentTime/audio.duration*100)+'%'; if(c)c.textContent=fmt(audio.currentTime);} });
+    audio.addEventListener('loadedmetadata',()=>{ const d=$('qDur'); if(d)d.textContent=fmt(audio.duration); });
+    audio.addEventListener('play',()=>{ const b=$('qToggle'); if(b)b.textContent='⏸'; });
+    audio.addEventListener('pause',()=>{ const b=$('qToggle'); if(b)b.textContent='▶'; });
+    audio.addEventListener('ended',()=>{
+      if(repeatOne){ audio.currentTime=0; audio.play(); return; }
+      if(mode==='pod'){ if(podIdx<podEps.length-1) playEp(podIdx+1); else { const b=$('qToggle'); if(b)b.textContent='▶'; } return; }
+      if(mode==='taw'){ if(tawIdx<tawItems.length-1) playTaw(tawIdx+1); else { const b=$('qToggle'); if(b)b.textContent='▶'; } return; }
+      if(idx<113) play(idx+1); else { const b=$('qToggle'); if(b)b.textContent='▶'; }
+    });
+    audio.addEventListener('error',()=>{ if(window.toast) toast('مش قادر أشغّل الحلقة دي، جرّب تاني.',3000); });
+    return audio;
+  }
+  function meta(title,sub){
+    try{ if('mediaSession' in navigator){
+      navigator.mediaSession.metadata=new MediaMetadata({title:title,artist:sub,album:'إيلاف شات'});
+      navigator.mediaSession.setActionHandler('play',()=>audio&&audio.play());
+      navigator.mediaSession.setActionHandler('pause',()=>audio&&audio.pause());
+      navigator.mediaSession.setActionHandler('nexttrack',()=>nextTrack());
+      navigator.mediaSession.setActionHandler('previoustrack',()=>prevTrack());
+    } }catch(e){}
+  }
+  function paintPlayer(title,sub){
+    const p=$('qPlayer'); if(p)p.classList.remove('hidden');
+    if($('qTitle'))$('qTitle').textContent=title;
+    if($('qRecName'))$('qRecName').textContent=sub;
+    if($('qDur'))$('qDur').textContent='0:00';
+    if($('qFill'))$('qFill').style.width='0%';
+    if($('qCur'))$('qCur').textContent='0:00';
+  }
+  function playUrl(u,title,sub){ const a=ensureAudio(); a.src=u; a.play().catch(()=>{}); paintPlayer(title,sub); meta(title,sub); }
+  function play(i){ mode='quran'; idx=Math.max(0,Math.min(113,i)); try{ localStorage.setItem(LS_LAST,String(idx)); }catch(e){} playUrl(url(idx),SURAHS[idx],rec.n); render(); }
+  function playEp(i){ if(!podEps.length)return; mode='pod'; podIdx=Math.max(0,Math.min(podEps.length-1,i)); const e=podEps[podIdx]; playUrl(e.url,e.title,(podShow&&podShow.name)||'بودكاست'); render(); }
+  function nextTrack(){ if(mode==='pod') playEp(podIdx+1); else if(mode==='taw') playTaw(tawIdx+1); else play(idx+1); }
+  function prevTrack(){ if(mode==='pod') playEp(podIdx-1); else if(mode==='taw') playTaw(tawIdx-1); else play(idx-1); }
+  function tawTitle(n){ return String(n||'').replace(/\.(mp3|ogg|m4a)$/i,'').replace(/^[0-9\s_.-]+/,'').replace(/windows-1256''/,'').trim()||'توشيح'; }
+  async function openTawCol(c){
+    tawCol=c; tawLoading=true; tawItems=[]; render();
+    try{
+      const r=await fetch('https://archive.org/metadata/'+encodeURIComponent(c.id),{cache:'force-cache'});
+      const j=await r.json(); const files=(j&&j.files)||[];
+      tawItems=files.filter(function(f){ return /\.mp3$/i.test(f.name||''); }).map(function(f){
+        return {name:tawTitle(f.name), url:'https://archive.org/download/'+encodeURIComponent(c.id)+'/'+encodeURIComponent(f.name), dur:Math.round(parseFloat(f.length)||0)};
+      });
+    }catch(e){ tawItems=[]; }
+    tawLoading=false; render();
+  }
+  function playTaw(i){
+    if(!tawItems.length)return;
+    mode='taw'; tawIdx=Math.max(0,Math.min(tawItems.length-1,i));
+    const it=tawItems[tawIdx]; playUrl(it.url,it.name,(tawCol&&tawCol.n)||'تواشيح'); render();
+  }
+  async function loadShows(){
+    if(podShows) return podShows;
+    const r=await fetch(FN+'?t='+Date.now(),{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    const j=await r.json(); podShows=(j&&j.shows)||[]; return podShows;
+  }
+  async function openShow(sh){
+    podShow=sh; podLoading=true; podEps=[]; render();
+    try{ const r=await fetch(FN+'?id='+encodeURIComponent(sh.id)+'&t='+Date.now(),{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}}); const j=await r.json(); podEps=(j&&j.episodes)||[]; }
+    catch(e){ podEps=[]; }
+    podLoading=false; render();
+  }
+  function openYT(vid,title){
+    try{ if(audio) audio.pause(); }catch(e){}
+    let o=document.getElementById('ytOverlay');
+    if(!o){
+      o=document.createElement('div');
+      o.id='ytOverlay';
+      o.style.cssText='position:fixed;inset:0;z-index:9998;background:#0b0b12;display:flex;flex-direction:column';
+      o.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;background:#14141c;color:#fff"><button id="ytClose" style="width:38px;height:38px;border-radius:50%;border:0;background:#26263a;color:#fff;font-size:17px">X</button><div id="ytTitle" style="flex:1;font-size:14px;font-weight:800;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl"></div></div><div style="flex:1;background:#000;position:relative"><iframe id="ytFrame" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+      document.body.appendChild(o);
+      o.querySelector('#ytClose').onclick=()=>{ const f=o.querySelector('#ytFrame'); f.src='about:blank'; o.style.display='none'; };
+    }
+    o.style.display='flex';
+    o.querySelector('#ytTitle').textContent=title||'فيديو';
+    o.querySelector('#ytFrame').src='https://www.youtube-nocookie.com/embed/'+vid+'?autoplay=1&playsinline=1&rel=0';
+  }
+  function render(){
+    const list=$('qList'); if(!list) return;
+    if(qtab==='rec'){
+      list.innerHTML=RECITERS.map((r,i)=>'<div class="q-item'+(r.s===rec.s?' on':'')+'" data-rec="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(r.n)+'<div class="q-sub">القرآن الكريم كامل</div></div><button class="q-play">'+(r.s===rec.s?'✓':'▶')+'</button></div>').join('');
+      list.querySelectorAll('[data-rec]').forEach(el=>el.onclick=()=>{ rec=RECITERS[+el.dataset.rec]; try{ localStorage.setItem(LS_REC,JSON.stringify(rec)); }catch(e){} qtab='surah'; document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); });
+      return;
+    }
+    if(qtab==='taw'){
+      if(tawCol){
+        const head='<div class="q-item" data-backtaw><div class="q-num">‹</div><div class="q-name">'+esc(tawCol.n)+'<div class="q-sub">'+(tawLoading?'بيحمّل...':(tawItems.length+' توشيح'))+'</div></div></div>';
+        const rows=tawItems.map((e,i)=>'<div class="q-item'+(mode==='taw'&&i===tawIdx?' on':'')+'" data-taw="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name" style="font-size:14.5px;line-height:1.5">'+esc(e.name)+'<div class="q-sub">'+(e.dur?Math.round(e.dur/60)+' د':'')+'</div></div><button class="q-play">'+(mode==='taw'&&i===tawIdx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
+        list.innerHTML=head+(tawItems.length?rows:'<div style="padding:30px 16px;text-align:center;color:#8A8A99">'+(tawLoading?'لحظة...':'مش قادر أحمّل التواشيح دلوقتي، جرّب تاني')+'</div>');
+        const bk=list.querySelector('[data-backtaw]'); if(bk)bk.onclick=()=>{ tawCol=null; tawItems=[]; render(); };
+        list.querySelectorAll('[data-taw]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.taw; if(mode==='taw'&&i===tawIdx&&audio&&!audio.paused){ audio.pause(); render(); return; } playTaw(i); });
+        return;
+      }
+      list.innerHTML=TAW.map((c,i)=>'<div class="q-item" data-tcol="'+i+'"><div class="q-num">🎵</div><div class="q-name">'+esc(c.n)+'<div class="q-sub">'+esc(c.sub)+'</div></div><button class="q-play">▶</button></div>').join('');
+      list.querySelectorAll('[data-tcol]').forEach(el=>el.onclick=()=>openTawCol(TAW[+el.dataset.tcol]));
+      return;
+    }
+    if(qtab==='pod'){
+      if(podShow){
+        const head='<div class="q-item" data-backpod><div class="q-num">‹</div><div class="q-name">'+esc(podShow.emoji+' '+podShow.name)+'<div class="q-sub">'+(podLoading?'بيحمّل الحلقات...':(podEps.length+' حلقة'))+'</div></div></div>';
+        const rows=podEps.map((e,i)=>'<div class="q-item'+(mode==='pod'&&i===podIdx?' on':'')+'" data-ep="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name" style="font-size:14.5px;line-height:1.5">'+esc(e.title)+'<div class="q-sub">'+(e.date||'')+(e.dur?' · '+Math.round(e.dur/60)+' د':'')+'</div></div><button class="q-play">'+(mode==='pod'&&i===podIdx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
+        list.innerHTML=head+(podEps.length?rows:'<div style="padding:30px 16px;text-align:center;color:#8A8A99">'+(podLoading?'لحظة...':'مفيش حلقات ظاهرة دلوقتي')+'</div>');
+        const bk=list.querySelector('[data-backpod]'); if(bk)bk.onclick=()=>{ podShow=null; podEps=[]; render(); };
+        list.querySelectorAll('[data-ep]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.ep; const e=podEps[i]||{}; if(e.yt){ openYT(e.url,e.title); return; } if(mode==='pod'&&i===podIdx&&audio&&!audio.paused){ audio.pause(); render(); return; } playEp(i); });
+        return;
+      }
+      if(!podShows){
+        list.innerHTML='<div style="padding:30px 16px;text-align:center;color:#8A8A99">بيحمّل البودكاستات...</div>';
+        loadShows().then(render).catch(()=>{ list.innerHTML='<div style="padding:30px 16px;text-align:center;color:#8A8A99">مش قادر أحمّل البودكاستات، جرّب تاني.</div>'; });
+        return;
+      }
+      list.innerHTML=podShows.map((sh,i)=>'<div class="q-item" data-show="'+i+'"><div class="q-num">'+esc(sh.emoji)+'</div><div class="q-name">'+esc(sh.name)+'<div class="q-sub">بودكاست</div></div><button class="q-play">▶</button></div>').join('');
+      list.querySelectorAll('[data-show]').forEach(el=>el.onclick=()=>openShow(podShows[+el.dataset.show]));
+      return;
+    }
+    list.innerHTML=SURAHS.map((n,i)=>'<div class="q-item'+(mode==='quran'&&i===idx?' on':'')+'" data-s="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(n)+'<div class="q-sub">'+esc(rec.n)+'</div></div><button class="q-play">'+(mode==='quran'&&i===idx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
+    list.querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.s; if(mode==='quran'&&i===idx&&audio&&!audio.paused){ audio.pause(); render(); return; } play(i); });
+  }
+  function openQuran(){ const s=$('quranScreen'); if(!s)return; s.classList.remove('hidden'); render(); }
+  function closeQuran(){ const s=$('quranScreen'); if(s)s.classList.add('hidden'); }
+  function openTaw(){ qtab='taw'; tawCol=null; const s=$('quranScreen'); if(s)s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='taw')); render(); }
+  function openPodcasts(){ qtab='pod'; podShow=null; const s=$('quranScreen'); if(s)s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='pod')); render(); }
+  document.addEventListener('DOMContentLoaded',function(){
+    const back=$('qBack'); if(back) back.onclick=closeQuran;
+    const rep=$('qRepeat'); if(rep) rep.onclick=()=>{ repeatOne=!repeatOne; rep.style.background=repeatOne?'var(--pink)':'#F2F2F7'; rep.style.color=repeatOne?'#fff':''; if(window.toast) toast(repeatOne?'التكرار شغال':'التكرار اتقفل',2000); };
+    const t=$('qToggle'); if(t) t.onclick=()=>{ const a=ensureAudio(); if(!a.src){ play(idx); return; } if(a.paused)a.play().catch(()=>{}); else a.pause(); };
+    const n=$('qNext'); if(n) n.onclick=nextTrack;
+    const p=$('qPrev'); if(p) p.onclick=prevTrack;
+    const bar=$('qBar'); if(bar) bar.onclick=(e)=>{ const a=ensureAudio(); if(!a.duration)return; const r=bar.getBoundingClientRect(); const x=1-((e.clientX-r.left)/r.width); a.currentTime=Math.max(0,Math.min(a.duration,x*a.duration)); };
+    document.querySelectorAll('[data-qtab]').forEach(b=>b.onclick=()=>{ qtab=b.dataset.qtab; if(qtab!=='pod')podShow=null; if(qtab!=='taw'){ tawCol=null; } document.querySelectorAll('[data-qtab]').forEach(x=>x.classList.toggle('on',x===b)); render(); });
+    const btn=$('quranBtn'); if(btn) btn.onclick=openQuran;
+    const top=$('quranTopBtn'); if(top) top.onclick=openQuran;
+    const pb=$('podBtn'); if(pb) pb.onclick=openPodcasts;
+    const tw=$('tawBtn'); if(tw) tw.onclick=openTaw;
+    const pt=$('podTopBtn'); if(pt) pt.onclick=openPodcasts;
+  });
+  window.openQuran=openQuran; window.closeQuran=closeQuran; window.openPodcasts=openPodcasts;
 })();
+/* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
-var L = {
-'المحادثات':      {g:'المحادثات', e:'Chats'},
-'الأشخاص':        {g:'الأشخاص', e:'People'},
-'حسابي':          {g:'حسابي', e:'Account'},
-'دخول':           {g:'دخول', e:'Sign in'},
-'حساب جديد':      {g:'حساب جديد', e:'Sign up'},
-'اسم المستخدم (بالإنجليزي)': {g:'اسم المستخدم (بالإنجليزي)', e:'Username (English)'},
-'كلمة السر':      {g:'كلمة السر', e:'Password'},
-'الاسم اللي هيظهر للناس': {g:'الاسم اللي يظهر للناس', e:'Your display name'},
-'شات فوري.. رسايل وصور وفويس نوت': {g:'شات فوري.. رسايل وصور وفويس نوت', e:'Instant chat. Messages, photos and voice notes'},
-'نسخة تجريبية مفتوحة للناس كلها': {g:'نسخة تجريبية مفتوحة للكل', e:'Open beta for everyone'},
-'أول مرة؟ اضغط «حساب جديد» واعمل حسابك في ثانية.': {g:'أول مرة؟ اضغط «حساب جديد» وسوّ حسابك في ثانية.', e:'First time? Tap "Sign up" and you are in, in seconds.'},
-'اختار شكل حسابك': {g:'اختر شكل حسابك', e:'Pick your avatar'},
-'إيلاف':          {g:'إيلاف', e:'Elaf'},
-'إيلاف شات':      {g:'إيلاف شات', e:'Elaf Chat'},
-'الناس على إيلاف': {g:'الناس على إيلاف', e:'People on Elaf'},
-'اكتب اسم مستخدم وابدأ كلام': {g:'اكتب اسم مستخدم وابدأ كلام', e:'Search a username to start'},
-'مفيش حد بالاسم ده.': {g:'ما فيه أحد بهالاسم.', e:'No one with that username.'},
-'مفيش محادثات لسه.': {g:'ما فيه محادثات للحين.', e:'No chats yet.'},
-'قول لصاحبك يعمل حساب على إيلاف.': {g:'قول لصاحبك يسوي حساب على إيلاف.', e:'Tell a friend to join Elaf.'},
-'مفيش رسايل لسه.. ابدأ إنت': {g:'ما فيه رسايل للحين.. ابدأ إنت', e:'No messages yet. Say hi.'},
-'اكتب رسالة...':  {g:'اكتب رسالة...', e:'Type a message...'},
-'يكتب...':        {g:'يكتب...', e:'typing...'},
-'تم الإرسال ✓':   {g:'تم الإرسال ✓', e:'Sent ✓'},
-'تم القراءة ✓✓':  {g:'تم القراءة ✓✓', e:'Read ✓✓'},
-'دور في محادثاتك': {g:'دوّر في محادثاتك', e:'Search your chats'},
-'محادثة جديدة':   {g:'محادثة جديدة', e:'New chat'},
-'ملصق':           {g:'ملصق', e:'Sticker'},
-'الملصقات':       {g:'الملصقات', e:'Stickers'},
-'تثبيت المحادثة': {g:'تثبيت المحادثة', e:'Pin chat'},
-'إلغاء التثبيت':  {g:'إلغاء التثبيت', e:'Unpin chat'},
-'واتساب':         {g:'واتساب', e:'WhatsApp'},
-'اكتب الرسالة':   {g:'اكتب الرسالة', e:'Write the message'},
-'رقم واتساب (اختياري)': {g:'رقم واتساب (اختياري)', e:'WhatsApp number (optional)'},
-'افتح واتساب':    {g:'افتح واتساب', e:'Open WhatsApp'},
-'اكتب الرسالة وهتفتح في واتساب، إنت اللي بتدوس إرسال': {g:'اكتب الرسالة وتفتح في واتساب، إنت اللي تدوس إرسال', e:'Type it here, it opens in WhatsApp and you press send'},
-'استيكراتي':      {g:'استيكراتي', e:'My stickers'},
-'ضيف استيكر':     {g:'ضيف استيكر', e:'Add sticker'},
-'الصورة كبيرة':   {g:'الصورة كبيرة', e:'Image too large'},
-'الفيديو كبير':   {g:'الفيديو كبير', e:'Video too large'},
-'لسه مفيش استيكرات من عندك': {g:'ما فيه استيكرات من عندك', e:'No stickers of your own yet'},
-'قص': {g:'قص', e:'Trim'},
-'من ١ لـ ٥ ثواني': {g:'من ١ لـ ٥ ثواني', e:'1 to 5 seconds'},
-'التالي': {g:'التالي', e:'Next'},
-'حفظ': {g:'حفظ', e:'Save'},
-'بنجهز...': {g:'بنجهز...', e:'Preparing...'},
-'بنحفظ الاستيكر...': {g:'بنحفظ الاستيكر...', e:'Saving sticker...'},
-'الخصوصية': {g:'الخصوصية', e:'Privacy'},
-'مين يقدر يشوف حالاتي؟': {g:'منو يقدر يشوف حالاتي؟', e:'Who can see my status?'},
-'كل الناس': {g:'كل الناس', e:'Everyone'},
-'الكل ما عدا...': {g:'الكل ما عدا...', e:'Everyone except...'},
-'الكل ما عدا': {g:'الكل ما عدا', e:'Everyone except'},
-'مختارين بس': {g:'ناس مختارين بس', e:'Only selected people'},
-'بنحفظ...': {g:'نحفظ...', e:'Saving...'},
-'تم حفظ الخصوصية ✅': {g:'انحفظت الخصوصية ✅', e:'Privacy saved'},
-'بنحمّل...': {g:'نحمّل...', e:'Loading...'},
-'لسه مفيش مستخدمين تانيين': {g:'ما فيه مستخدمين غيرك', e:'No other users yet'},
-'مكالمة جديدة': {g:'مكالمة جديدة', e:'New call'},
-'كتم إشعارات المحادثة': {g:'كتم إشعارات المحادثة', e:'Mute notifications'},
-'مكتوم': {g:'مكتوم', e:'Muted'},
-'شغال': {g:'شغال', e:'On'},
-'الإشعارات رجعت': {g:'الإشعارات رجعت', e:'Notifications back on'},
-'تم كتم المحادثة': {g:'انكتمت المحادثة', e:'Chat muted'},
-'بحث في المحادثة': {g:'بحث في المحادثة', e:'Search in chat'},
-'اكتب كلمة': {g:'اكتب كلمة', e:'Type a word'},
-'مفيش نتايج': {g:'ما فيه نتايج', e:'No results'},
-'الوسائط والملفات': {g:'الوسائط والملفات', e:'Media and files'},
-'لسه مفيش وسائط': {g:'ما فيه وسائط بعد', e:'No media yet'},
-'ملف': {g:'ملف', e:'File'},
-'الاستيكر مش راضي يفتح': {g:'الاستيكر ما ينفتح', e:'This sticker did not load'},
-'لسه مفيش مكالمات.': {g:'ما فيه مكالمات', e:'No calls yet.'},
-'افتح أي محادثة واضغط 📞 أو 📹': {g:'افتح محادثة واضغط 📞 أو 📹', e:'Open a chat and tap 📞 or 📹'},
-'— ويتشال بعد ٢٤ ساعة': {g:'— وينشال بعد ٢٤ ساعة', e:'— disappears after 24 hours'},
-'🔒 الخصوصية': {g:'🔒 الخصوصية', e:'🔒 Privacy'},
-'اختار محادثة عشان تبدأ': {g:'اختار محادثة عشان تبدي', e:'Pick a chat to start'},
-'رسايلك وصورك وفويس نوت في مكان واحد': {g:'رسايلك وصورك وفويس نوت في مكان واحد', e:'Your messages, photos and voice notes in one place'},
-'عربي مصري': {g:'عربي مصري', e:'Egyptian Arabic'},
-'عربي خليجي': {g:'عربي خليجي', e:'Gulf Arabic'},
-'🌙 الوضع الليلي: شغال': {g:'🌙 الوضع الليلي: شغال', e:'🌙 Dark mode: on'},
-'🌙 الوضع الليلي: مقفول (دوس للتفعيل)': {g:'🌙 الوضع الليلي: مقفول', e:'🌙 Dark mode: off (tap to enable)'},
-'🔐 قفل بالبصمة: مقفول (دوس للتفعيل)': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off (tap to enable)'},
-'🔐 قفل بالبصمة: شغال': {g:'🔐 قفل بالبصمة: شغال', e:'🔐 Fingerprint lock: on'},
-'👑 المشرف — المسجلين': {g:'👑 المشرف — المسجلين', e:'👑 Admin — users'},
-'دوس تحميل عشان تشوف المسجلين': {g:'دوس تحميل عشان تشوف المسجلين', e:'Tap load to see the users'},
-'تحميل قائمة المسجلين': {g:'تحميل قائمة المسجلين', e:'Load user list'},
-'تم الإرسال ✓': {g:'تم الإرسال ✓', e:'Sent ✓'},
-'تم القراءة ✓✓': {g:'تم القراءة ✓✓', e:'Read ✓✓'},
-'تم التعديل': {g:'تم التعديل', e:'edited'},
-'النهاردة': {g:'اليوم', e:'Today'},
-'حظر الشخص ده': {g:'حظر الشخص', e:'Block this person'},
-'إلغاء الحظر': {g:'إلغاء الحظر', e:'Unblock'},
-'محظور': {g:'محظور', e:'Blocked'},
-'مسموح': {g:'مسموح', e:'Allowed'},
-'تم الحظر': {g:'انحظر', e:'Blocked'},
-'تم إلغاء الحظر': {g:'انلغى الحظر', e:'Unblocked'},
-'إنت حاظر الشخص ده، مش هتقدر تتبادلوا رسايل': {g:'إنت حاظر الشخص، ما تقدرون تتبادلون رسايل', e:'You blocked this person. You cannot message each other.'},
-'إبلاغ عن الشخص ده': {g:'إبلاغ عن الشخص', e:'Report this person'},
-'محتوى غير مناسب': {g:'محتوى غير مناسب', e:'Inappropriate content'},
-'إزعاج أو تحرش': {g:'إزعاج أو تحرش', e:'Harassment'},
-'سبام': {g:'سبام', e:'Spam'},
-'حساب مزيف': {g:'حساب مزيف', e:'Fake account'},
-'تفاصيل إضافية (اختياري)': {g:'تفاصيل إضافية (اختياري)', e:'More details (optional)'},
-'إرسال الإبلاغ': {g:'أرسل الإبلاغ', e:'Send report'},
-'بنرسل...': {g:'نرسل...', e:'Sending...'},
-'تم الإبلاغ، شكراً. هنراجع البلاغ': {g:'تم الإبلاغ، شكراً. بنراجع البلاغ', e:'Reported. Thank you, we will review it.'},
-'حصلت مشكلة': {g:'صارت مشكلة', e:'Something went wrong'},
-'سياسة الخصوصية': {g:'سياسة الخصوصية', e:'Privacy policy'},
-'تواصل معنا': {g:'تواصل معنا', e:'Contact us'},
-'حذف حسابي': {g:'احذف حسابي', e:'Delete my account'},
-'حذف حسابي نهائيًا': {g:'حذف الحساب نهائيًا', e:'Delete my account permanently'},
-'هيتشال حسابك ورسايلك وحالاتك واستيكراتك واشتراك الإشعارات. الخطوة دي مفيش رجوع فيها.': {g:'بينشال حسابك ورسايلك وحالاتك واستيكراتك واشتراك الإشعارات. الخطوة ما فيها رجوع.', e:'Your account, messages, statuses, stickers and push subscription are removed. This cannot be undone.'},
-'اكتب كلمة حذف للتأكيد': {g:'اكتب كلمة حذف للتأكيد', e:'Type "delete" to confirm'},
-'احذف حسابي': {g:'احذف حسابي', e:'Delete my account'},
-'بنحذف...': {g:'نحذف...', e:'Deleting...'},
-'اتحذف حسابك. شكراً إنك كنت معانا.': {g:'انحذف حسابك. شكراً إنك كنت معانا.', e:'Your account is deleted. Thanks for being with us.'},
-'حذف': {g:'حذف', e:'delete'},
-'ملصقاتنا':       {g:'ملصقاتنا', e:'Stickers'},
-'دور على GIF':    {g:'دوّر على GIF', e:'Search GIFs'},
-'مفيش نتايج':     {g:'ما فيه نتايج', e:'No results'},
-'المرفقات':       {g:'المرفقات', e:'Attachments'},
-'صور':            {g:'صور', e:'Photos'},
-'كاميرا':         {g:'كاميرا', e:'Camera'},
-'الموقع':         {g:'الموقع', e:'Location'},
-'جهة اتصال':      {g:'جهة اتصال', e:'Contact'},
-'مستند':          {g:'مستند', e:'Document'},
-'مجموعة جديدة':   {g:'مجموعة جديدة', e:'New group'},
-'اسم المجموعة':   {g:'اسم المجموعة', e:'Group name'},
-'اختار الأعضاء':  {g:'اختر الأعضاء', e:'Pick members'},
-'إنشاء':          {g:'إنشاء', e:'Create'},
-'أعضاء':          {g:'أعضاء', e:'members'},
-'مشرف':           {g:'مشرف', e:'admin'},
-'إضافة أعضاء':    {g:'إضافة أعضاء', e:'Add members'},
-'خروج من المجموعة': {g:'خروج من المجموعة', e:'Leave group'},
-'إزالة':          {g:'إزالة', e:'Remove'},
-'ابحث بالاسم أو @المستخدم': {g:'ابحث بالاسم أو @المستخدم', e:'Search by name or @username'},
-'مفيش حد بالاسم ده': {g:'ما فيه أحد بهالاسم', e:'No one found'},
-'✏️':             {g:'✏️', e:'✏️'},
-'🔔 تشغيل الإشعارات': {g:'🔔 تشغيل الإشعارات', e:'🔔 Enable notifications'},
-'🔔 الإشعارات شغالة على الجهاز ده': {g:'🔔 الإشعارات شغالة على هالجهاز', e:'🔔 Notifications on for this device'},
-'📲 ثبّت إيلاف شات على الشاشة الرئيسية': {g:'📲 ثبّت إيلاف شات على الشاشة الرئيسية', e:'📲 Add Elaf Chat to your home screen'},
-'🌙 الوضع الليلي': {g:'🌙 الوضع الليلي', e:'🌙 Dark mode'},
-'☀️ الوضع النهاري': {g:'☀️ الوضع النهاري', e:'☀️ Light mode'},
-'🔐 قفل بالبصمة: مقفول': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off'},
-'🔐 قفل بالبصمة: شغال': {g:'🔐 قفل بالبصمة: شغال', e:'🔐 Fingerprint lock: on'},
-'🎧 اسمع قرآن':   {g:'🎧 اسمع قرآن', e:'🎧 Listen to Quran'},
-'🎙 بودكاست مشهورين': {g:'🎙 بودكاست مشهورين', e:'🎙 Popular podcasts'},
-'📷 غيّر صورتك':  {g:'📷 غيّر صورتك', e:'📷 Change your photo'},
-'خروج':           {g:'خروج', e:'Sign out'},
-'إيلاف نسخة تجريبية مجانية.': {g:'إيلاف نسخة تجريبية مجانية.', e:'Elaf is a free beta.'},
-'محادثاتك خاصة بينك وبين اللي بتكلمه.': {g:'محادثاتك خاصة بينك وبين اللي تكلّمه.', e:'Your chats stay between you and them.'},
-'اسمع قرآن':      {g:'اسمع قرآن', e:'Quran'},
-'السور':          {g:'السور', e:'Surahs'},
-'القرّاء':        {g:'القرّاء', e:'Reciters'},
-'بودكاست':        {g:'بودكاست', e:'Podcasts'},
-'القرآن الكريم كامل': {g:'القرآن الكريم كامل', e:'Full Quran'},
-'بيحمّل البودكاستات...': {g:'يتحمّل البودكاستات...', e:'Loading podcasts...'},
-'مش قادر أحمّل البودكاستات، جرّب تاني.': {g:'ما قدرت أحمّل البودكاستات، جرّب مرة ثانية.', e:'Could not load podcasts, try again.'},
-'بيحمّل الحلقات...': {g:'يتحمّل الحلقات...', e:'Loading episodes...'},
-'مفيش حلقات ظاهرة دلوقتي': {g:'ما فيه حلقات ظاهرة الحين', e:'No episodes right now'},
-'حلقة':           {g:'حلقة', e:'episodes'},
-'رد فعل':         {g:'رد فعل', e:'React'},
-'إقفال':          {g:'إقفال', e:'Hang up'},
-'الكاميرا':       {g:'الكاميرا', e:'Camera'},
-'سماعة':          {g:'سماعة', e:'Speaker'},
-'كتم الصوت':      {g:'كتم الصوت', e:'Mute'},
-'الصوت مقفول':    {g:'الصوت مقفول', e:'Muted'},
-'إلغاء':          {g:'إلغاء', e:'Cancel'},
-'بيتصل...':       {g:'يتصل...', e:'Calling...'},
-'مقفول — افتح بالبصمة': {g:'مقفول — افتح بالبصمة', e:'Locked. Open with fingerprint'},
-'استخدم كلمة السر': {g:'استخدم كلمة السر', e:'Use password'},
-'دوس في أي مكان عشان تقفل': {g:'دوس في أي مكان عشان تقفل', e:'Tap anywhere to close'},
-'تمام، فهمت':     {g:'تمام، فهمت', e:'Got it'},
-'عشان الإشعارات تشتغل على الآيفون 📲': {g:'عشان الإشعارات تشتغل على الآيفون 📲', e:'To get notifications on iPhone 📲'},
-'«إضافة إلى الشاشة الرئيسية»': {g:'«إضافة إلى الشاشة الرئيسية»', e:'"Add to Home Screen"'},
-'النهاردة': {g:'اليوم', e:'Today'},
-'امبارح': {g:'أمس', e:'Yesterday'},
-'تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.': {g:'تعذّر تحميل مكتبة الشات. تأكد من النت وجرّب مرة ثانية.', e:'Could not load the chat library. Check your connection and try again.'},
-'اعمل حسابي': {g:'سوّ حسابي', e:'Create my account'},
-'اسم المستخدم هو اللي الناس هتلاقيك بيه.': {g:'اسم المستخدم هو اللي الناس بتلقاك فيه.', e:'Your username is how people find you.'},
-'أول مرة؟ اضغط «حساب جديد».': {g:'أول مرة؟ اضغط «حساب جديد».', e:'First time? Tap "Sign up".'},
-'كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.': {g:'كلمة السر ٣ حروف على الأقل، حروف وأرقام عادي.', e:'Password must be at least 3 characters.'},
-'الاسم ده متاخد، جرّب اسم تاني.': {g:'هذا الاسم مأخوذ، جرّب اسم ثاني.', e:'That username is taken, try another.'},
-'الحساب اتعمل. جرّب تدخل.': {g:'الحساب انسوى. جرّب تدخل.', e:'Account created. Try signing in.'},
-'حصلت مشكلة': {g:'صارت مشكلة', e:'Something went wrong'},
-'الاسم أو كلمة السر غلط.': {g:'الاسم أو كلمة السر غلط.', e:'Wrong username or password.'},
-'ابدأ الكلام': {g:'ابدأ الكلام', e:'Say hi'},
-'📷 صورة': {g:'📷 صورة', e:'📷 Photo'},
-'🎤 رسالة صوتية': {g:'🎤 رسالة صوتية', e:'🎤 Voice message'},
-'🎥 فيديو': {g:'🎥 فيديو', e:'🎥 Video'},
-'محادثة جماعية': {g:'محادثة جماعية', e:'Group chat'},
-'مش قادر أشغل الرسالة': {g:'ما أقدر أشغّل الرسالة', e:'Cannot play this message'},
-'مش اتبعتت:': {g:'ما انبعتت:', e:'Not sent:'},
-'الفيديو كبير. أقصى حجم ٢٤ ميجا.': {g:'الفيديو كبير. أقصى حجم ٢٤ ميجا.', e:'Video too large. Max 24 MB.'},
-'بنرفع الفيديو... ممكن ياخد شوية': {g:'نرفع الفيديو... ممكن ياخذ شوي', e:'Uploading video...'},
-'الفيديو مش اترفع:': {g:'الفيديو ما انرفع:', e:'Video upload failed:'},
-'بنرفع الصورة...': {g:'نرفع الصورة...', e:'Uploading photo...'},
-'الصورة مش اترفعت:': {g:'الصورة ما انرفعت:', e:'Photo upload failed:'},
-'التسجيل قصير جدًا': {g:'التسجيل قصير جدًا', e:'Recording too short'},
-'الفويس مش اترفع:': {g:'الفويس ما انرفع:', e:'Voice upload failed:'},
-'بنسجل... دوس تاني عشان تبعت': {g:'نسجّل... دوس مرة ثانية عشان ترسل', e:'Recording... tap again to send'},
-'محتاج إذن المايك': {g:'نحتاج إذن المايك', e:'Microphone permission needed'},
-'رسالة جديدة': {g:'رسالة جديدة', e:'New message'},
-'🎤 فويس': {g:'🎤 فويس', e:'🎤 Voice'},
-'فيه مكالمة شغالة دلوقتي': {g:'فيه مكالمة شغالة الحين', e:'A call is already running'},
-'المكالمات في المحادثات الفردية بس': {g:'المكالمات في المحادثات الفردية بس', e:'Calls work in one-to-one chats only'},
-'الكاميرا مش متاحة، هنكلم صوت بس.': {g:'الكاميرا ما هي متاحة، بنكلّم صوت بس.', e:'Camera unavailable, continuing with voice.'},
-'محتاج إذن المايك عشان تعمل مكالمة.': {g:'نحتاج إذن المايك عشان تسوي مكالمة.', e:'Microphone permission is needed to call.'},
-'الكاميرا مش متاحة، هترد صوت بس.': {g:'الكاميرا ما هي متاحة، بترد صوت بس.', e:'Camera unavailable, answering with voice.'},
-'مفيش كاميرا في المكالمة دي.': {g:'ما فيه كاميرا في هالمكالمة.', e:'No camera in this call.'},
-'الكاميرا مقفولة': {g:'الكاميرا مقفولة', e:'Camera off'},
-'جهازك مش بيسمح بالتبديل من المتصفح. استخدم زرار الصوت في التليفون.': {g:'جهازك ما يسمح بالتبديل من المتصفح. استخدم زر الصوت في الجوال.', e:'This device cannot switch from the browser. Use the phone volume button.'},
-'مفيش مخرج صوت تاني متاح على الجهاز ده.': {g:'ما فيه مخرج صوت ثاني على هالجهاز.', e:'No other audio output on this device.'},
-'أذن': {g:'أذن', e:'Ear'},
-'مش قادر أبدل مخرج الصوت على المتصفح ده.': {g:'ما أقدر أبدّل مخرج الصوت على هالمتصفح.', e:'Cannot switch audio output in this browser.'},
-'متصل مباشر': {g:'متصل مباشر', e:'Direct connection'},
-'الشبكة مش بتوصل مباشر — بنحدّث كل ١٠ ثواني': {g:'الشبكة ما توصل مباشر — نحدّث كل ١٠ ثواني', e:'Network cannot connect directly. Refreshing every 10s'},
-'لازم تسمح بالإشعارات من إعدادات المتصفح.': {g:'لازم تسمح بالإشعارات من إعدادات المتصفح.', e:'Allow notifications from your browser settings.'},
-'المتصفح ده مش بيدعم البصمة.': {g:'هالمتصفح ما يدعم البصمة.', e:'This browser does not support fingerprint.'},
-'الجهاز ده مفيهوش بصمة أو وش متاح للمتصفح.': {g:'هالجهاز ما فيه بصمة أو وجه متاح للمتصفح.', e:'No fingerprint or face available for the browser here.'},
-'تمام، البصمة اتفعّلت 🔐': {g:'تمام، البصمة اشتغلت 🔐', e:'Fingerprint lock is on 🔐'},
-'البصمة اتقفلت.': {g:'البصمة اتقفلت.', e:'Fingerprint lock is off.'},
-'ماحصلش تأكيد، جرب تاني.': {g:'ما صار تأكيد، جرّب مرة ثانية.', e:'No confirmation, try again.'},
-'البصمة مامشيتش. جرب تاني أو استخدم كلمة السر.': {g:'البصمة ما مشيت. جرّب مرة ثانية أو استخدم كلمة السر.', e:'Fingerprint failed. Try again or use your password.'},
-'بنرفع صورتك...': {g:'نرفع صورتك...', e:'Uploading your photo...'},
-'صورتك اتغيرت ✅': {g:'صورتك تغيّرت ✅', e:'Photo updated ✅'},
-'مش قادر أرفع الصورة:': {g:'ما أقدر أرفع الصورة:', e:'Could not upload the photo:'},
-'مكالمة فيديو داخلة...': {g:'مكالمة فيديو واردة...', e:'Incoming video call...'},
-'مكالمة صوتية داخلة...': {g:'مكالمة صوتية واردة...', e:'Incoming voice call...'},
-'بيتصل...': {g:'يتصل...', e:'Calling...'},
-'بيوصل...': {g:'يوصل...', e:'Connecting...'},
-'المكالمة شغالة': {g:'المكالمة شغالة', e:'Call in progress'},
-'مكالمة فيديو شغالة': {g:'مكالمة فيديو شغالة', e:'Video call in progress'},
-'رد فعل': {g:'رد فعل', e:'React'},
-'المكالمات': {g:'المكالمات', e:'Calls'},
-'الحالات': {g:'الحالات', e:'Status'},
-'انشر حالتك': {g:'انشر حالتك', e:'Post status'},
-'اكتب حالتك...': {g:'اكتب حالتك...', e:'Write a status...'},
-'حالتي': {g:'حالتي', e:'My status'},
-'شوهد بواسطة': {g:'شافوها', e:'Viewed by'},
-'رد': {g:'رد', e:'Reply'},
-'حذف المحادثة': {g:'حذف المحادثة', e:'Delete chat'},
-'حذف المحادثة؟': {g:'حذف المحادثة؟', e:'Delete chat?'},
-'اتشالت من عندك': {g:'انشالت من عندك', e:'Deleted from your side'},
-'مفيش مشاهدات لسه': {g:'ما فيه مشاهدات', e:'No views yet'},
-'اضغط عشان تنشر حالة': {g:'اضغط عشان تنشر حالة', e:'Tap to add a status'},
-'عرض المزيد': {g:'عرض المزيد', e:'View more'},
-'عرض أقل': {g:'عرض أقل', e:'Show less'},
-'الحالة اتمسحت': {g:'الحالة انمسحت', e:'Status deleted'},
-'اللغة':          {g:'اللغة', e:'Language'}
-};
-var PH = {
-'اكتب رسالة...': {g:'اكتب رسالة...', e:'Type a message...'},
-'دور في محادثاتك': {g:'دوّر في محادثاتك', e:'Search your chats'},
-'اكتب اسم مستخدم': {g:'اكتب اسم مستخدم', e:'Search username'},
-'اسم المستخدم (بالإنجليزي)': {g:'اسم المستخدم (بالإنجليزي)', e:'Username (English)'},
-'الاسم اللي هيظهر للناس': {g:'الاسم اللي يظهر للناس', e:'Display name'},
-'كلمة السر': {g:'كلمة السر', e:'Password'},
-'3 حروف على الأقل': {g:'٣ حروف على الأقل', e:'At least 3 characters'},
-'إيلاف': {g:'إيلاف', e:'Elaf'},
-'elaf_2026': {g:'elaf_2026', e:'elaf_2026'},
-'رد': {g:'رد', e:'Reply'}
-};
-var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, NOSCRIPT:1};
-var lang = 'ar';
-try{ lang = localStorage.getItem('elaf_lang') || 'ar'; }catch(e){}
-function pick(map, key){
-var v = map[key];
-if(!v) return null;
-if(lang === 'g') return v.g;
-if(lang === 'en') return v.e;
-return null;
-}
-var ORIG = new WeakMap(), ORIGPH = new WeakMap();
-function walk(node){
-if(node.nodeType === 3){
-var p = node.parentNode;
-if(!p || SKIP[p.nodeName]) return;
-if(p.closest && p.closest('#msgs')) return;
-if(!ORIG.has(node)) ORIG.set(node, node.nodeValue);
-var raw = ORIG.get(node);
-var t = raw.trim();
-if(!t) return;
-var out = pick(L, t);
-node.nodeValue = out ? raw.replace(t, out) : raw;
-return;
-}
-if(node.nodeType === 1){
-if(node.nodeName === 'INPUT' || node.nodeName === 'TEXTAREA'){
-var iph = node.getAttribute && node.getAttribute('placeholder');
-if(iph){
-if(!ORIGPH.has(node)) ORIGPH.set(node, iph);
-var ibase = ORIGPH.get(node);
-var inp = pick(PH, ibase.trim());
-node.setAttribute('placeholder', inp || ibase);
-}
-return;
-}
-if(SKIP[node.nodeName]) return;
-if(node.id === 'msgs') return;
-var ph = node.getAttribute && node.getAttribute('placeholder');
-if(ph){
-if(!ORIGPH.has(node)) ORIGPH.set(node, ph);
-var base = ORIGPH.get(node);
-var np = pick(PH, base.trim());
-node.setAttribute('placeholder', np || base);
-}
-for(var i=0;i<node.childNodes.length;i++) walk(node.childNodes[i]);
-}
-}
-function apply(){
-if(!document.body) return;
-var root = document.getElementById('app') || document.body;
-walk(root);
-document.documentElement.lang = (lang === 'en') ? 'en' : 'ar';
-document.documentElement.dir = (lang === 'en') ? 'ltr' : 'rtl';
-try{ if(document.body) document.body.style.direction = (lang === 'en') ? 'ltr' : 'rtl'; }catch(e){}
-}
-var t=null;
-function applySoon(){ if(t) clearTimeout(t); t=setTimeout(apply,120); }
-function setLang(l){
-lang = l;
-try{ localStorage.setItem('elaf_lang', l); }catch(e){}
-apply(); paintPicker();
-}
-function paintPicker(){
-document.querySelectorAll('[data-lang]').forEach(function(b){
-var on = b.getAttribute('data-lang') === lang;
-b.style.background = on ? 'linear-gradient(95deg,var(--pink),var(--pink2))' : 'rgba(140,140,160,.18)';
-b.style.color = on ? '#fff' : 'var(--ink)';
-b.style.opacity = '1';
-});
-}
-document.addEventListener('DOMContentLoaded', function(){
-apply();
-paintPicker();
-document.querySelectorAll('[data-lang]').forEach(function(b){
-b.onclick = function(){ setLang(b.getAttribute('data-lang')); };
-});
-try{
-new MutationObserver(function(){ applySoon(); }).observe(document.body, {childList:true, subtree:true});
-}catch(e){}
-});
-window.elafSetLang = setLang;
-window.elafT = function(text){ try{ return pick(L, String(text).trim()) || text; }catch(e){ return text; } };
+  var L = {
+    'المحادثات':      {g:'المحادثات', e:'Chats'},
+    'الأشخاص':        {g:'الأشخاص', e:'People'},
+    'حسابي':          {g:'حسابي', e:'Account'},
+    'دخول':           {g:'دخول', e:'Sign in'},
+    'حساب جديد':      {g:'حساب جديد', e:'Sign up'},
+    'اسم المستخدم (بالإنجليزي)': {g:'اسم المستخدم (بالإنجليزي)', e:'Username (English)'},
+    'كلمة السر':      {g:'كلمة السر', e:'Password'},
+    'الاسم اللي هيظهر للناس': {g:'الاسم اللي يظهر للناس', e:'Your display name'},
+    'شات فوري.. رسايل وصور وفويس نوت': {g:'شات فوري.. رسايل وصور وفويس نوت', e:'Instant chat. Messages, photos and voice notes'},
+    'نسخة تجريبية مفتوحة للناس كلها': {g:'نسخة تجريبية مفتوحة للكل', e:'Open beta for everyone'},
+    'أول مرة؟ اضغط «حساب جديد» واعمل حسابك في ثانية.': {g:'أول مرة؟ اضغط «حساب جديد» وسوّ حسابك في ثانية.', e:'First time? Tap "Sign up" and you are in, in seconds.'},
+    'اختار شكل حسابك': {g:'اختر شكل حسابك', e:'Pick your avatar'},
+    'إيلاف':          {g:'إيلاف', e:'Elaf'},
+    'إيلاف شات':      {g:'إيلاف شات', e:'Elaf Chat'},
+    'الناس على إيلاف': {g:'الناس على إيلاف', e:'People on Elaf'},
+    'اكتب اسم مستخدم وابدأ كلام': {g:'اكتب اسم مستخدم وابدأ كلام', e:'Search a username to start'},
+    'مفيش حد بالاسم ده.': {g:'ما فيه أحد بهالاسم.', e:'No one with that username.'},
+    'مفيش محادثات لسه.': {g:'ما فيه محادثات للحين.', e:'No chats yet.'},
+    'قول لصاحبك يعمل حساب على إيلاف.': {g:'قول لصاحبك يسوي حساب على إيلاف.', e:'Tell a friend to join Elaf.'},
+    'مفيش رسايل لسه.. ابدأ إنت': {g:'ما فيه رسايل للحين.. ابدأ إنت', e:'No messages yet. Say hi.'},
+    'اكتب رسالة...':  {g:'اكتب رسالة...', e:'Type a message...'},
+    'يكتب...':        {g:'يكتب...', e:'typing...'},
+    'تم الإرسال ✓':   {g:'تم الإرسال ✓', e:'Sent ✓'},
+    'تم القراءة ✓✓':  {g:'تم القراءة ✓✓', e:'Read ✓✓'},
+    'دور في محادثاتك': {g:'دوّر في محادثاتك', e:'Search your chats'},
+    'محادثة جديدة':   {g:'محادثة جديدة', e:'New chat'},
+    'ملصق':           {g:'ملصق', e:'Sticker'},
+    'الملصقات':       {g:'الملصقات', e:'Stickers'},
+    'تثبيت المحادثة': {g:'تثبيت المحادثة', e:'Pin chat'},
+    'إلغاء التثبيت':  {g:'إلغاء التثبيت', e:'Unpin chat'},
+    'واتساب':         {g:'واتساب', e:'WhatsApp'},
+    'اكتب الرسالة':   {g:'اكتب الرسالة', e:'Write the message'},
+    'رقم واتساب (اختياري)': {g:'رقم واتساب (اختياري)', e:'WhatsApp number (optional)'},
+    'افتح واتساب':    {g:'افتح واتساب', e:'Open WhatsApp'},
+    'اكتب الرسالة وهتفتح في واتساب، إنت اللي بتدوس إرسال': {g:'اكتب الرسالة وتفتح في واتساب، إنت اللي تدوس إرسال', e:'Type it here, it opens in WhatsApp and you press send'},
+    'استيكراتي':      {g:'استيكراتي', e:'My stickers'},
+    'ضيف استيكر':     {g:'ضيف استيكر', e:'Add sticker'},
+    'الصورة كبيرة':   {g:'الصورة كبيرة', e:'Image too large'},
+    'الفيديو كبير':   {g:'الفيديو كبير', e:'Video too large'},
+    'لسه مفيش استيكرات من عندك': {g:'ما فيه استيكرات من عندك', e:'No stickers of your own yet'},
+    'قص': {g:'قص', e:'Trim'},
+    'من ١ لـ ٥ ثواني': {g:'من ١ لـ ٥ ثواني', e:'1 to 5 seconds'},
+    'التالي': {g:'التالي', e:'Next'},
+    'حفظ': {g:'حفظ', e:'Save'},
+    'بنجهز...': {g:'بنجهز...', e:'Preparing...'},
+    'بنحفظ الاستيكر...': {g:'بنحفظ الاستيكر...', e:'Saving sticker...'},
+    'الخصوصية': {g:'الخصوصية', e:'Privacy'},
+    'مين يقدر يشوف حالاتي؟': {g:'منو يقدر يشوف حالاتي؟', e:'Who can see my status?'},
+    'كل الناس': {g:'كل الناس', e:'Everyone'},
+    'الكل ما عدا...': {g:'الكل ما عدا...', e:'Everyone except...'},
+    'الكل ما عدا': {g:'الكل ما عدا', e:'Everyone except'},
+    'مختارين بس': {g:'ناس مختارين بس', e:'Only selected people'},
+    'بنحفظ...': {g:'نحفظ...', e:'Saving...'},
+    'تم حفظ الخصوصية ✅': {g:'انحفظت الخصوصية ✅', e:'Privacy saved'},
+    'بنحمّل...': {g:'نحمّل...', e:'Loading...'},
+    'لسه مفيش مستخدمين تانيين': {g:'ما فيه مستخدمين غيرك', e:'No other users yet'},
+    'مكالمة جديدة': {g:'مكالمة جديدة', e:'New call'},
+    'كتم إشعارات المحادثة': {g:'كتم إشعارات المحادثة', e:'Mute notifications'},
+    'مكتوم': {g:'مكتوم', e:'Muted'},
+    'شغال': {g:'شغال', e:'On'},
+    'الإشعارات رجعت': {g:'الإشعارات رجعت', e:'Notifications back on'},
+    'تم كتم المحادثة': {g:'انكتمت المحادثة', e:'Chat muted'},
+    'بحث في المحادثة': {g:'بحث في المحادثة', e:'Search in chat'},
+    'اكتب كلمة': {g:'اكتب كلمة', e:'Type a word'},
+    'مفيش نتايج': {g:'ما فيه نتايج', e:'No results'},
+    'الوسائط والملفات': {g:'الوسائط والملفات', e:'Media and files'},
+    'لسه مفيش وسائط': {g:'ما فيه وسائط بعد', e:'No media yet'},
+    'ملف': {g:'ملف', e:'File'},
+    'الاستيكر مش راضي يفتح': {g:'الاستيكر ما ينفتح', e:'This sticker did not load'},
+    'لسه مفيش مكالمات.': {g:'ما فيه مكالمات', e:'No calls yet.'},
+    'افتح أي محادثة واضغط 📞 أو 📹': {g:'افتح محادثة واضغط 📞 أو 📹', e:'Open a chat and tap 📞 or 📹'},
+    '— ويتشال بعد ٢٤ ساعة': {g:'— وينشال بعد ٢٤ ساعة', e:'— disappears after 24 hours'},
+    '🔒 الخصوصية': {g:'🔒 الخصوصية', e:'🔒 Privacy'},
+    'اختار محادثة عشان تبدأ': {g:'اختار محادثة عشان تبدي', e:'Pick a chat to start'},
+    'رسايلك وصورك وفويس نوت في مكان واحد': {g:'رسايلك وصورك وفويس نوت في مكان واحد', e:'Your messages, photos and voice notes in one place'},
+    'عربي مصري': {g:'عربي مصري', e:'Egyptian Arabic'},
+    'عربي خليجي': {g:'عربي خليجي', e:'Gulf Arabic'},
+    '🌙 الوضع الليلي: شغال': {g:'🌙 الوضع الليلي: شغال', e:'🌙 Dark mode: on'},
+    '🌙 الوضع الليلي: مقفول (دوس للتفعيل)': {g:'🌙 الوضع الليلي: مقفول', e:'🌙 Dark mode: off (tap to enable)'},
+    '🔐 قفل بالبصمة: مقفول (دوس للتفعيل)': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off (tap to enable)'},
+    '🔐 قفل بالبصمة: شغال': {g:'🔐 قفل بالبصمة: شغال', e:'🔐 Fingerprint lock: on'},
+    '👑 المشرف — المسجلين': {g:'👑 المشرف — المسجلين', e:'👑 Admin — users'},
+    'دوس تحميل عشان تشوف المسجلين': {g:'دوس تحميل عشان تشوف المسجلين', e:'Tap load to see the users'},
+    'تحميل قائمة المسجلين': {g:'تحميل قائمة المسجلين', e:'Load user list'},
+    'تم الإرسال ✓': {g:'تم الإرسال ✓', e:'Sent ✓'},
+    'تم القراءة ✓✓': {g:'تم القراءة ✓✓', e:'Read ✓✓'},
+    'تم التعديل': {g:'تم التعديل', e:'edited'},
+    'النهاردة': {g:'اليوم', e:'Today'},
+    'حظر الشخص ده': {g:'حظر الشخص', e:'Block this person'},
+    'إلغاء الحظر': {g:'إلغاء الحظر', e:'Unblock'},
+    'محظور': {g:'محظور', e:'Blocked'},
+    'مسموح': {g:'مسموح', e:'Allowed'},
+    'تم الحظر': {g:'انحظر', e:'Blocked'},
+    'تم إلغاء الحظر': {g:'انلغى الحظر', e:'Unblocked'},
+    'إنت حاظر الشخص ده، مش هتقدر تتبادلوا رسايل': {g:'إنت حاظر الشخص، ما تقدرون تتبادلون رسايل', e:'You blocked this person. You cannot message each other.'},
+    'إبلاغ عن الشخص ده': {g:'إبلاغ عن الشخص', e:'Report this person'},
+    'محتوى غير مناسب': {g:'محتوى غير مناسب', e:'Inappropriate content'},
+    'إزعاج أو تحرش': {g:'إزعاج أو تحرش', e:'Harassment'},
+    'سبام': {g:'سبام', e:'Spam'},
+    'حساب مزيف': {g:'حساب مزيف', e:'Fake account'},
+    'تفاصيل إضافية (اختياري)': {g:'تفاصيل إضافية (اختياري)', e:'More details (optional)'},
+    'إرسال الإبلاغ': {g:'أرسل الإبلاغ', e:'Send report'},
+    'بنرسل...': {g:'نرسل...', e:'Sending...'},
+    'تم الإبلاغ، شكراً. هنراجع البلاغ': {g:'تم الإبلاغ، شكراً. بنراجع البلاغ', e:'Reported. Thank you, we will review it.'},
+    'حصلت مشكلة': {g:'صارت مشكلة', e:'Something went wrong'},
+    'سياسة الخصوصية': {g:'سياسة الخصوصية', e:'Privacy policy'},
+    'تواصل معنا': {g:'تواصل معنا', e:'Contact us'},
+    'حذف حسابي': {g:'احذف حسابي', e:'Delete my account'},
+    'حذف حسابي نهائيًا': {g:'حذف الحساب نهائيًا', e:'Delete my account permanently'},
+    'هيتشال حسابك ورسايلك وحالاتك واستيكراتك واشتراك الإشعارات. الخطوة دي مفيش رجوع فيها.': {g:'بينشال حسابك ورسايلك وحالاتك واستيكراتك واشتراك الإشعارات. الخطوة ما فيها رجوع.', e:'Your account, messages, statuses, stickers and push subscription are removed. This cannot be undone.'},
+    'اكتب كلمة حذف للتأكيد': {g:'اكتب كلمة حذف للتأكيد', e:'Type "delete" to confirm'},
+    'احذف حسابي': {g:'احذف حسابي', e:'Delete my account'},
+    'بنحذف...': {g:'نحذف...', e:'Deleting...'},
+    'اتحذف حسابك. شكراً إنك كنت معانا.': {g:'انحذف حسابك. شكراً إنك كنت معانا.', e:'Your account is deleted. Thanks for being with us.'},
+    'حذف': {g:'حذف', e:'delete'},
+    'ملصقاتنا':       {g:'ملصقاتنا', e:'Stickers'},
+    'دور على GIF':    {g:'دوّر على GIF', e:'Search GIFs'},
+    'مفيش نتايج':     {g:'ما فيه نتايج', e:'No results'},
+    'المرفقات':       {g:'المرفقات', e:'Attachments'},
+    'صور':            {g:'صور', e:'Photos'},
+    'كاميرا':         {g:'كاميرا', e:'Camera'},
+    'الموقع':         {g:'الموقع', e:'Location'},
+    'جهة اتصال':      {g:'جهة اتصال', e:'Contact'},
+    'مستند':          {g:'مستند', e:'Document'},
+    'مجموعة جديدة':   {g:'مجموعة جديدة', e:'New group'},
+    'اسم المجموعة':   {g:'اسم المجموعة', e:'Group name'},
+    'اختار الأعضاء':  {g:'اختر الأعضاء', e:'Pick members'},
+    'إنشاء':          {g:'إنشاء', e:'Create'},
+    'أعضاء':          {g:'أعضاء', e:'members'},
+    'مشرف':           {g:'مشرف', e:'admin'},
+    'إضافة أعضاء':    {g:'إضافة أعضاء', e:'Add members'},
+    'خروج من المجموعة': {g:'خروج من المجموعة', e:'Leave group'},
+    'إزالة':          {g:'إزالة', e:'Remove'},
+    'ابحث بالاسم أو @المستخدم': {g:'ابحث بالاسم أو @المستخدم', e:'Search by name or @username'},
+    'مفيش حد بالاسم ده': {g:'ما فيه أحد بهالاسم', e:'No one found'}, 
+    '✏️':             {g:'✏️', e:'✏️'},
+    '🔔 تشغيل الإشعارات': {g:'🔔 تشغيل الإشعارات', e:'🔔 Enable notifications'},
+    '🔔 الإشعارات شغالة على الجهاز ده': {g:'🔔 الإشعارات شغالة على هالجهاز', e:'🔔 Notifications on for this device'},
+    '📲 ثبّت إيلاف شات على الشاشة الرئيسية': {g:'📲 ثبّت إيلاف شات على الشاشة الرئيسية', e:'📲 Add Elaf Chat to your home screen'},
+    '🌙 الوضع الليلي': {g:'🌙 الوضع الليلي', e:'🌙 Dark mode'},
+    '☀️ الوضع النهاري': {g:'☀️ الوضع النهاري', e:'☀️ Light mode'},
+    '🔐 قفل بالبصمة: مقفول': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off'},
+    '🔐 قفل بالبصمة: شغال': {g:'🔐 قفل بالبصمة: شغال', e:'🔐 Fingerprint lock: on'},
+    '🎧 اسمع قرآن':   {g:'🎧 اسمع قرآن', e:'🎧 Listen to Quran'},
+    '🎙 بودكاست مشهورين': {g:'🎙 بودكاست مشهورين', e:'🎙 Popular podcasts'},
+    '🎵 تواشيح وابتهالات': {g:'🎵 تواشيح وابتهالات', e:'🎵 Tawasheeh & chants'},
+    'تواشيح':          {g:'تواشيح', e:'Tawasheeh'},
+    '📷 غيّر صورتك':  {g:'📷 غيّر صورتك', e:'📷 Change your photo'},
+    'خروج':           {g:'خروج', e:'Sign out'},
+    'إيلاف نسخة تجريبية مجانية.': {g:'إيلاف نسخة تجريبية مجانية.', e:'Elaf is a free beta.'},
+    'محادثاتك خاصة بينك وبين اللي بتكلمه.': {g:'محادثاتك خاصة بينك وبين اللي تكلّمه.', e:'Your chats stay between you and them.'},
+    'اسمع قرآن':      {g:'اسمع قرآن', e:'Quran'},
+    'السور':          {g:'السور', e:'Surahs'},
+    'القرّاء':        {g:'القرّاء', e:'Reciters'},
+    'بودكاست':        {g:'بودكاست', e:'Podcasts'},
+    'القرآن الكريم كامل': {g:'القرآن الكريم كامل', e:'Full Quran'},
+    'بيحمّل البودكاستات...': {g:'يتحمّل البودكاستات...', e:'Loading podcasts...'},
+    'مش قادر أحمّل البودكاستات، جرّب تاني.': {g:'ما قدرت أحمّل البودكاستات، جرّب مرة ثانية.', e:'Could not load podcasts, try again.'},
+    'بيحمّل الحلقات...': {g:'يتحمّل الحلقات...', e:'Loading episodes...'},
+    'مفيش حلقات ظاهرة دلوقتي': {g:'ما فيه حلقات ظاهرة الحين', e:'No episodes right now'},
+    'حلقة':           {g:'حلقة', e:'episodes'},
+    'رد فعل':         {g:'رد فعل', e:'React'},
+    'إقفال':          {g:'إقفال', e:'Hang up'},
+    'الكاميرا':       {g:'الكاميرا', e:'Camera'},
+    'سماعة':          {g:'سماعة', e:'Speaker'},
+    'كتم الصوت':      {g:'كتم الصوت', e:'Mute'},
+    'الصوت مقفول':    {g:'الصوت مقفول', e:'Muted'},
+    'إلغاء':          {g:'إلغاء', e:'Cancel'},
+    'بيتصل...':       {g:'يتصل...', e:'Calling...'},
+    'مقفول — افتح بالبصمة': {g:'مقفول — افتح بالبصمة', e:'Locked. Open with fingerprint'},
+    'استخدم كلمة السر': {g:'استخدم كلمة السر', e:'Use password'},
+    'دوس في أي مكان عشان تقفل': {g:'دوس في أي مكان عشان تقفل', e:'Tap anywhere to close'},
+    'تمام، فهمت':     {g:'تمام، فهمت', e:'Got it'},
+    'عشان الإشعارات تشتغل على الآيفون 📲': {g:'عشان الإشعارات تشتغل على الآيفون 📲', e:'To get notifications on iPhone 📲'},
+    '«إضافة إلى الشاشة الرئيسية»': {g:'«إضافة إلى الشاشة الرئيسية»', e:'"Add to Home Screen"'},
+    'النهاردة': {g:'اليوم', e:'Today'},
+    'امبارح': {g:'أمس', e:'Yesterday'},
+    'تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.': {g:'تعذّر تحميل مكتبة الشات. تأكد من النت وجرّب مرة ثانية.', e:'Could not load the chat library. Check your connection and try again.'},
+    'اعمل حسابي': {g:'سوّ حسابي', e:'Create my account'},
+    'اسم المستخدم هو اللي الناس هتلاقيك بيه.': {g:'اسم المستخدم هو اللي الناس بتلقاك فيه.', e:'Your username is how people find you.'},
+    'أول مرة؟ اضغط «حساب جديد».': {g:'أول مرة؟ اضغط «حساب جديد».', e:'First time? Tap "Sign up".'},
+    'كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.': {g:'كلمة السر ٣ حروف على الأقل، حروف وأرقام عادي.', e:'Password must be at least 3 characters.'},
+    'الاسم ده متاخد، جرّب اسم تاني.': {g:'هذا الاسم مأخوذ، جرّب اسم ثاني.', e:'That username is taken, try another.'},
+    'الحساب اتعمل. جرّب تدخل.': {g:'الحساب انسوى. جرّب تدخل.', e:'Account created. Try signing in.'},
+    'حصلت مشكلة': {g:'صارت مشكلة', e:'Something went wrong'},
+    'الاسم أو كلمة السر غلط.': {g:'الاسم أو كلمة السر غلط.', e:'Wrong username or password.'},
+    'ابدأ الكلام': {g:'ابدأ الكلام', e:'Say hi'},
+    '📷 صورة': {g:'📷 صورة', e:'📷 Photo'},
+    '🎤 رسالة صوتية': {g:'🎤 رسالة صوتية', e:'🎤 Voice message'},
+    '🎥 فيديو': {g:'🎥 فيديو', e:'🎥 Video'},
+    'محادثة جماعية': {g:'محادثة جماعية', e:'Group chat'},
+    'مش قادر أشغل الرسالة': {g:'ما أقدر أشغّل الرسالة', e:'Cannot play this message'},
+    'مش اتبعتت:': {g:'ما انبعتت:', e:'Not sent:'},
+    'الفيديو كبير. أقصى حجم ٢٤ ميجا.': {g:'الفيديو كبير. أقصى حجم ٢٤ ميجا.', e:'Video too large. Max 24 MB.'},
+    'بنرفع الفيديو... ممكن ياخد شوية': {g:'نرفع الفيديو... ممكن ياخذ شوي', e:'Uploading video...'},
+    'الفيديو مش اترفع:': {g:'الفيديو ما انرفع:', e:'Video upload failed:'},
+    'بنرفع الصورة...': {g:'نرفع الصورة...', e:'Uploading photo...'},
+    'الصورة مش اترفعت:': {g:'الصورة ما انرفعت:', e:'Photo upload failed:'},
+    'التسجيل قصير جدًا': {g:'التسجيل قصير جدًا', e:'Recording too short'},
+    'الفويس مش اترفع:': {g:'الفويس ما انرفع:', e:'Voice upload failed:'},
+    'بنسجل... دوس تاني عشان تبعت': {g:'نسجّل... دوس مرة ثانية عشان ترسل', e:'Recording... tap again to send'},
+    'محتاج إذن المايك': {g:'نحتاج إذن المايك', e:'Microphone permission needed'},
+    'رسالة جديدة': {g:'رسالة جديدة', e:'New message'},
+    '🎤 فويس': {g:'🎤 فويس', e:'🎤 Voice'},
+    'فيه مكالمة شغالة دلوقتي': {g:'فيه مكالمة شغالة الحين', e:'A call is already running'},
+    'المكالمات في المحادثات الفردية بس': {g:'المكالمات في المحادثات الفردية بس', e:'Calls work in one-to-one chats only'},
+    'الكاميرا مش متاحة، هنكلم صوت بس.': {g:'الكاميرا ما هي متاحة، بنكلّم صوت بس.', e:'Camera unavailable, continuing with voice.'},
+    'محتاج إذن المايك عشان تعمل مكالمة.': {g:'نحتاج إذن المايك عشان تسوي مكالمة.', e:'Microphone permission is needed to call.'},
+    'الكاميرا مش متاحة، هترد صوت بس.': {g:'الكاميرا ما هي متاحة، بترد صوت بس.', e:'Camera unavailable, answering with voice.'},
+    'مفيش كاميرا في المكالمة دي.': {g:'ما فيه كاميرا في هالمكالمة.', e:'No camera in this call.'},
+    'الكاميرا مقفولة': {g:'الكاميرا مقفولة', e:'Camera off'},
+    'جهازك مش بيسمح بالتبديل من المتصفح. استخدم زرار الصوت في التليفون.': {g:'جهازك ما يسمح بالتبديل من المتصفح. استخدم زر الصوت في الجوال.', e:'This device cannot switch from the browser. Use the phone volume button.'},
+    'مفيش مخرج صوت تاني متاح على الجهاز ده.': {g:'ما فيه مخرج صوت ثاني على هالجهاز.', e:'No other audio output on this device.'},
+    'أذن': {g:'أذن', e:'Ear'},
+    'مش قادر أبدل مخرج الصوت على المتصفح ده.': {g:'ما أقدر أبدّل مخرج الصوت على هالمتصفح.', e:'Cannot switch audio output in this browser.'},
+    'متصل مباشر': {g:'متصل مباشر', e:'Direct connection'},
+    'الشبكة مش بتوصل مباشر — بنحدّث كل ١٠ ثواني': {g:'الشبكة ما توصل مباشر — نحدّث كل ١٠ ثواني', e:'Network cannot connect directly. Refreshing every 10s'},
+    'لازم تسمح بالإشعارات من إعدادات المتصفح.': {g:'لازم تسمح بالإشعارات من إعدادات المتصفح.', e:'Allow notifications from your browser settings.'},
+    'المتصفح ده مش بيدعم البصمة.': {g:'هالمتصفح ما يدعم البصمة.', e:'This browser does not support fingerprint.'},
+    'الجهاز ده مفيهوش بصمة أو وش متاح للمتصفح.': {g:'هالجهاز ما فيه بصمة أو وجه متاح للمتصفح.', e:'No fingerprint or face available for the browser here.'},
+    'تمام، البصمة اتفعّلت 🔐': {g:'تمام، البصمة اشتغلت 🔐', e:'Fingerprint lock is on 🔐'},
+    'البصمة اتقفلت.': {g:'البصمة اتقفلت.', e:'Fingerprint lock is off.'},
+    'ماحصلش تأكيد، جرب تاني.': {g:'ما صار تأكيد، جرّب مرة ثانية.', e:'No confirmation, try again.'},
+    'البصمة مامشيتش. جرب تاني أو استخدم كلمة السر.': {g:'البصمة ما مشيت. جرّب مرة ثانية أو استخدم كلمة السر.', e:'Fingerprint failed. Try again or use your password.'},
+    'بنرفع صورتك...': {g:'نرفع صورتك...', e:'Uploading your photo...'},
+    'صورتك اتغيرت ✅': {g:'صورتك تغيّرت ✅', e:'Photo updated ✅'},
+    'مش قادر أرفع الصورة:': {g:'ما أقدر أرفع الصورة:', e:'Could not upload the photo:'},
+    'مكالمة فيديو داخلة...': {g:'مكالمة فيديو واردة...', e:'Incoming video call...'},
+    'مكالمة صوتية داخلة...': {g:'مكالمة صوتية واردة...', e:'Incoming voice call...'},
+    'بيتصل...': {g:'يتصل...', e:'Calling...'},
+    'بيوصل...': {g:'يوصل...', e:'Connecting...'},
+    'المكالمة شغالة': {g:'المكالمة شغالة', e:'Call in progress'},
+    'مكالمة فيديو شغالة': {g:'مكالمة فيديو شغالة', e:'Video call in progress'},
+    'رد فعل': {g:'رد فعل', e:'React'},
+    'المكالمات': {g:'المكالمات', e:'Calls'},
+    'الحالات': {g:'الحالات', e:'Status'},
+    'انشر حالتك': {g:'انشر حالتك', e:'Post status'},
+    'اكتب حالتك...': {g:'اكتب حالتك...', e:'Write a status...'},
+    'حالتي': {g:'حالتي', e:'My status'},
+    'شوهد بواسطة': {g:'شافوها', e:'Viewed by'},
+    'رد': {g:'رد', e:'Reply'},
+    'حذف المحادثة': {g:'حذف المحادثة', e:'Delete chat'},
+    'حذف المحادثة؟': {g:'حذف المحادثة؟', e:'Delete chat?'},
+    'اتشالت من عندك': {g:'انشالت من عندك', e:'Deleted from your side'},
+    'مفيش مشاهدات لسه': {g:'ما فيه مشاهدات', e:'No views yet'},
+    'اضغط عشان تنشر حالة': {g:'اضغط عشان تنشر حالة', e:'Tap to add a status'},
+    'عرض المزيد': {g:'عرض المزيد', e:'View more'},
+    'عرض أقل': {g:'عرض أقل', e:'Show less'},
+    'الحالة اتمسحت': {g:'الحالة انمسحت', e:'Status deleted'},
+    'اللغة':          {g:'اللغة', e:'Language'}
+  };
+  var PH = {
+    'اكتب رسالة...': {g:'اكتب رسالة...', e:'Type a message...'},
+    'دور في محادثاتك': {g:'دوّر في محادثاتك', e:'Search your chats'},
+    'اكتب اسم مستخدم': {g:'اكتب اسم مستخدم', e:'Search username'},
+    'اسم المستخدم (بالإنجليزي)': {g:'اسم المستخدم (بالإنجليزي)', e:'Username (English)'},
+    'الاسم اللي هيظهر للناس': {g:'الاسم اللي يظهر للناس', e:'Display name'},
+    'كلمة السر': {g:'كلمة السر', e:'Password'},
+    '3 حروف على الأقل': {g:'٣ حروف على الأقل', e:'At least 3 characters'},
+    'إيلاف': {g:'إيلاف', e:'Elaf'},
+    'elaf_2026': {g:'elaf_2026', e:'elaf_2026'},
+    'رد': {g:'رد', e:'Reply'}
+  };
+  var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, NOSCRIPT:1};
+  var lang = 'ar';
+  try{ lang = localStorage.getItem('elaf_lang') || 'ar'; }catch(e){}
+
+  function pick(map, key){
+    var v = map[key];
+    if(!v) return null;
+    if(lang === 'g') return v.g;
+    if(lang === 'en') return v.e;
+    return null;
+  }
+  var ORIG = new WeakMap(), ORIGPH = new WeakMap();
+  function walk(node){
+    if(node.nodeType === 3){
+      var p = node.parentNode;
+      if(!p || SKIP[p.nodeName]) return;
+      if(p.closest && p.closest('#msgs')) return;
+      if(!ORIG.has(node)) ORIG.set(node, node.nodeValue);
+      var raw = ORIG.get(node);
+      var t = raw.trim();
+      if(!t) return;
+      var out = pick(L, t);
+      node.nodeValue = out ? raw.replace(t, out) : raw;
+      return;
+    }
+    if(node.nodeType === 1){
+      if(node.nodeName === 'INPUT' || node.nodeName === 'TEXTAREA'){
+        var iph = node.getAttribute && node.getAttribute('placeholder');
+        if(iph){
+          if(!ORIGPH.has(node)) ORIGPH.set(node, iph);
+          var ibase = ORIGPH.get(node);
+          var inp = pick(PH, ibase.trim());
+          node.setAttribute('placeholder', inp || ibase);
+        }
+        return;
+      }
+      if(SKIP[node.nodeName]) return;
+      if(node.id === 'msgs') return;
+      var ph = node.getAttribute && node.getAttribute('placeholder');
+      if(ph){
+        if(!ORIGPH.has(node)) ORIGPH.set(node, ph);
+        var base = ORIGPH.get(node);
+        var np = pick(PH, base.trim());
+        node.setAttribute('placeholder', np || base);
+      }
+      for(var i=0;i<node.childNodes.length;i++) walk(node.childNodes[i]);
+    }
+  }
+  function apply(){
+    if(!document.body) return;
+    var root = document.getElementById('app') || document.body;
+    walk(root);
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'ar';
+    document.documentElement.dir = (lang === 'en') ? 'ltr' : 'rtl';
+    try{ if(document.body) document.body.style.direction = (lang === 'en') ? 'ltr' : 'rtl'; }catch(e){}
+  }
+  var t=null;
+  function applySoon(){ if(t) clearTimeout(t); t=setTimeout(apply,120); }
+  function setLang(l){
+    lang = l;
+    try{ localStorage.setItem('elaf_lang', l); }catch(e){}
+    // reset to source strings before re-applying: simplest is a full re-render of static parts
+    apply(); paintPicker();
+  }
+  function paintPicker(){
+    document.querySelectorAll('[data-lang]').forEach(function(b){
+      var on = b.getAttribute('data-lang') === lang;
+      b.style.background = on ? 'linear-gradient(95deg,var(--pink),var(--pink2))' : 'rgba(140,140,160,.18)';
+      b.style.color = on ? '#fff' : 'var(--ink)';
+      b.style.opacity = '1';
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    apply();
+    paintPicker();
+    document.querySelectorAll('[data-lang]').forEach(function(b){
+      b.onclick = function(){ setLang(b.getAttribute('data-lang')); };
+    });
+    try{
+      new MutationObserver(function(){ applySoon(); }).observe(document.body, {childList:true, subtree:true});
+    }catch(e){}
+  });
+  window.elafSetLang = setLang;
+  window.elafT = function(text){ try{ return pick(L, String(text).trim()) || text; }catch(e){ return text; } };
 })();
