@@ -249,6 +249,29 @@ body.dark .q-tabs button{background:#242430;color:#bbb}
 body.dark .q-num{background:#2A2A35}
 body.dark .q-item:active{background:#22222C}
 
+.strow{display:flex;align-items:center;gap:12px;padding:9px 16px;cursor:pointer}
+.stwrap{position:relative;flex:0 0 auto}
+.stwrap .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;background-size:cover;background-position:center}
+.string{padding:2.5px;border-radius:50%;background:conic-gradient(from 200deg,var(--pink),#FF7AB6,var(--pink2),var(--pink));display:inline-flex}
+.string.seen{background:#C9C9D4}
+.stplus{position:absolute;bottom:-1px;left:-1px;width:20px;height:20px;border-radius:50%;background:var(--pink);color:#fff;font-size:13px;line-height:17px;text-align:center;border:2px solid var(--bg,#fff);font-weight:900}
+.stmeta{flex:1;min-width:0}
+.stname{font-weight:800;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stsub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stcam{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);font-size:17px;flex:0 0 auto}
+#stViewer{position:fixed;inset:0;z-index:9998;background:#000;display:flex;flex-direction:column}
+#stvBars{display:flex;gap:4px;padding:8px 10px 0}
+#stvBars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}
+#stvBars i.on{background:#fff}
+#stvHead{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}
+#stvHead .av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background-size:cover;background-position:center}
+#stvName{font-weight:800;font-size:14px;color:#fff}
+#stvTime{font-size:11.5px;color:rgba(255,255,255,.75)}
+.stvbtn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:15px;flex:0 0 auto}
+#stvBody{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#stvBody img{max-width:100%;max-height:100%;object-fit:contain}
+#stvBody .sttext{font-size:26px;font-weight:800;color:#fff;text-align:center;padding:0 26px;line-height:1.7}
+.stvnav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:70px;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:26px}
 </style>
 </head>
 <body>
@@ -309,12 +332,19 @@ body.dark .q-item:active{background:#22222C}
     </div>
     <div class="tabpane hidden" id="tabStatuses">
       <div class="list-head"><h3>الحالات</h3></div>
-      <div style="margin:6px 14px 12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px">
+      <div id="stMine" class="strow" style="border-bottom:1px solid var(--line)">
+        <div class="stwrap"><div id="stMyAva"></div><span class="stplus">＋</span></div>
+        <div class="stmeta"><div class="stname">حالتي</div><div class="stsub">اضغط عشان تنشر حالة</div></div>
+        <button id="stPenBtn" class="stcam" title="حالة نص">✏️</button>
+        <button id="stCamBtn" class="stcam" title="حالة صورة">📷</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin:0 18px 10px;text-align:right">👁 يظهر لكل المستخدمين على إيلاف — ويتشال بعد ٢٤ ساعة</div>
+      <div id="stComposer" class="hidden" style="margin:0 14px 12px;background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:12px">
         <textarea id="stText" rows="2" placeholder="اكتب حالتك..." style="width:100%;border:0;outline:none;resize:none;font-family:inherit;font-size:15px;background:transparent"></textarea>
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
           <button id="stPhotoBtn" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:17px">📷</button>
           <input type="file" id="stPhotoInput" accept="image/*" class="hidden">
-                    <button class="st-emoji" data-e="💬" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">💬</button>
+          <button class="st-emoji" data-e="💬" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">💬</button>
           <button class="st-emoji" data-e="🙏" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">🙏</button>
           <button class="st-emoji" data-e="❤️" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">❤️</button>
           <button class="st-emoji" data-e="☕" style="border:0;background:#F2F2F7;border-radius:12px;width:36px;height:36px;font-size:18px">☕</button>
@@ -325,9 +355,16 @@ body.dark .q-item:active{background:#22222C}
           <img id="stPreviewImg" style="width:100%;max-height:180px;object-fit:cover;border-radius:14px" alt="">
           <button id="stPreviewX" style="position:absolute;top:6px;left:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px">✕</button>
         </div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:8px;text-align:right">👁 يظهر لكل المستخدمين على إيلاف — ويتشال بعد ٢٤ ساعة</div>
       </div>
-      <div id="statusList"><div class="empty"><span class="big">◎</span>لسه مفيش حالات.</div></div>
+      <div id="statusList"></div>
+      <div id="stMoreWrap" class="hidden" style="padding:2px 14px 16px"><button id="stMore" style="width:100%;border:0;background:transparent;color:var(--pink);font-weight:800;font-size:14px;font-family:inherit;padding:10px">عرض المزيد</button></div>
+      <div id="stViewer" class="hidden">
+        <div id="stvBars"></div>
+        <div id="stvHead"><div id="stvAva"></div><div style="min-width:0"><div id="stvName"></div><div id="stvTime"></div></div><div style="flex:1"></div><button id="stvDel" class="stvbtn">🗑</button><button id="stvClose" class="stvbtn">✕</button></div>
+        <div id="stvBody"></div>
+        <button id="stvPrev" class="stvnav" style="left:0">‹</button>
+        <button id="stvNext" class="stvnav" style="right:0">›</button>
+      </div>
     </div>
     <div class="tabpane hidden" id="tabPeople">
       <div class="list-head"><h3>الناس على إيلاف</h3></div>
@@ -508,35 +545,97 @@ $('#stPhotoBtn')&&($('#stPhotoBtn').onclick=()=>$('#stPhotoInput').click());
 $('#stPhotoInput')&&($('#stPhotoInput').onchange=(e)=>{stPickPhoto(e.target.files[0]);});
 $('#stPreviewX')&&($('#stPreviewX').onclick=()=>stClearPhoto(true));
 document.querySelectorAll('.st-emoji').forEach(b=>{b.onclick=()=>{stEmoji=b.getAttribute('data-e');document.querySelectorAll('.st-emoji').forEach(x=>{x.style.background=x===b?'var(--pink-soft)':'#F2F2F7';});};});
+$('#stCamBtn')&&($('#stCamBtn').onclick=()=>{ const c=$('#stComposer'); if(c) c.classList.remove('hidden'); const i=$('#stPhotoInput'); if(i) i.click(); });
+$('#stPenBtn')&&($('#stPenBtn').onclick=()=>{ const c=$('#stComposer'); if(c) c.classList.remove('hidden'); setTimeout(()=>{ const t=$('#stText'); if(t) t.focus(); },80); });
+$('#stMine')&&($('#stMine').onclick=(e)=>{ if(e.target.closest&&e.target.closest('.stcam')) return; const c=$('#stComposer'); if(c) c.classList.toggle('hidden'); });
+$('#stMore')&&($('#stMore').onclick=()=>{ stShowAll=!stShowAll; loadStatuses(); });
+$('#stvClose')&&($('#stvClose').onclick=stClose);
+$('#stvNext')&&($('#stvNext').onclick=stNext);
+$('#stvPrev')&&($('#stvPrev').onclick=stPrev);
+$('#stvDel')&&($('#stvDel').onclick=stDeleteCurrent);
+$('#stvBody')&&($('#stvBody').onclick=(e)=>{ const r=e.currentTarget.getBoundingClientRect(); const x=e.clientX-r.left; if(x>r.width*0.45) stNext(); else stPrev(); });
 $('#logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload();};
 $('#backBtn').onclick=closeChat;
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
 let stEmoji='💬';
 setTimeout(()=>{ try{ fetch('https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/status-gc',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).catch(()=>{}); }catch(e){} },5000);
 function agoShort(iso){ const d=new Date(iso), n=Date.now(), m=Math.round((n-d.getTime())/60000); if(m<1)return 'الآن'; if(m<60)return m+' د'; const h=Math.round(m/60); if(h<24)return h+' س'; return Math.round(h/24)+' ي'; }
+let stAll=[], stGroups=[], stProfs={}, stShowAll=false, stGi=0, stSi=0;
+function stSeenIds(){ try{ return JSON.parse(localStorage.getItem('elaf_st_seen')||'[]'); }catch(e){ return []; } }
+function stMarkSeen(id){ try{ const a=stSeenIds(); if(a.indexOf(id)<0){ a.push(id); localStorage.setItem('elaf_st_seen',JSON.stringify(a.slice(-600))); } }catch(e){} }
 async function loadStatuses(){
   const box=$('#statusList'); if(!box) return;
+  const myAva=$('#stMyAva'); if(myAva&&me) myAva.innerHTML=avaHTML(me,'av');
   const{data,error}=await sb.from('statuses').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(100);
   if(error){ box.innerHTML='<div class="empty">تعذر تحميل الحالات.</div>'; return; }
-  const list=data||[];
-  const ids=[...new Set(list.map(x=>x.user_id))];
-  let profs={};
-  if(ids.length){ const{data:pp}=await sb.from('profiles').select('id,display_name,avatar_emoji,avatar_color').in('id',ids); (pp||[]).forEach(x=>profs[x.id]=x); }
-  if(!list.length){ box.innerHTML='<div class="empty"><span class="big">◎</span>لسه مفيش حالات.<br>اكتب حالتك فوق وهتظهر لكل الناس ٢٤ ساعة.</div>'; return; }
+  stAll=data||[];
+  const ids=[...new Set(stAll.map(x=>x.user_id))];
+  stProfs={};
+  if(ids.length){ const{data:pp}=await sb.from('profiles').select('id,display_name,avatar_emoji,avatar_color').in('id',ids); (pp||[]).forEach(x=>stProfs[x.id]=x); }
+  const groups=[], by={};
+  stAll.forEach(st=>{ if(!by[st.user_id]){ by[st.user_id]={uid:st.user_id,items:[]}; groups.push(by[st.user_id]); } by[st.user_id].items.push(st); });
+  groups.sort((x,y)=> (x.uid===me.id?-1:0)-(y.uid===me.id?-1:0));
+  stGroups=groups;
+  const more=$('#stMoreWrap');
+  if(!groups.length){ box.innerHTML='<div class="empty"><span class="big">◎</span>لسه مفيش حالات.<br>اضغط «حالتي» فوق وانشر أول حالة.</div>'; if(more) more.classList.add('hidden'); return; }
+  const seen=new Set(stSeenIds());
+  const show=stShowAll?groups:groups.slice(0,5);
   box.innerHTML='';
-  list.forEach(st=>{
-    const p=profs[st.user_id]||{display_name:'إيلاف',avatar_emoji:'🙂',avatar_color:'#EC1B6E'};
-    const mine=st.user_id===me.id;
-    const row=el('div','row');
-    const isPriv=!!(st.media_url&&st.media_url.indexOf('status_media/')===0);
-    const bodyHtml=st.media_url?('<img data-stimg="1" src="'+(isPriv?'':esc(st.media_url))+'" style="width:100%;max-width:220px;max-height:200px;object-fit:cover;border-radius:14px;margin-top:6px" alt="">'+(st.text?'<div style="font-size:13.5px;margin-top:6px">'+esc(st.emoji||'')+' '+esc(st.text)+'</div>':'')):('<div class="row-prev" style="font-size:14px;color:var(--ink)">'+esc(st.emoji||'')+' '+esc(st.text||'')+'</div>');
-    row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${esc(p.display_name)}${mine?' (إنت)':''}</div><div class="row-time">${agoShort(st.created_at)}</div></div>${bodyHtml}</div>${mine?'<button class="iconbtn" data-del="1">🗑</button>':''}`;
-    const im=row.querySelector('img'); if(im) im.onclick=(e)=>{e.stopPropagation();const lb=document.getElementById('lightbox'),li=document.getElementById('lbImg');if(lb&&li){li.src=st.media_url;lb.classList.remove('hidden');}};
-    const del=row.querySelector('[data-del]');
-    if(del) del.onclick=async(e)=>{ e.stopPropagation(); row.remove(); if(st.media_url){ try{ if(isPriv){ sb.storage.from(STATUS_BUCKET).remove([st.media_url.slice(13)]); } else { const mm=st.media_url.match(/\/object\/public\/media\/(.+)$/); if(mm) sb.storage.from('media').remove([decodeURIComponent(mm[1])]); } }catch(_e){} } const{error:de}=await sb.from('statuses').delete().eq('id',st.id); if(de) toast('مش قادر أمسح الحالة: '+de.message); loadStatuses(); };
+  show.forEach(g=>{
+    const p=stProfs[g.uid]||{display_name:'إيلاف',avatar_emoji:'🙂',avatar_color:'#EC1B6E'};
+    const unread=g.items.some(x=>!seen.has(x.id));
+    const row=el('div','strow');
+    row.innerHTML='<div class="stwrap"><div class="string'+(unread?'':' seen')+'">'+avaHTML(p,'av')+'</div></div><div class="stmeta"><div class="stname">'+esc(p.display_name)+(g.uid===me.id?' (إنت)':'')+'</div><div class="stsub">من '+agoShort(g.items[0].created_at)+(g.items.length>1?' · '+g.items.length:'')+'</div></div>';
+    row.onclick=()=>stOpen(g.uid);
     box.appendChild(row);
-    if(isPriv){ stSignedUrl(st.media_url.slice(13),3600).then(u=>{ if(!u)return; const im2=row.querySelector('[data-stimg]'); if(im2){ im2.src=u; im2.onclick=(e)=>{e.stopPropagation();const lb=document.getElementById('lightbox'),li=document.getElementById('lbImg');if(lb&&li){li.src=u;lb.classList.remove('hidden');}}; } }); }
   });
+  if(more){ if(groups.length>5){ more.classList.remove('hidden'); $('#stMore').textContent=stShowAll?'عرض أقل':'عرض المزيد'; } else more.classList.add('hidden'); }
+}
+async function stOpen(uid){
+  const gi=stGroups.findIndex(g=>g.uid===uid); if(gi<0) return;
+  stGi=gi; stSi=0;
+  $('#stViewer').classList.remove('hidden');
+  await stPaint();
+}
+async function stPaint(){
+  const g=stGroups[stGi]; if(!g) return stClose();
+  const st=g.items[stSi]; if(!st) return stClose();
+  const p=stProfs[g.uid]||{display_name:'إيلاف',avatar_emoji:'🙂',avatar_color:'#EC1B6E'};
+  $('#stvAva').innerHTML=avaHTML(p,'av');
+  $('#stvName').textContent=p.display_name+(g.uid===me.id?' (إنت)':'');
+  $('#stvTime').textContent='من '+agoShort(st.created_at);
+  $('#stvDel').style.display=(g.uid===me.id)?'':'none';
+  $('#stvBars').innerHTML=g.items.map((_,i)=>'<i class="'+(i<=stSi?'on':'')+'"></i>').join('');
+  const body=$('#stvBody');
+  body.innerHTML='';
+  if(st.media_url){
+    const priv=st.media_url.indexOf('status_media/')===0;
+    const u=priv?await stSignedUrl(st.media_url.slice(13),3600):st.media_url;
+    if(u){ const im=document.createElement('img'); im.src=u; im.alt=''; body.appendChild(im); }
+  } else {
+    body.innerHTML='<div class="sttext">'+esc(st.emoji||'')+' '+esc(st.text||'')+'</div>';
+  }
+  stMarkSeen(st.id);
+}
+function stNext(){ const g=stGroups[stGi]; if(!g) return stClose(); if(stSi+1<g.items.length){ stSi++; stPaint(); } else if(stGi+1<stGroups.length){ stGi++; stSi=0; stPaint(); } else stClose(); }
+function stPrev(){ if(stSi>0){ stSi--; stPaint(); } else if(stGi>0){ stGi--; stSi=stGroups[stGi].items.length-1; stPaint(); } }
+function stClose(){ const v=$('#stViewer'); if(v) v.classList.add('hidden'); loadStatuses(); }
+async function stDeleteCurrent(){
+  const g=stGroups[stGi]; if(!g) return; const st=g.items[stSi]; if(!st) return;
+  if(st.media_url){
+    try{
+      if(st.media_url.indexOf('status_media/')===0){ sb.storage.from(STATUS_BUCKET).remove([st.media_url.slice(13)]); }
+      else { const mm=st.media_url.match(/\/object\/public\/media\/(.+)$/); if(mm) sb.storage.from('media').remove([decodeURIComponent(mm[1])]); }
+    }catch(e){}
+  }
+  await sb.from('statuses').delete().eq('id',st.id);
+  toast('الحالة اتمسحت',1800);
+  g.items.splice(stSi,1);
+  if(!g.items.length) stGroups.splice(stGi,1);
+  if(!stGroups.length) return stClose();
+  if(stGi>=stGroups.length) stGi=stGroups.length-1;
+  if(stSi>=stGroups[stGi].items.length) stSi=stGroups[stGi].items.length-1;
+  stPaint();
 }
 let stPhotoPath=null, stPhotoPreview=null;
 const STATUS_BUCKET='status_media';
@@ -564,7 +663,7 @@ async function postStatus(){
   const media=stPhotoPath?('status_media/'+stPhotoPath):null;
   const{error}=await sb.from('statuses').insert({user_id:me.id,text:text||null,emoji:stEmoji,media_url:media});
   if(error) return toast('مش قادر أنشر: '+error.message);
-  ta.value=''; stClearPhoto(false); toast('حالتك اتنشرت ✅ هتختفي بعد ٢٤ ساعة'); loadStatuses();
+  ta.value=''; stClearPhoto(false); const c=$('#stComposer'); if(c) c.classList.add('hidden'); toast('حالتك اتنشرت ✅ هتختفي بعد ٢٤ ساعة'); loadStatuses();
 }
 async function renderCalls(){
   const box=$('#callList'); if(!box) return;
@@ -1539,6 +1638,11 @@ init();
     'الحالات': {g:'الحالات', e:'Status'},
     'انشر حالتك': {g:'انشر حالتك', e:'Post status'},
     'اكتب حالتك...': {g:'اكتب حالتك...', e:'Write a status...'},
+    'حالتي': {g:'حالتي', e:'My status'},
+    'اضغط عشان تنشر حالة': {g:'اضغط عشان تنشر حالة', e:'Tap to add a status'},
+    'عرض المزيد': {g:'عرض المزيد', e:'View more'},
+    'عرض أقل': {g:'عرض أقل', e:'Show less'},
+    'الحالة اتمسحت': {g:'الحالة انمسحت', e:'Status deleted'},
     'اللغة':          {g:'اللغة', e:'Language'}
   };
   var PH = {
