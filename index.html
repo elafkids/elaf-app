@@ -358,7 +358,7 @@ body.dark .q-item:active{background:#22222C}
         </div>
       </div>
       <div id="statusList"></div>
-      <div id="stMoreWrap" class="hidden" style="padding:2px 14px 16px"><button id="stMore" style="width:100%;border:0;background:transparent;color:var(--pink);font-weight:800;font-size:14px;font-family:inherit;padding:10px">عرض المزيد</button></div>
+      <div id="stMoreWrap" class="hidden" style="padding:2px 14px 90px"><button id="stMore" style="width:100%;border:0;background:transparent;color:var(--pink);font-weight:800;font-size:14px;font-family:inherit;padding:10px">عرض المزيد</button></div>
       <div id="stViewer" class="hidden">
         <div id="stvBars"></div>
         <div id="stvHead"><div id="stvAva"></div><div style="min-width:0"><div id="stvName"></div><div id="stvTime"></div></div><div style="flex:1"></div><button id="stvDel" class="stvbtn">🗑</button><button id="stvClose" class="stvbtn">✕</button></div>
@@ -586,7 +586,7 @@ async function loadStatuses(){
     const p=stProfs[g.uid]||{display_name:'إيلاف',avatar_emoji:'🙂',avatar_color:'#EC1B6E'};
     const unread=g.items.some(x=>!seen.has(x.id));
     const row=el('div','strow');
-    row.innerHTML='<div class="stwrap"><div class="string'+(unread?'':' seen')+'">'+avaHTML(p,'av')+'</div></div><div class="stmeta"><div class="stname">'+esc(p.display_name)+(g.uid===me.id?' (إنت)':'')+'</div><div class="stsub">من '+agoShort(g.items[0].created_at)+(g.items.length>1?' · '+g.items.length:'')+'</div></div>';
+    row.innerHTML='<div class="stwrap"><div class="string'+(unread?'':' seen')+'">'+avaHTML(p,'av')+'</div></div><div class="stmeta"><div class="stname">'+esc(p.display_name)+(g.uid===me.id?' (إنت)':'')+'</div><div class="stsub">'+(agoShort(g.items[0].created_at)==='الآن'?'الآن':'من '+agoShort(g.items[0].created_at))+(g.items.length>1?' · '+g.items.length:'')+'</div></div>';
     row.onclick=()=>stOpen(g.uid);
     box.appendChild(row);
   });
