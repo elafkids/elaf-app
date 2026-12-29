@@ -1204,7 +1204,7 @@ let AC=null;
 function audioUnlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
 ['touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,audioUnlock,{passive:true}));
 let ringAC=null, ringTimer=null, ringOn=false;
-function startRing(){
+function startRingTone(){
 if(ringOn) return; ringOn=true;
 try{ if(!ringAC) ringAC=new (window.AudioContext||window.webkitAudioContext)(); if(ringAC.state==='suspended') ringAC.resume(); }catch(e){ return; }
 const burst=()=>{
@@ -1225,7 +1225,7 @@ try{ if(navigator.vibrate) navigator.vibrate([420,180,420]); }catch(e){}
 burst();
 ringTimer=setInterval(function(){ if(ringOn) burst(); }, 3200);
 }
-function stopRing(){
+function stopRingTone(){
 ringOn=false;
 if(ringTimer){ clearInterval(ringTimer); ringTimer=null; }
 try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
@@ -1338,7 +1338,7 @@ if(callKind==='video'&&callLocal){const lv=$('#localVideo');if(lv){lv.srcObject=
 }
 function onConnected(){
 if(callState==='active')return;
-callState='active';clearTimeout(callRingT);clearTimeout(callIncomingT);stopRing();callStart=Date.now();
+callState='active';clearTimeout(callRingT);clearTimeout(callIncomingT);stopRingTone();callStart=Date.now();
 drawCall('active');
 clearInterval(callTimerIv);
 callTimerIv=setInterval(()=>{$('#callTimer').textContent=fmtCall(Math.round((Date.now()-callStart)/1000));},1000);
@@ -1357,7 +1357,7 @@ if(!current||current.is_group||!current.peer_id)return toast('المكالمات
 callPeer=current.peer_id;callConv=current.conversation_id;callId=crypto.randomUUID();
 callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
 callState='calling';drawCall('calling');
-startRing();
+startRingTone();
 ringPush();
 clearInterval(callReRingIv);
 callReRingIv=setInterval(()=>{
@@ -1449,14 +1449,14 @@ const prev=callState;
 const conv=callConv;
 const kind=callKind;
 try{if(callTx)sendSig('bye');}catch(e){}
-clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRing();
+clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
 if(callPc){try{callPc.onicecandidate=null;callPc.ontrack=null;callPc.onconnectionstatechange=null;callPc.close();}catch(e){}callPc=null;}
 if(callLocal){callLocal.getTracks().forEach(t=>t.stop());callLocal=null;}
 const a=$('#remoteAudio');if(a)a.srcObject=null;
 const rv=$('#remoteVideo');if(rv){rv.srcObject=null;rv.classList.add('hidden');}
 const lv=$('#localVideo');if(lv){lv.srcObject=null;lv.classList.add('hidden');lv.style.opacity='1';}
 $('#callOverlay').classList.remove('video');
-callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;stopRing();clearTimeout(callIncomingT);
+callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;stopRingTone();stopRing();clearTimeout(callIncomingT);
 $('#callOverlay').classList.add('hidden');
 const label=kind==='video'?'📹 مكالمة فيديو':'📞 مكالمة صوتية';
 if(wasActive&&conv)logCall(conv,label+' · '+fmtCall(dur));
@@ -1478,8 +1478,8 @@ callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=p.kind|
 callState='incoming';drawCall('incoming');
 startRing();
 clearTimeout(callIncomingT);
-callIncomingT=setTimeout(()=>{ if(callState==='incoming'){ stopRing(); finishCall('missed'); } },40000);
-startRing();
+callIncomingT=setTimeout(()=>{ if(callState==='incoming'){ stopRingTone(); stopRing(); finishCall('missed'); } },40000);
+startRingTone();
 return;
 }
 if(p.callId&&callId&&p.callId!==callId)return;
