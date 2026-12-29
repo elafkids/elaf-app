@@ -1592,6 +1592,25 @@ pane.appendChild(wrap);
 document.getElementById('delAccBtn').onclick=openDeleteAccount;
 }catch(e){}
 }
+async function purgeMyFiles(uid){
+var byBucket={};
+function add(b,pp){ if(!pp)return; (byBucket[b]=byBucket[b]||[]).push(pp); }
+try{ var l1=await sb.storage.from(STATUS_BUCKET).list(uid,{limit:1000}); (l1.data||[]).forEach(function(f){ if(f.name) add(STATUS_BUCKET, uid+'/'+f.name); }); }catch(e){}
+try{ var l2=await sb.storage.from('media').list('user_stickers/'+uid,{limit:1000}); (l2.data||[]).forEach(function(f){ if(f.name) add('media','user_stickers/'+uid+'/'+f.name); }); }catch(e){}
+try{ var l3=await sb.storage.from('media').list('avatars',{limit:1000}); (l3.data||[]).forEach(function(f){ if(f.name&&f.name.indexOf(uid)===0) add('media','avatars/'+f.name); }); }catch(e){}
+try{
+var q=await sb.from('messages').select('media_url').eq('sender_id',uid).not('media_url','is',null).limit(1000);
+(q.data||[]).forEach(function(m){ var u=m.media_url||'';
+if(u.indexOf('status_media/')===0) add(STATUS_BUCKET,u.slice(13));
+else { var mm=u.match(/\/media\/(.+)$/); if(mm) add('media',decodeURIComponent(mm[1])); }
+});
+}catch(e){}
+var failed=0;
+for(var b in byBucket){ var arr=byBucket[b];
+for(var i=0;i<arr.length;i+=40){ try{ var rr=await sb.storage.from(b).remove(arr.slice(i,i+40)); if(rr&&rr.error) failed++; }catch(e){ failed++; } }
+}
+return failed;
+}
 function openDeleteAccount(){
 var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('حذف حسابي نهائيًا')+'</h4>'
@@ -1606,6 +1625,10 @@ var w=(document.getElementById('delAccWord').value||'').trim();
 if(w!=='حذف'&&w.toLowerCase()!=='delete')return toast(tr('اكتب كلمة حذف للتأكيد'));
 var btn=document.getElementById('delAccGo');
 if(btn.dataset.busy)return; btn.dataset.busy='1'; btn.textContent=tr('بنحذف...');
+btn.textContent=tr('بنشيل ملفاتك...');
+var failed=await purgeMyFiles(me.id);
+if(failed) toast(tr('في ملفات مش اتمسحت، بنكمل حذف الحساب'),3000);
+btn.textContent=tr('بنحذف...');
 var r=await sb.rpc('delete_my_account');
 if(r.error){btn.dataset.busy='';btn.textContent=tr('احذف حسابي');return toast(r.error.message,5000);}
 try{await sb.auth.signOut();}catch(e){}
