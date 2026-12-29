@@ -1723,6 +1723,72 @@ function openStickers(){
     var gt;$('#gifQ').oninput=function(){clearTimeout(gt);gt=setTimeout(gifSearch,420);};
     $('#gifQ').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(gt);gifSearch();}};
   }
+  var mineBox=document.createElement('div');
+  mineBox.id='myStk';
+  mineBox.style.cssText='margin-bottom:10px';
+  var head=document.createElement('div');
+  head.style.cssText='display:flex;align-items:center;justify-content:space-between;margin-bottom:6px';
+  head.innerHTML='<span style="font-size:12.5px;font-weight:900;color:var(--muted)">'+tr('استيكراتي')+'</span>';
+  var addBtn=document.createElement('button');
+  addBtn.textContent='+ '+tr('ضيف استيكر');
+  addBtn.style.cssText='border:0;border-radius:12px;padding:7px 12px;font-family:inherit;font-weight:900;font-size:12.5px;background:var(--pink-soft);color:var(--pink)';
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='image/*,video/mp4,video/webm'; inp.style.display='none';
+  addBtn.onclick=function(){inp.click();};
+  inp.onchange=async function(){
+    var f=inp.files[0]; if(!f)return; inp.value='';
+    var isVid=(f.type||'').indexOf('video/')===0;
+    var max=isVid?3*1024*1024:1024*1024;
+    if(f.size>max){toast(isVid?tr('الفيديو كبير'):tr('الصورة كبيرة'));return;}
+    toast('بنرفع الاستيكر...',1500);
+    try{
+      var ext=isVid?((f.type.indexOf('webm')>=0)?'webm':'mp4'):'png';
+      var path='user_stickers/'+me.id+'/'+crypto.randomUUID()+'.'+ext;
+      var up=await sb.storage.from('media').upload(path,f,{contentType:f.type||'application/octet-stream'});
+      if(up.error)throw up.error;
+      var pub=sb.storage.from('media').getPublicUrl(path);
+      var ins=await sb.from('user_stickers').insert({user_id:me.id,url:pub.publicUrl,kind:isVid?'video':'image'});
+      if(ins.error)throw ins.error;
+      toast(tr('ضيف استيكر'));
+      sh.remove(); openStickers();
+    }catch(e){toast('مش اترفع: '+(e.message||''));}
+  };
+  head.appendChild(addBtn);
+  mineBox.appendChild(head);
+  var myGrid=document.createElement('div');
+  myGrid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px';
+  mineBox.appendChild(myGrid);
+  mineBox.appendChild(inp);
+  sh.querySelector('.body').insertBefore(mineBox, sh.querySelector('.body').firstChild.nextSibling);
+  (async function(){
+    try{
+      var r=await sb.from('user_stickers').select('id,url,kind').eq('user_id',me.id).order('created_at',{ascending:false}).limit(40);
+      (r.data||[]).forEach(function(row){
+        var cell=document.createElement('div');
+        cell.style.cssText='position:relative;border-radius:14px;overflow:hidden;background:var(--pink-soft);cursor:pointer;height:64px';
+        var inner = row.kind==='video'
+          ? '<video src="'+row.url+'" autoplay loop muted playsinline style="width:100%;height:64px;object-fit:cover;display:block"></video>'
+          : '<img src="'+row.url+'" style="width:100%;height:64px;object-fit:cover;display:block" alt="">';
+        cell.innerHTML=inner;
+        cell.onclick=async function(){sh.remove();await pushMessage({kind:'sticker',media_url:row.url});};
+        var del=document.createElement('button');
+        del.textContent='✕';
+        del.style.cssText='position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:10px;line-height:1;padding:0';
+        del.onclick=async function(ev){
+          ev.stopPropagation();
+          var d=await sb.from('user_stickers').delete().eq('id',row.id);
+          if(d.error)return toast(d.error.message);
+          try{var p=new URL(row.url).pathname.split('/media/')[1]; if(p) await sb.storage.from('media').remove([p]);}catch(e){}
+          cell.remove();
+        };
+        cell.appendChild(del);
+        myGrid.appendChild(cell);
+      });
+      if(!(r.data||[]).length){
+        myGrid.innerHTML='<div style="grid-column:1/-1;font-size:12px;color:var(--muted);padding:4px 0">'+tr('لسه مفيش استيكرات من عندك')+'</div>';
+      }
+    }catch(e){}
+  })();
   var g=$('#stkGrid');
   STICKERS.forEach(function(u){
     var c=document.createElement('div');
@@ -1900,6 +1966,11 @@ try{$('#chatName').onclick=function(){if(current&&current.is_group)openGroupInfo
     'الملصقات':       {g:'الملصقات', e:'Stickers'},
     'تثبيت المحادثة': {g:'تثبيت المحادثة', e:'Pin chat'},
     'إلغاء التثبيت':  {g:'إلغاء التثبيت', e:'Unpin chat'},
+    'استيكراتي':      {g:'استيكراتي', e:'My stickers'},
+    'ضيف استيكر':     {g:'ضيف استيكر', e:'Add sticker'},
+    'الصورة كبيرة':   {g:'الصورة كبيرة', e:'Image too large'},
+    'الفيديو كبير':   {g:'الفيديو كبير', e:'Video too large'},
+    'لسه مفيش استيكرات من عندك': {g:'ما فيه استيكرات من عندك', e:'No stickers of your own yet'},
     'ملصقاتنا':       {g:'ملصقاتنا', e:'Stickers'},
     'دور على GIF':    {g:'دوّر على GIF', e:'Search GIFs'},
     'مفيش نتايج':     {g:'ما فيه نتايج', e:'No results'},
