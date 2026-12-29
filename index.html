@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EC1B6E">
 <meta name="apple-mobile-web-app-title" content="إيلاف شات">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <meta name="application-name" content="Elaf Chat">
 <title>إيلاف شات</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="icon" href="icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,7 +28,7 @@
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;background:#EDEDF3;color:var(--ink);overflow:hidden;direction:rtl}
-#app{position:relative;width:100%;max-width:520px;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.10)}
+#app{position:relative;width:100%;max-width:520px;height:100vh;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.10)}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
 .screen.hidden{display:none}
 .hidden{display:none !important}
@@ -352,6 +357,7 @@ body.dark .q-item:active{background:#22222C}
 <div class="offline hidden" id="offlineBar">مفيش نت — الشات هيستنى لحد ما النت يرجع. (وضع البلوتوث هيبقى في تطبيق الأندرويد)</div>
 <div class="tabpane" id="tabChats">
 <div class="search"><span>🔎</span><input id="searchChats" placeholder="دور في محادثاتك"></div>
+<div id="iosInstallBar" style="display:none;margin:0 14px 10px;padding:11px 13px;border-radius:16px;background:var(--pink-soft);color:var(--pink);font-weight:900;font-size:12.5px;align-items:center;gap:8px;cursor:pointer"><span style="font-size:16px">📲</span><span style="flex:1">ثبّت إيلاف شات على الشاشة الرئيسية عشان الإشعارات تشتغل</span><span style="font-size:15px">‹</span></div>
 <div id="chatList"></div>
 </div>
 <div class="tabpane hidden" id="tabCalls">
@@ -1571,6 +1577,18 @@ if(/denied|notallowed/i.test(msg))toast('الإشعارات مرفوضة من إ
 else toast('مش قادر أفعّل الإشعارات: '+msg,5000);
 }
 }
+function wireIosInstallBar(){
+try{
+if(!iosNeedsInstall())return;
+var bar=document.getElementById('iosInstallBar');
+if(!bar)return;
+var last=Number(localStorage.getItem('elaf_ios_bar')||0);
+if(Date.now()-last<7*24*3600*1000)return;
+bar.style.display='flex';
+bar.onclick=function(){try{localStorage.setItem('elaf_ios_bar',String(Date.now()));}catch(x){}iosInstallHint();};
+}catch(e){}
+}
+setTimeout(wireIosInstallBar,1200);
 function wirePushUI(){
 const b=document.getElementById('pushBtn');
 if(b)b.onclick=()=>enablePush();
