@@ -986,7 +986,19 @@ setTimeout(function(){ scr.style.transition=''; },30);
 scr.addEventListener('touchend',end,{capture:true});
 scr.addEventListener('touchcancel',end,{capture:true});
 })();
-async function loadMessages(){const{data,error}=await sb.from('messages').select('*').eq('conversation_id',current.conversation_id).order('server_created_at',{ascending:true}).limit(300);if(error){toast(error.message);return;}msgs=data||[];const ids=msgs.map(m=>m.id);if(ids.length){const{data:r}=await sb.from('reactions').select('*').in('message_id',ids);rx=new Map();(r||[]).forEach(x=>{const a=rx.get(x.message_id)||[];a.push(x);rx.set(x.message_id,a);});}await loadPeerRead();renderMessages();scrollBottom();}
+var SIGN_CACHE={};
+async function signMedia(u){
+if(!u) return u;
+var p=null;
+if(u.indexOf('media/')===0) p=u.slice(6);
+else { var mm=u.match(/\/object\/public\/media\/(.+)$/); if(mm) p=decodeURIComponent(mm[1]); }
+if(!p) return u;
+if(SIGN_CACHE[p] && SIGN_CACHE[p].exp>Date.now()+60000) return SIGN_CACHE[p].url;
+try{ var r=await sb.storage.from('media').createSignedUrl(p,3600); if(r.data&&r.data.signedUrl){ SIGN_CACHE[p]={url:r.data.signedUrl,exp:Date.now()+3300000}; return r.data.signedUrl; } }catch(e){}
+return u;
+}
+async function signMsgs(arr){ for(var i=0;i<(arr||[]).length;i++){ var m=arr[i]; if(m&&m.media_url) m.media_url=await signMedia(m.media_url); } return arr; }
+async function loadMessages(){const{data,error}=await sb.from('messages').select('*').eq('conversation_id',current.conversation_id).order('server_created_at',{ascending:true}).limit(300);if(error){toast(error.message);return;}msgs=data||[];await signMsgs(msgs);const ids=msgs.map(m=>m.id);if(ids.length){const{data:r}=await sb.from('reactions').select('*').in('message_id',ids);rx=new Map();(r||[]).forEach(x=>{const a=rx.get(x.message_id)||[];a.push(x);rx.set(x.message_id,a);});}await loadPeerRead();renderMessages();scrollBottom();}
 async function loadPeerRead(){const{data}=await sb.from('conversation_members').select('user_id,last_read_at').eq('conversation_id',current.conversation_id).neq('user_id',me.id);peerReadAt=(data||[]).reduce((acc,r)=>(!acc||r.last_read_at>acc?r.last_read_at:acc),null);}
 async function markRead(){if(!current)return;await sb.rpc('mark_read',{conv:current.conversation_id});}
 function scrollBottom(){const m=$('#msgs');m.scrollTop=m.scrollHeight;}
@@ -1143,7 +1155,7 @@ $('#camInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendPhot
 $('#fileInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendFile(f);e.target.value='';};
 $('#photoInput').onchange=async(e)=>{const f=e.target.files[0];if(!f)return;if((f.type||'').indexOf('video/')===0)await sendVideo(f);else await sendPhoto(f);e.target.value='';};
 async function sendText(){const body=inp.value.trim();if(!body||!current)return;const rt=replyTarget?replyTarget.id:null;inp.value='';inp.style.height='auto';$('#sendBtn').classList.add('hidden');$('#micBtn').classList.remove('hidden');setReply(null);await pushMessage({kind:'text',body,reply_to_id:rt});}
-async function pushMessage(fields){const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){toast('مش اتبعتت: '+error.message);return;}if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}}
+async function pushMessage(fields){const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){toast('مش اتبعتت: '+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}}
 async function compress(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});const max=1280;const r=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',0.82));}
 async function sendVideo(file){
 if(!current)return;
@@ -1156,7 +1168,7 @@ const path=current.conversation_id+'/'+crypto.randomUUID()+'.'+ext;
 const{error}=await sb.storage.from('media').upload(path,file,{contentType:file.type||'video/mp4'});
 if(error)throw error;
 const{data:pub}=sb.storage.from('media').getPublicUrl(path);
-await pushMessage({kind:'text',body:'🎥 فيديو',media_url:pub.publicUrl});
+await pushMessage({kind:'text',body:'🎥 فيديو',media_url:'media/'+path});
 }catch(e){toast('الفيديو مش اترفع: '+((e&&e.message)||''),4500);}
 }
 async function sendFile(file){
@@ -1168,10 +1180,10 @@ const path=current.conversation_id+'/'+crypto.randomUUID()+'-'+safe;
 const{error}=await sb.storage.from('media').upload(path,file,{contentType:file.type||'application/octet-stream'});
 if(error)throw error;
 const{data:pub}=sb.storage.from('media').getPublicUrl(path);
-await pushMessage({kind:'file',media_url:pub.publicUrl,body:file.name||safe});
+await pushMessage({kind:'file',media_url:'media/'+path,body:file.name||safe});
 }catch(e){toast('الملف مش اترفع: '+(e.message||''));}
 }
-async function sendPhoto(file){if(!current)return;toast('بنرفع الصورة...',1500);try{const blob=await compress(file);const path=current.conversation_id+'/'+crypto.randomUUID()+'.jpg';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'image',media_url:pub.publicUrl});}catch(e){toast('الصورة مش اترفعت: '+(e.message||''));}}
+async function sendPhoto(file){if(!current)return;toast('بنرفع الصورة...',1500);try{const blob=await compress(file);const path=current.conversation_id+'/'+crypto.randomUUID()+'.jpg';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'image',media_url:'media/'+path});}catch(e){toast('الصورة مش اترفعت: '+(e.message||''));}}
 $('#locBtn')&&($('#locBtn').onclick=()=>{
 if(!navigator.geolocation) return toast('الجهاز ده مش بيدعم تحديد الموقع');
 toast('بنجيب موقعك...',2000);
@@ -1182,10 +1194,10 @@ try{ await pushMessage({kind:'text', body:'📍 موقعي: '+url}); toast('ات
 catch(e){ toast('مش قادر أبعت الموقع'); }
 },()=>toast('مش قادر أجيب موقعك. اسمح بالموقع وجرب تاني.'),{enableHighAccuracy:true,timeout:10000,maximumAge:0});
 });
-$('#micBtn').onclick=async()=>{if(recorder&&recorder.state==='recording'){recorder.stop();return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];recStartAt=Date.now();recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm'});recorder.ondataavailable=(e)=>{if(e.data.size)recChunks.push(e.data);};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#micBtn').classList.remove('rec');$('#micBtn').textContent='🎤';const dur=Date.now()-recStartAt;const blob=new Blob(recChunks,{type:'audio/webm'});if(dur<700){toast('التسجيل قصير جدًا');return;}try{const path=current.conversation_id+'/'+crypto.randomUUID()+'.webm';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'audio/webm'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'voice',media_url:pub.publicUrl,duration_ms:dur});}catch(e){toast('الفويس مش اترفع: '+(e.message||''));}};recorder.start();$('#micBtn').classList.add('rec');$('#micBtn').textContent='⏹';toast('بنسجل... دوس تاني عشان تبعت',2500);}catch(e){toast('محتاج إذن المايك');}};
+$('#micBtn').onclick=async()=>{if(recorder&&recorder.state==='recording'){recorder.stop();return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];recStartAt=Date.now();recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm'});recorder.ondataavailable=(e)=>{if(e.data.size)recChunks.push(e.data);};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#micBtn').classList.remove('rec');$('#micBtn').textContent='🎤';const dur=Date.now()-recStartAt;const blob=new Blob(recChunks,{type:'audio/webm'});if(dur<700){toast('التسجيل قصير جدًا');return;}try{const path=current.conversation_id+'/'+crypto.randomUUID()+'.webm';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'audio/webm'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'voice',media_url:'media/'+path,duration_ms:dur});}catch(e){toast('الفويس مش اترفع: '+(e.message||''));}};recorder.start();$('#micBtn').classList.add('rec');$('#micBtn').textContent='⏹';toast('بنسجل... دوس تاني عشان تبعت',2500);}catch(e){toast('محتاج إذن المايك');}};
 function sendTyping(){if(!current||!typingChannel)return;if(typingStop)return;typingChannel.send({type:'broadcast',event:'typing',payload:{name:myProfile.display_name,id:me.id}});typingStop=setTimeout(()=>{typingStop=null;},2200);}
 function joinTyping(){if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}typingChannel=sb.channel('typing:'+current.conversation_id,{config:{broadcast:{self:false}}});typingChannel.on('broadcast',{event:'typing'},({payload})=>{if(!payload||payload.id===me.id)return;$('#chatStatus').innerHTML='<span class="typing-dot">يكتب...</span>';clearTimeout(typingTimer);typingTimer=setTimeout(()=>{$('#chatStatus').textContent='';},2600);});typingChannel.subscribe();}
-function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();try{beep('msg');}catch(e){}}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe((st)=>{try{setNet(st);}catch(e){}});}
+function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(row.media_url)row.media_url=await signMedia(row.media_url);if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();try{beep('msg');}catch(e){}}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe((st)=>{try{setNet(st);}catch(e){}});}
 let AC=null;
 function audioUnlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
 ['touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,audioUnlock,{passive:true}));
@@ -1597,11 +1609,12 @@ var byBucket={};
 function add(b,pp){ if(!pp)return; (byBucket[b]=byBucket[b]||[]).push(pp); }
 try{ var l1=await sb.storage.from(STATUS_BUCKET).list(uid,{limit:1000}); (l1.data||[]).forEach(function(f){ if(f.name) add(STATUS_BUCKET, uid+'/'+f.name); }); }catch(e){}
 try{ var l2=await sb.storage.from('media').list('user_stickers/'+uid,{limit:1000}); (l2.data||[]).forEach(function(f){ if(f.name) add('media','user_stickers/'+uid+'/'+f.name); }); }catch(e){}
-try{ var l3=await sb.storage.from('media').list('avatars',{limit:1000}); (l3.data||[]).forEach(function(f){ if(f.name&&f.name.indexOf(uid)===0) add('media','avatars/'+f.name); }); }catch(e){}
+try{ var l3=await sb.storage.from('avatars').list('',{limit:1000}); (l3.data||[]).forEach(function(f){ if(f.name&&f.name.indexOf(uid)===0) add('avatars',f.name); }); }catch(e){}
 try{
 var q=await sb.from('messages').select('media_url').eq('sender_id',uid).not('media_url','is',null).limit(1000);
 (q.data||[]).forEach(function(m){ var u=m.media_url||'';
 if(u.indexOf('status_media/')===0) add(STATUS_BUCKET,u.slice(13));
+else if(u.indexOf('media/')===0) add('media',u.slice(6));
 else { var mm=u.match(/\/media\/(.+)$/); if(mm) add('media',decodeURIComponent(mm[1])); }
 });
 }catch(e){}
@@ -1737,13 +1750,13 @@ const scale=Math.max(S/bmp.width,S/bmp.height);
 const w=bmp.width*scale,h=bmp.height*scale;
 ctx.drawImage(bmp,(S-w)/2,(S-h)/2,w,h);
 const blob=await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/jpeg',0.85));
-const path='avatars/'+me.id+'-'+Date.now()+'.jpg';
+const path=me.id+'-'+Date.now()+'.jpg';
 const up=await Promise.race([
-sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'}),
+sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg'}),
 new Promise(r=>setTimeout(()=>r({error:new Error('timeout')}),20000))
 ]);
 if(up&&up.error)throw up.error;
-const{data:pub}=sb.storage.from('media').getPublicUrl(path);
+const{data:pub}=sb.storage.from('avatars').getPublicUrl(path);
 const upd=await Promise.race([
 sb.from('profiles').update({avatar_emoji:pub.publicUrl}).eq('id',me.id),
 new Promise(r=>setTimeout(()=>r({error:new Error('timeout')}),20000))
@@ -2373,10 +2386,10 @@ var sg2=await sb.storage.from('status_media').createSignedUrl(url.slice(13),600)
 if(!sg2.data||!sg2.data.signedUrl)throw new Error('sign');
 var blob=await (await fetch(sg2.data.signedUrl)).blob();
 var ext2=(url.split('.').pop()||'png');
-var p2='stickers_sent/'+me.id+'/'+crypto.randomUUID()+'.'+ext2;
+var p2=current.conversation_id+'/stk_'+crypto.randomUUID()+'.'+ext2;
 var u2=await sb.storage.from('media').upload(p2,blob,{contentType:blob.type||'application/octet-stream'});
 if(u2.error)throw u2.error;
-url=sb.storage.from('media').getPublicUrl(p2).publicUrl;
+url='media/'+p2;
 }
 await pushMessage({kind:'sticker',media_url:url});
 }catch(e){toast('مش اتبعت: '+(e.message||''));}
