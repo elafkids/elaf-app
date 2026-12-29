@@ -1543,7 +1543,7 @@ async function loadGroupMembers(conv){
 }
 function openNewChat(){
   var sh=el('div','sheet');
-  sh.innerHTML='<div class="body"><h4>'+tr('محادثة جديدة')+'</h4>'+
+  sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('محادثة جديدة')+'</h4>'+
     '<div class="search" style="margin-bottom:10px"><span>🔎</span><input id="ncQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div>'+
     '<button id="ncGroup" style="width:100%;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">👥 '+tr('مجموعة جديدة')+'</button>'+
     '<div id="ncRes" style="max-height:45vh;overflow:auto;margin-top:8px"></div></div>';
@@ -1558,7 +1558,7 @@ function openNewChat(){
 }
 function openGroupCreate(){
   var sh=el('div','sheet');
-  sh.innerHTML='<div class="body"><h4>'+tr('مجموعة جديدة')+'</h4>'+
+  sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('مجموعة جديدة')+'</h4>'+
    '<div id="gcChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>'+
    '<div class="search" style="margin-bottom:8px"><span>🔎</span><input id="gcQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div>'+
    '<div id="gcRes" style="max-height:30vh;overflow:auto"></div>'+
@@ -1585,7 +1585,7 @@ function openGroupCreate(){
 async function openAddMembers(){
   if(!current||!current.is_group)return;
   var sh=el('div','sheet');
-  sh.innerHTML='<div class="body"><h4>'+tr('إضافة أعضاء')+'</h4><div class="search" style="margin-bottom:8px"><span>🔎</span><input id="gaQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div><div id="gaRes" style="max-height:50vh;overflow:auto"></div></div>';
+  sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('إضافة أعضاء')+'</h4><div class="search" style="margin-bottom:8px"><span>🔎</span><input id="gaQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div><div id="gaRes" style="max-height:50vh;overflow:auto"></div></div>';
   document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
   var picked=new Map();
   var run=async function(){var q=$('#gaQ').value.trim();var box=$('#gaRes');box.innerHTML='';if(!q)return;
@@ -1604,13 +1604,13 @@ async function openGroupInfo(){
   var r=await sb.rpc('group_members',{p_conv:current.conversation_id});
   var mem=r.data||[];var mineRow=mem.filter(function(x){return x.user_id===me.id;})[0]||{};var isAdmin=mineRow.role==='admin';
   var sh=el('div','sheet');
-  sh.innerHTML='<div class="body"><h4>'+esc(current.peer_name||'')+'</h4><div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+mem.length+' '+tr('أعضاء')+'</div><div id="giList" style="max-height:42vh;overflow:auto"></div>'+
+  sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+mem.length+' '+tr('أعضاء')+'</div><div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
     (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
     '<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
   document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
   var list=$('#giList');
   mem.forEach(function(g){
-    var row=el('div','row');
+    var row=el('div','row');row.style.background='transparent';
     var roleTxt=g.is_creator?'👑':(g.role==='admin'?tr('مشرف'):'');
     row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})+'<div class="row-main"><div class="row-name">'+esc(g.display_name)+(g.user_id===me.id?' (إنت)':'')+'</div><div class="row-prev">@'+esc(g.username||'')+' '+roleTxt+'</div></div>'+((isAdmin&&!g.is_creator&&g.user_id!==me.id)?'<button style="border:0;background:#FDE7EF;color:#C2175B;border-radius:12px;padding:7px 11px;font-weight:900">✕</button>':'');
     var rm=row.querySelector('button');
