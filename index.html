@@ -1631,7 +1631,7 @@ return failed;
 }
 async function openModeration(){
 var sh=el('div','sheet');
-sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('بلاغات المستخدمين')+'</h4><div id="modList" style="font-size:13.5px;color:var(--muted)">'+tr('بنحمّل...')+'</div><button id="modClose" style="width:100%;margin-top:10px;border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;padding:10px">'+tr('إغلاق')+'</button></div>';
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('بلاغات المستخدمين')+'</h4><div id="modList" style="font-size:13.5px;color:var(--muted);max-height:60vh;overflow-y:auto">'+tr('بنحمّل...')+'</div><button id="modClose" style="width:100%;margin-top:10px;border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;padding:10px">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh); sh.onclick=function(e){if(e.target===sh)sh.remove();};
 document.getElementById('modClose').onclick=function(){sh.remove();};
 var box=document.getElementById('modList');
@@ -1646,7 +1646,7 @@ c.style.cssText='border:1px solid var(--line);border-radius:14px;padding:12px;ma
 var body=(x.message_body||'').slice(0,220);
 var bst='border:1px solid var(--line);background:transparent;color:var(--ink);font-family:inherit;font-weight:800;font-size:12.5px;padding:8px 10px;border-radius:10px';
 c.innerHTML='<div style="font-weight:900;font-size:13.5px">'+esc(x.reporter_name||'—')+' ← '+esc(x.reported_name||'—')+'</div>'
-+'<div style="font-size:12.5px;color:var(--muted);margin:4px 0">'+esc(x.reason||'')+(x.note?' · '+esc(x.note):'')+'</div>'
++'<div style="font-size:12.5px;color:var(--ink);opacity:.8;margin:4px 0">'+esc(x.reason||'')+(x.note?' · '+esc(x.note):'')+'</div>'
 +(body?'<div style="background:rgba(127,127,127,.12);border-radius:10px;padding:8px;font-size:13px;margin:6px 0">'+esc(body)+'</div>':'<div style="font-size:12px;color:var(--muted);margin:6px 0">'+tr('مفيش رسالة مرفقة')+'</div>')
 +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
 +'<button data-act="dismiss" style="'+bst+'">'+tr('تجاهل')+'</button>'
