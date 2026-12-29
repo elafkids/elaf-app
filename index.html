@@ -533,7 +533,7 @@ async function loadStatuses(){
     row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${esc(p.display_name)}${mine?' (إنت)':''}</div><div class="row-time">${agoShort(st.created_at)}</div></div>${bodyHtml}</div>${mine?'<button class="iconbtn" data-del="1">🗑</button>':''}`;
     const im=row.querySelector('img'); if(im) im.onclick=(e)=>{e.stopPropagation();const lb=document.getElementById('lightbox'),li=document.getElementById('lbImg');if(lb&&li){li.src=st.media_url;lb.classList.remove('hidden');}};
     const del=row.querySelector('[data-del]');
-    if(del) del.onclick=async(e)=>{ e.stopPropagation(); row.remove(); if(isPriv){ try{ sb.storage.from(STATUS_BUCKET).remove([st.media_url.slice(13)]); }catch(_e){} } const{error:de}=await sb.from('statuses').delete().eq('id',st.id); if(de) toast('مش قادر أمسح الحالة: '+de.message); loadStatuses(); };
+    if(del) del.onclick=async(e)=>{ e.stopPropagation(); row.remove(); if(st.media_url){ try{ if(isPriv){ sb.storage.from(STATUS_BUCKET).remove([st.media_url.slice(13)]); } else { const mm=st.media_url.match(/\/object\/public\/media\/(.+)$/); if(mm) sb.storage.from('media').remove([decodeURIComponent(mm[1])]); } }catch(_e){} } const{error:de}=await sb.from('statuses').delete().eq('id',st.id); if(de) toast('مش قادر أمسح الحالة: '+de.message); loadStatuses(); };
     box.appendChild(row);
     if(isPriv){ stSignedUrl(st.media_url.slice(13),3600).then(u=>{ if(!u)return; const im2=row.querySelector('[data-stimg]'); if(im2){ im2.src=u; im2.onclick=(e)=>{e.stopPropagation();const lb=document.getElementById('lightbox'),li=document.getElementById('lbImg');if(lb&&li){li.src=u;lb.classList.remove('hidden');}}; } }); }
   });
