@@ -1599,9 +1599,14 @@ wrap.style.cssText='margin-top:10px;display:flex;flex-direction:column;gap:8px';
 wrap.innerHTML=''
 +'<a href="privacy.html" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;font-size:14px">🔒 <span style="flex:1">'+tr('سياسة الخصوصية')+'</span><span style="color:var(--muted)">›</span></a>'
 +'<a href="mailto:support@elafkids.com" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;font-size:14px">✉️ <span style="flex:1">'+tr('تواصل معنا')+'</span><span style="color:var(--muted);font-size:12px;font-weight:700">support@elafkids.com</span></a>'
++'<button id="modBtn" class="hidden" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:var(--ink);font-family:inherit;font-weight:900;font-size:14px">🛡 <span style="flex:1;text-align:right">'+tr('بلاغات المستخدمين')+'</span><span style="color:var(--muted);font-size:12px;font-weight:700" id="modCount"></span></button>'
 +'<button id="delAccBtn" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:#D22;font-family:inherit;font-weight:900;font-size:14px">🗑 <span style="flex:1;text-align:right">'+tr('حذف حسابي')+'</span></button>';
 pane.appendChild(wrap);
 document.getElementById('delAccBtn').onclick=openDeleteAccount;
+var mb=document.getElementById('modBtn');
+if(mb){ mb.onclick=openModeration;
+try{ sb.rpc('is_admin').then(function(r){ if(r&&r.data===true){ mb.classList.remove('hidden'); } }); }catch(e){}
+}
 }catch(e){}
 }
 async function purgeMyFiles(uid){
@@ -1623,6 +1628,42 @@ for(var b in byBucket){ var arr=byBucket[b];
 for(var i=0;i<arr.length;i+=40){ try{ var rr=await sb.storage.from(b).remove(arr.slice(i,i+40)); if(rr&&rr.error) failed++; }catch(e){ failed++; } }
 }
 return failed;
+}
+async function openModeration(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('بلاغات المستخدمين')+'</h4><div id="modList" style="font-size:13.5px;color:var(--muted)">'+tr('بنحمّل...')+'</div><button id="modClose" style="width:100%;margin-top:10px;border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;padding:10px">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh); sh.onclick=function(e){if(e.target===sh)sh.remove();};
+document.getElementById('modClose').onclick=function(){sh.remove();};
+var box=document.getElementById('modList');
+var r=await sb.rpc('admin_reports');
+if(r.error){ box.textContent=r.error.message; return; }
+var rows=r.data||[];
+if(!rows.length){ box.textContent=tr('مفيش بلاغات مفتوحة'); return; }
+box.innerHTML='';
+rows.forEach(function(x){
+var c=document.createElement('div');
+c.style.cssText='border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;color:var(--ink)';
+var body=(x.message_body||'').slice(0,220);
+var bst='border:1px solid var(--line);background:transparent;color:var(--ink);font-family:inherit;font-weight:800;font-size:12.5px;padding:8px 10px;border-radius:10px';
+c.innerHTML='<div style="font-weight:900;font-size:13.5px">'+esc(x.reporter_name||'—')+' ← '+esc(x.reported_name||'—')+'</div>'
++'<div style="font-size:12.5px;color:var(--muted);margin:4px 0">'+esc(x.reason||'')+(x.note?' · '+esc(x.note):'')+'</div>'
++(body?'<div style="background:rgba(127,127,127,.12);border-radius:10px;padding:8px;font-size:13px;margin:6px 0">'+esc(body)+'</div>':'<div style="font-size:12px;color:var(--muted);margin:6px 0">'+tr('مفيش رسالة مرفقة')+'</div>')
++'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
++'<button data-act="dismiss" style="'+bst+'">'+tr('تجاهل')+'</button>'
++(x.message_id?'<button data-act="delete_message" style="'+bst+';color:#D22">'+tr('امسح الرسالة')+'</button>':'')
++(x.reported_id?'<button data-act="block_reported" style="'+bst+'">'+tr('احظر المُبلَّغ عنه')+'</button>':'')
++'</div>';
+c.querySelectorAll('button').forEach(function(b){ b.onclick=function(){ actOnReport(x.id,b.getAttribute('data-act'),b); }; });
+box.appendChild(c);
+});
+}
+async function actOnReport(id,action,btn){
+if(btn&&btn.dataset.busy)return; if(btn){ btn.dataset.busy='1'; btn.textContent=tr('بننفذ...'); }
+var r=await sb.rpc('admin_report_action',{p_report:id,p_action:action});
+if(r.error){ toast(r.error.message,5000); if(btn){ btn.dataset.busy=''; } return; }
+toast(tr('تم ✅'),2200);
+var sh=document.querySelector('.sheet'); if(sh) sh.remove();
+openModeration();
 }
 function openDeleteAccount(){
 var sh=el('div','sheet');
