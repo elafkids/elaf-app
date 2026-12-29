@@ -1155,7 +1155,7 @@ $('#camInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendPhot
 $('#fileInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendFile(f);e.target.value='';};
 $('#photoInput').onchange=async(e)=>{const f=e.target.files[0];if(!f)return;if((f.type||'').indexOf('video/')===0)await sendVideo(f);else await sendPhoto(f);e.target.value='';};
 async function sendText(){const body=inp.value.trim();if(!body||!current)return;const rt=replyTarget?replyTarget.id:null;inp.value='';inp.style.height='auto';$('#sendBtn').classList.add('hidden');$('#micBtn').classList.remove('hidden');setReply(null);await pushMessage({kind:'text',body,reply_to_id:rt});}
-async function pushMessage(fields){const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){toast('مش اتبعتت: '+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}}
+async function pushMessage(fields){if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){toast('مش اتبعتت: '+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}}
 async function compress(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});const max=1280;const r=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',0.82));}
 async function sendVideo(file){
 if(!current)return;
@@ -1635,6 +1635,34 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 document.body.appendChild(sh); sh.onclick=function(e){if(e.target===sh)sh.remove();};
 document.getElementById('modClose').onclick=function(){sh.remove();};
 var box=document.getElementById('modList');
+try{
+var tw=document.createElement('div');
+tw.style.cssText='margin-bottom:10px';
+tw.innerHTML='<div style="font-size:12.5px;font-weight:900;margin-bottom:6px;color:var(--ink)">'+tr('كلمات ممنوعة')+'</div>'
++'<div style="display:flex;gap:6px"><input id="termIn" placeholder="'+tr('كلمة أو عبارة')+'" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;font-size:13px;background:transparent;color:var(--ink)">'
++'<button id="termAdd" style="border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:900;font-size:12.5px;background:var(--pink);color:#fff">'+tr('أضف')+'</button></div>'
++'<div id="termList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)"></div>';
+box.parentNode.insertBefore(tw, box);
+var paintTerms=async function(){
+var tr1=await sb.rpc('admin_terms'); var arr=(tr1&&tr1.data)||[]; var tl=document.getElementById('termList');
+if(!tl)return; tl.innerHTML='';
+if(!arr.length){ tl.textContent=tr('مفيش كلمات ممنوعة'); return; }
+arr.forEach(function(t){
+var c=document.createElement('span');
+c.style.cssText='border:1px solid var(--line);border-radius:999px;padding:4px 8px;color:var(--ink);background:var(--card,#fff)';
+c.textContent=t+' ✕';
+c.onclick=async function(){ await sb.rpc('admin_del_term',{p_term:t}); paintTerms(); };
+tl.appendChild(c);
+});
+};
+document.getElementById('termAdd').onclick=async function(){
+var inp=document.getElementById('termIn'); var v=(inp.value||'').trim(); if(v.length<2)return toast(tr('اكتب كلمة من حرفين على الأقل'));
+var rr=await sb.rpc('admin_add_term',{p_term:v});
+if(rr.error)return toast(rr.error.message,4000);
+inp.value=''; paintTerms();
+};
+paintTerms();
+}catch(e){}
 var r=await sb.rpc('admin_reports');
 if(r.error){ box.textContent=r.error.message; return; }
 var rows=r.data||[];
