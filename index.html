@@ -129,9 +129,9 @@ input,textarea{font-family:inherit}
 #chatEmptyPane{display:none}
 @media (min-width:900px){
 #app{max-width:1180px;box-shadow:0 0 60px rgba(0,0,0,.14)}
-#mainScreen{inset-inline-start:auto;inset-inline-end:0;width:400px;border-inline-start:1px solid var(--line)}
+#mainScreen{inset-inline-start:0;inset-inline-end:auto;width:400px;border-inline-end:1px solid var(--line)}
 #mainScreen.hidden{display:flex !important}
-#chatScreen{inset-inline-start:0;inset-inline-end:400px}
+#chatScreen{inset-inline-start:400px;inset-inline-end:0}
 #chatScreen.hidden{display:flex !important}
 #app.auth #chatScreen{display:none !important}
 #app.nochat #chatScreen>*:not(#chatEmptyPane){display:none !important}
