@@ -63,6 +63,12 @@ input,textarea{font-family:inherit}
 .iconbtn{width:40px;height:40px;border-radius:50%;border:0;background:#F2F2F7;display:grid;place-items:center;font-size:19px}
 .iconbtn.primary{background:var(--pink-soft);color:var(--pink)}
 .tabpane{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(74px + var(--safe-b))}
+.msgs.wp-sunset{background:linear-gradient(160deg,#FFE3EE,#FFF4F8 45%,#F3E9FF)}
+.msgs.wp-night{background:linear-gradient(160deg,#1B1230,#0E0B16)}
+.msgs.wp-mint{background:linear-gradient(160deg,#E4FBF2,#F4FFF9)}
+.msgs.wp-sand{background:linear-gradient(160deg,#FFF3DF,#FFFBF3)}
+.msgs.wp-sky{background:linear-gradient(160deg,#E3F0FF,#F6FBFF)}
+.msgs.wp-rose{background:linear-gradient(160deg,#FFDDE6,#FFEEF4 60%,#FFE9F6)}
 .selbar{position:absolute;bottom:calc(74px + var(--safe-b));left:12px;right:12px;height:54px;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;align-items:center;gap:6px;padding:0 10px;z-index:30;border:1px solid var(--line)}
 .selbar.hidden{display:none}
 .selbar .selcount{min-width:26px;height:26px;border-radius:13px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;margin-inline-end:4px}
@@ -940,9 +946,10 @@ let mutedConvs=new Set();
 let flaggedConvs=new Set();
 let archivedConvs=new Set();
 let chatFilter='all';
+let wallMap=new Map();
 let selMode=false;
 let selSet=new Set();
-async function loadChats(){const{data,error}=await sb.rpc('list_chats');if(error){console.warn(error);return;}chats=data||[];try{const{data:h}=await sb.from('conversation_members').select('conversation_id').eq('user_id',me.id).not('hidden_at','is',null);hiddenConvs=new Set((h||[]).map(x=>x.conversation_id));try{const{data:st2}=await sb.from('conversation_members').select('conversation_id,muted,flagged_unread,archived_at').eq('user_id',me.id);const rows=st2||[];mutedConvs=new Set(rows.filter(x=>x.muted).map(x=>x.conversation_id));flaggedConvs=new Set(rows.filter(x=>x.flagged_unread).map(x=>x.conversation_id));archivedConvs=new Set(rows.filter(x=>x.archived_at).map(x=>x.conversation_id));}catch(e){}if(hiddenConvs.size)chats=chats.filter(c=>!hiddenConvs.has(c.conversation_id));}catch(e){}renderChats();}
+async function loadChats(){const{data,error}=await sb.rpc('list_chats');if(error){console.warn(error);return;}chats=data||[];try{const{data:h}=await sb.from('conversation_members').select('conversation_id').eq('user_id',me.id).not('hidden_at','is',null);hiddenConvs=new Set((h||[]).map(x=>x.conversation_id));try{const{data:st2}=await sb.from('conversation_members').select('conversation_id,muted,flagged_unread,archived_at,wallpaper').eq('user_id',me.id);const rows=st2||[];mutedConvs=new Set(rows.filter(x=>x.muted).map(x=>x.conversation_id));flaggedConvs=new Set(rows.filter(x=>x.flagged_unread).map(x=>x.conversation_id));wallMap=new Map(rows.filter(x=>x.wallpaper).map(x=>[x.conversation_id,x.wallpaper]));archivedConvs=new Set(rows.filter(x=>x.archived_at).map(x=>x.conversation_id));}catch(e){}if(hiddenConvs.size)chats=chats.filter(c=>!hiddenConvs.has(c.conversation_id));}catch(e){}renderChats();}
 function chatSheet(c){
 const sheet=el('div','sheet');
 sheet.innerHTML='<div class="body"><h4>'+esc(c.peer_name||'إيلاف')+'</h4><div style="background:#F5F5FA;border-radius:16px;overflow:hidden"><button data-a="pin" style="width:100%;border:0;background:transparent;padding:15px 18px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);text-align:start">📌 '+(c.pinned?tr('إلغاء التثبيت'):tr('تثبيت المحادثة'))+'</button><button data-a="unread" style="width:100%;border:0;background:transparent;padding:15px 18px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);text-align:start">'+tr('🔵 تعليم كغير مقروء')+'</button><button data-a="arch" style="width:100%;border:0;background:transparent;padding:15px 18px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);text-align:start">'+(archivedConvs.has(c.conversation_id)?tr('📥 إلغاء الأرشفة'):tr('📥 أرشفة المحادثة'))+'</button><button data-a="mute" style="width:100%;border:0;background:transparent;padding:15px 18px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);text-align:start">'+(mutedConvs.has(c.conversation_id)?tr('🔔 إلغاء الكتم'):tr('🔇 كتم الإشعارات'))+'</button><button data-a="del" style="width:100%;border:0;background:transparent;padding:15px 18px;font-family:inherit;font-size:15px;font-weight:800;color:#E00050;text-align:start">🗑 حذف المحادثة</button></div><button data-a="no" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:15px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">إلغاء</button></div>';
@@ -1016,7 +1023,8 @@ document.querySelectorAll('[data-cf]').forEach(b=>{ b.onclick=()=>{ chatFilter=b
 let peopleTimer=null;
 $('#searchPeople').oninput=()=>{clearTimeout(peopleTimer);const q=($('#searchPeople').value||'').trim();if(!q){$('#peopleList').innerHTML=`<div class="empty"><span class="big">🙋‍♀️</span>اكتب اسم مستخدم وابدأ كلام</div>`;return;}peopleTimer=setTimeout(()=>searchPeople(q),280);};
 async function searchPeople(q){const{data,error}=await sb.rpc('search_users',{q});if(error)return;const box=$('#peopleList');box.innerHTML='';if(!data||!data.length){box.innerHTML=`<div class="empty">مفيش حد بالاسم ده.<br>قول لصاحبك يعمل حساب على إيلاف.</div>`;return;}data.forEach(p=>{const row=el('div','row');row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-name">${esc(p.display_name)}</div><div class="row-prev">@${esc(p.username)}</div></div><div class="badge" style="background:var(--pink-soft);color:var(--pink)">كلمه</div>`;row.onclick=async()=>{const{data:cid,error:e2}=await sb.rpc('start_direct_chat',{other:p.id});if(e2)return toast(e2.message);await loadChats();const c=chats.find(x=>x.conversation_id===cid)||{conversation_id:cid,peer_id:p.id,peer_name:p.display_name,peer_emoji:p.avatar_emoji,peer_color:p.avatar_color};openChat(c);};box.appendChild(row);});}
-async function openChat(c){current=c;try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;await loadMessages();await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
+function applyWallpaper(id){const m=$('#msgs');if(!m)return;const w=wallMap.get(id);m.className='msgs'+(w?' wp-'+w:'');}
+async function openChat(c){current=c;try{applyWallpaper(c.conversation_id);}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;await loadMessages();await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
 function closeChat(){current=null;try{$('#app').classList.add('nochat');}catch(e){}if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');loadChats();}
 (function(){
 var scr=document.getElementById('chatScreen'); if(!scr)return;
@@ -2145,6 +2153,36 @@ sh.remove();
 toast(tr('تم الإبلاغ، شكراً. هنراجع البلاغ'),4200);
 };
 }
+function openWallpaperPicker(){
+if(!current) return;
+var opts=[['','بدون'],['sunset','غروب'],['rose','وردي'],['mint','نعناع'],['sand','رملي'],['sky','سماوي'],['night','ليلي']];
+var cur=wallMap.get(current.conversation_id)||'';
+var sh=el('div','sheet');
+var cells=opts.map(function(o){
+var on=(o[0]===cur);
+var bg=o[0]?'background:linear-gradient(160deg,#FFE3EE,#F3E9FF)':'background:#F5F5FA';
+if(o[0]==='night') bg='background:linear-gradient(160deg,#1B1230,#0E0B16)';
+if(o[0]==='mint') bg='background:linear-gradient(160deg,#E4FBF2,#F4FFF9)';
+if(o[0]==='sand') bg='background:linear-gradient(160deg,#FFF3DF,#FFFBF3)';
+if(o[0]==='sky') bg='background:linear-gradient(160deg,#E3F0FF,#F6FBFF)';
+if(o[0]==='rose') bg='background:linear-gradient(160deg,#FFDDE6,#FFEEF4)';
+return '<button data-w="'+o[0]+'" style="border:2px solid '+(on?'var(--pink)':'transparent')+';border-radius:16px;padding:0;overflow:hidden;background:transparent;font-family:inherit;cursor:pointer"><div style="height:64px;'+bg+'"></div><div style="font-size:12px;font-weight:800;color:var(--ink);padding:6px 0">'+esc(o[1])+'</div></button>';
+}).join('');
+sh.innerHTML='<div class="body"><h4>'+tr('خلفية المحادثة')+'</h4><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">'+cells+'</div><button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إلغاء')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-w]').forEach(function(b){
+b.onclick=async function(){
+var v=b.getAttribute('data-w');
+if(v) wallMap.set(current.conversation_id,v); else wallMap.delete(current.conversation_id);
+applyWallpaper(current.conversation_id);
+sh.remove();
+try{ await sb.rpc('set_wallpaper',{p_conv:current.conversation_id,p_value:v}); }catch(e){}
+toast(v?tr('الخلفية اتغيرت'):tr('الخلفية اتشالت'),1600);
+};
+});
+}
 function openChatInfo(){
 if(!current)return;
 var peer={display_name:current.peer_name,username:current.peer_username,avatar_emoji:current.peer_emoji,avatar_color:current.peer_color,avatar_url:current.peer_avatar};
@@ -2157,10 +2195,13 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div id="ciBlock" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">🚫</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('حظر الشخص ده')+'</div><div id="ciBlockVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
 +'<div id="ciReport" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">⚠️</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('إبلاغ عن الشخص ده')+'</div><div style="font-size:12.5px;color:var(--muted);font-weight:900">›</div></div>'
 +'<div id="ciMute" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">🔇</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('كتم إشعارات المحادثة')+'</div><div id="ciMuteVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
++'<div id="ciWall" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">🎨</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('خلفية المحادثة')+'</div><span style="color:var(--muted)">›</span></div>'
 +'<div style="padding:13px 4px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:14.5px;margin-bottom:8px">🔎 '+tr('بحث في المحادثة')+'</div><div class="search" style="margin:0"><span>🔎</span><input id="ciQ" placeholder="'+tr('اكتب كلمة')+'"></div><div id="ciRes" style="margin-top:8px"></div></div>'
 +'<div style="padding:13px 4px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:14.5px;margin-bottom:8px">🖼 '+tr('الوسائط والملفات')+'</div><div id="ciMedia" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><div id="ciFiles" style="margin-top:8px"></div></div>'
 +'</div>';
 document.body.appendChild(sh); sh.onclick=function(e){if(e.target===sh)sh.remove();};
+var ciW=sh.querySelector('#ciWall');
+if(ciW) ciW.onclick=function(){ sh.remove(); openWallpaperPicker(); };
 function paintMute(){
 var on=localStorage.getItem(chatMuteKey())==='1';
 var v=document.getElementById('ciMuteVal'); if(v)v.textContent=on?tr('مكتوم'):tr('شغال');
