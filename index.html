@@ -546,8 +546,9 @@ const EMOJIS=['🙂','😎','🦋','🌸','⭐','🐼','🍓','🚀','💙','�
 const COLORS=['#EC1B6E','#0090F0','#8018C8','#4CB41A','#F0A000','#E00050'];
 const RX_SET=['❤️','😂','👍','😮','😢'];
 function toast(t,ms=3200){try{if(window.elafT)t=window.elafT(t);}catch(e){}const n=el('div','toast',esc(t));$('#toast').appendChild(n);setTimeout(()=>n.remove(),ms);}
-function timeShort(iso){const d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});}
-function clockOf(iso){return new Date(iso).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});}
+function uiLoc(){return (document.documentElement.lang==='en')?'en-GB':'ar-EG';}
+function timeShort(iso){const d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(uiLoc(),{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(uiLoc(),{day:'numeric',month:'short'});}
+function clockOf(iso){return new Date(iso).toLocaleTimeString(uiLoc(),{hour:'2-digit',minute:'2-digit'});}
 function dayLabel(iso){const d=new Date(iso),n=new Date(),y=new Date(n.getTime()-864e5);if(d.toDateString()===n.toDateString())return'النهاردة';if(d.toDateString()===y.toDateString())return'امبارح';return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});}
 function isPhoto(p){return !!(p&&/^https?:\/\//.test(p.avatar_emoji||''));}
 function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background:#B9B9C7">🙂</div>`;if(isPhoto(p))return `<div class="${cls}" style="background-image:url('${esc(p.avatar_emoji)}');background-size:cover;background-position:center"></div>`;return `<div class="${cls}" style="background:${esc(p.avatar_color||'#EC1B6E')}">${esc(p.avatar_emoji||'🙂')}</div>`;}
@@ -625,7 +626,7 @@ $('#backBtn').onclick=closeChat;
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
 let stEmoji='💬';
 setTimeout(()=>{ try{ fetch('https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/status-gc',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).catch(()=>{}); }catch(e){} },5000);
-function agoShort(iso){ const d=new Date(iso), n=Date.now(), m=Math.round((n-d.getTime())/60000); if(m<1)return 'الآن'; if(m<60)return m+' د'; const h=Math.round(m/60); if(h<24)return h+' س'; return Math.round(h/24)+' ي'; }
+function agoShort(iso){ const d=new Date(iso), n=Date.now(), m=Math.round((n-d.getTime())/60000); const en=(document.documentElement.lang==='en'); if(m<1)return en?'now':'الآن'; if(m<60)return en?(m+'m'):(m+' د'); const h=Math.round(m/60); if(h<24)return en?(h+'h'):(h+' س'); return en?(Math.round(h/24)+'d'):(Math.round(h/24)+' ي'); }
 async function stSendReply(uid, text){
 const body=('رد على حالتك: '+text).slice(0,300);
 const{data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});
@@ -2451,6 +2452,21 @@ var L = {
 'لسه مفيش وسائط': {g:'ما فيه وسائط بعد', e:'No media yet'},
 'ملف': {g:'ملف', e:'File'},
 'الاستيكر مش راضي يفتح': {g:'الاستيكر ما ينفتح', e:'This sticker did not load'},
+'لسه مفيش مكالمات.': {g:'ما فيه مكالمات', e:'No calls yet.'},
+'افتح أي محادثة واضغط 📞 أو 📹': {g:'افتح محادثة واضغط 📞 أو 📹', e:'Open a chat and tap 📞 or 📹'},
+'— ويتشال بعد ٢٤ ساعة': {g:'— وينشال بعد ٢٤ ساعة', e:'— disappears after 24 hours'},
+'🔒 الخصوصية': {g:'🔒 الخصوصية', e:'🔒 Privacy'},
+'اختار محادثة عشان تبدأ': {g:'اختار محادثة عشان تبدي', e:'Pick a chat to start'},
+'رسايلك وصورك وفويس نوت في مكان واحد': {g:'رسايلك وصورك وفويس نوت في مكان واحد', e:'Your messages, photos and voice notes in one place'},
+'عربي مصري': {g:'عربي مصري', e:'Egyptian Arabic'},
+'عربي خليجي': {g:'عربي خليجي', e:'Gulf Arabic'},
+'🌙 الوضع الليلي: شغال': {g:'🌙 الوضع الليلي: شغال', e:'🌙 Dark mode: on'},
+'🌙 الوضع الليلي: مقفول (دوس للتفعيل)': {g:'🌙 الوضع الليلي: مقفول', e:'🌙 Dark mode: off (tap to enable)'},
+'🔐 قفل بالبصمة: مقفول (دوس للتفعيل)': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off (tap to enable)'},
+'🔐 قفل بالبصمة: شغال': {g:'🔐 قفل بالبصمة: شغال', e:'🔐 Fingerprint lock: on'},
+'👑 المشرف — المسجلين': {g:'👑 المشرف — المسجلين', e:'👑 Admin — users'},
+'دوس تحميل عشان تشوف المسجلين': {g:'دوس تحميل عشان تشوف المسجلين', e:'Tap load to see the users'},
+'تحميل قائمة المسجلين': {g:'تحميل قائمة المسجلين', e:'Load user list'},
 'ملصقاتنا':       {g:'ملصقاتنا', e:'Stickers'},
 'دور على GIF':    {g:'دوّر على GIF', e:'Search GIFs'},
 'مفيش نتايج':     {g:'ما فيه نتايج', e:'No results'},
