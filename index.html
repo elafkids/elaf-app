@@ -125,6 +125,7 @@ input,textarea{font-family:inherit}
 #lightbox img{max-width:100%;max-height:100%;border-radius:12px}
 #lightbox .x{position:absolute;top:calc(var(--safe-t) + 12px);right:14px;background:rgba(255,255,255,.18);color:#fff;border:0;width:40px;height:40px;border-radius:50%;font-size:20px}
 .sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:45;display:flex;align-items:flex-end}
+@media (min-width:760px){ body>.sheet{max-width:520px;margin:0 auto;inset-inline:0} }
 .sheet .body{background:#fff;width:100%;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + var(--safe-b))}
 .sheet h4{margin:2px 0 12px;font-size:17px;font-weight:900}
 .sheet .pick{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
