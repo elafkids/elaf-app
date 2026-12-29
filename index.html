@@ -1792,16 +1792,20 @@ var term=(q.value||'').trim();
 var box=document.getElementById('ciRes'); box.innerHTML='';
 if(term.length<1)return;
 var hits=(msgs||[]).filter(function(m){return (m.body||'').toLowerCase().indexOf(term.toLowerCase())>=0;}).slice(-30).reverse();
+box.onclick=function(ev){
+var t=ev.target.closest?ev.target.closest('[data-jump]'):null;
+if(!t)return;
+var mid=t.getAttribute('data-jump');
+sh.remove();
+var el2=document.querySelector('[data-mid="'+mid+'"]');
+if(el2){ el2.scrollIntoView({block:'center',behavior:'smooth'}); var oldbg=el2.style.background; el2.style.background='var(--pink-soft)'; setTimeout(function(){el2.style.background=oldbg;},1200); }
+};
 if(!hits.length){box.innerHTML='<div class="empty" style="padding:8px 0">'+tr('مفيش نتايج')+'</div>';return;}
 hits.forEach(function(m){
 var r=document.createElement('div');
 r.style.cssText='display:flex;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer';
+r.setAttribute('data-jump',m.id);
 r.innerHTML='<div style="flex:1;min-width:0;font-size:13px">'+esc((m.body||'').slice(0,80))+'</div><div style="font-size:11px;color:var(--muted)">'+clockOf(m.server_created_at)+'</div>';
-r.onclick=function(){
-sh.remove();
-var el2=document.querySelector('[data-mid="'+m.id+'"]');
-if(el2){ el2.scrollIntoView({block:'center',behavior:'smooth'}); var old=el2.style.background; el2.style.background='var(--pink-soft)'; setTimeout(function(){el2.style.background=old;},1200); }
-};
 box.appendChild(r);
 });
 };
