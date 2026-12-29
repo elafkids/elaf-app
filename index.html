@@ -1679,7 +1679,8 @@ function openContactPicker(){
   var t;$('#cpQ').oninput=function(){clearTimeout(t);t=setTimeout(run,320);};
   setTimeout(function(){$('#cpQ').focus();},150);
 }
-var STICKERS=['hop','tilt','spin','slide','wiggle','bounce'].map(function(n){return 'https://uzzxgotfvnhwltdgutzr.supabase.co/storage/v1/object/public/media/stickers/'+n+'.mp4';});
+var STICKER_NAMES=['audio-1','audio-2','audio-3','audio-4','audio-5','audio-6','hop','tilt','spin','slide','wiggle','bounce'];
+var STICKERS=STICKER_NAMES.map(function(n){return 'https://uzzxgotfvnhwltdgutzr.supabase.co/storage/v1/object/public/media/stickers/'+n+'.mp4';});
 function openStickers(){
   var sh=el('div','sheet');
   sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('الملصقات')+'</h4><div id="stkGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-height:46vh;overflow:auto"></div></div>';
@@ -1688,7 +1689,7 @@ function openStickers(){
   STICKERS.forEach(function(u){
     var c=document.createElement('div');
     c.style.cssText='border-radius:18px;overflow:hidden;background:var(--pink-soft);cursor:pointer';
-    c.innerHTML='<video src="'+u+'" autoplay loop muted playsinline style="width:100%;height:104px;object-fit:cover;display:block"></video>';
+    c.innerHTML='<div style="position:relative"><video src="'+u+'" autoplay loop muted playsinline style="width:100%;height:104px;object-fit:cover;display:block"></video>'+(u.indexOf('audio-')>=0?'<span style="position:absolute;bottom:4px;right:6px;font-size:12px;background:rgba(0,0,0,.5);color:#fff;border-radius:8px;padding:1px 5px">🔊</span>':'')+'</div>';
     c.onclick=async function(){sh.remove();await pushMessage({kind:'sticker',media_url:u});};
     g.appendChild(c);
   });
