@@ -1545,7 +1545,7 @@ function openNewChat(){
   var sh=el('div','sheet');
   sh.innerHTML='<div class="body"><h4>'+tr('محادثة جديدة')+'</h4>'+
     '<div class="search" style="margin-bottom:10px"><span>🔎</span><input id="ncQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div>'+
-    '<button id="ncGroup" style="width:100%;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">👥 '+tr('مجموعة جديدة')+'</button>'+
+    '<button id="ncGroup" style="width:100%;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">👥 '+tr('مجموعة جديدة')+'</button>'+
     '<div id="ncRes" style="max-height:45vh;overflow:auto;margin-top:8px"></div></div>';
   document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
   var run=async function(){var q=$('#ncQ').value.trim();var box=$('#ncRes');box.innerHTML='';if(!q)return;
@@ -1562,7 +1562,7 @@ function openGroupCreate(){
    '<div id="gcChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>'+
    '<div class="search" style="margin-bottom:8px"><span>🔎</span><input id="gcQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div>'+
    '<div id="gcRes" style="max-height:30vh;overflow:auto"></div>'+
-   '<input id="gcName" placeholder="'+tr('اسم المجموعة')+'" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:var(--card,#fff);color:var(--ink)">'+
+   '<input id="gcName" placeholder="'+tr('اسم المجموعة')+'" style="width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:transparent;color:var(--ink)">'+
    '<button id="gcGo" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:16px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff">'+tr('إنشاء')+'</button></div>';
   document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
   var picked=new Map();
@@ -1605,7 +1605,7 @@ async function openGroupInfo(){
   var mem=r.data||[];var mineRow=mem.filter(function(x){return x.user_id===me.id;})[0]||{};var isAdmin=mineRow.role==='admin';
   var sh=el('div','sheet');
   sh.innerHTML='<div class="body"><h4>'+esc(current.peer_name||'')+'</h4><div style="font-size:12px;color:var(--muted);margin-bottom:10px">'+mem.length+' '+tr('أعضاء')+'</div><div id="giList" style="max-height:42vh;overflow:auto"></div>'+
-    (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
+    (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
     '<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
   document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
   var list=$('#giList');
