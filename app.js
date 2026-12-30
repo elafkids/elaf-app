@@ -2798,7 +2798,7 @@ if(preMuted&&callLocal)callLocal.getAudioTracks().forEach(t=>{t.enabled=false;})
 await makePc();
 const offer=await callPc.createOffer();await callPc.setLocalDescription(offer);
 sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});
-callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},40000);
+callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},60000);
 }
 async function acceptCall(){
 if(callState!=='incoming'||!callOffer)return;
@@ -2937,7 +2937,7 @@ callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=p.kind|
 callState='incoming';drawCall('incoming');
 startRing();
 clearTimeout(callIncomingT);
-callIncomingT=setTimeout(()=>{ if(callState==='incoming'){ stopRingTone(); stopRing(); finishCall('missed'); } },40000);
+callIncomingT=setTimeout(()=>{ if(callState==='incoming'){ stopRingTone(); stopRing(); finishCall('missed'); } },60000);
 startRingTone();
 return;
 }
