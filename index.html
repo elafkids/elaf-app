@@ -245,6 +245,21 @@ body>.sheet{max-width:560px}
 .cbtn.spk{background:rgba(255,255,255,.22)}
 .cbtn.spk.off{background:#fff;color:#EC1B6E}
 .cact{display:flex;flex-direction:column;align-items:center;gap:7px}
+.call-overlay.mini{display:none!important}
+#callMini{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);z-index:69;display:flex;align-items:center;gap:10px;background:#14141B;color:#fff;border-radius:16px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#callMini .mi-ava{width:34px;height:34px;border-radius:50%;background:#EC1B6E;display:grid;place-items:center;font-size:17px}
+#callMini .mi-txt{flex:1;min-width:0;font-size:13px;font-weight:900;overflow:hidden}
+#callMini .mi-txt div{font-size:11.5px;opacity:.8;font-weight:700}
+#callMini button{border:0;border-radius:12px;padding:8px 10px;font-family:inherit;font-weight:900;font-size:12.5px}
+#callMini .mi-open{background:rgba(255,255,255,.16);color:#fff}
+#callMini .mi-end{background:#EF4444;color:#fff}
+.calls-filters{display:flex;gap:8px;padding:0 14px 8px}
+.calls-filters button{border:0;border-radius:999px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:12.5px;background:rgba(0,0,0,.06);color:inherit}
+.calls-filters button.on{background:var(--pink);color:#fff}
+.favrow{display:flex;gap:14px;overflow-x:auto;padding:0 14px 10px}
+.favrow .fav{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:58px;font-size:11.5px;font-weight:800;cursor:pointer}
+.favrow .fav .av{width:46px;height:46px;font-size:22px}
+.favrow .fav>div:last-child{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .call-actions.multi{flex-direction:column;gap:14px}
 .call-actions .row{display:flex;gap:18px;justify-content:center;align-items:flex-start}
 .clabel{font-size:11.5px;opacity:.92}
@@ -462,6 +477,8 @@ body.dark .q-item:active{background:#22222C}
 </div>
 <div class="tabpane hidden" id="tabCalls">
 <div class="list-head"><h3>المكالمات</h3><button class="iconbtn primary" id="newCallBtn" title="مكالمة جديدة">＋</button></div>
+<div class="calls-filters"><button data-cf="all" class="on">الكل</button><button data-cf="missed">فايتة</button></div>
+<div class="favrow hidden" id="favRow"></div>
 <div id="callList"><div class="empty"><span class="big">📞</span>لسه مفيش مكالمات.<br>افتح أي محادثة واضغط 📞 أو 📹</div></div>
 </div>
 <div class="tabpane hidden" id="tabStatuses">
@@ -636,6 +653,7 @@ body.dark .q-item:active{background:#22222C}
 <div class="call-actions" id="callActions"></div>
 </div>
 </div>
+<div id="callMini" class="hidden"><div class="mi-ava">🙂</div><div class="mi-txt">—<div class="mi-t">—</div></div><button class="mi-open" id="miniOpen">رجوع</button><button class="mi-end" id="miniEnd">✕</button></div>
 <audio id="remoteAudio" autoplay playsinline></audio>
 <div id="avView" class="avview hidden">
 <div class="avbig" id="avBig">🙂</div>
@@ -653,9 +671,9 @@ body.dark .q-item:active{background:#22222C}
 <div id="toast"></div>
 <div id="lightbox" class="hidden"><button class="x" id="lbClose">✕</button><div id="lbGrab" role="button" aria-label="اسحب لتحت للقفل"><i></i><b>⌄</b></div><img id="lbImg" alt=""></div>
 </div>
-<script type="module" src="app.js?v=49612e24"></script>
+<script type="module" src="app.js?v=3346ccab"></script>
 <script>
 </script>
-<script src="i18n.js?v=8fcb6caa"></script>
+<script src="i18n.js?v=83d432b8"></script>
 </body>
 </html>
