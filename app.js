@@ -28,7 +28,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -1513,13 +1513,20 @@ window.addEventListener('online',()=>{$('#offlineBar').classList.add('hidden');l
 window.addEventListener('offline',()=>{$('#offlineBar').classList.remove('hidden');});
 const RTC_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 let callIncomingT=null;
-let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null;
+let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null,isCaller=false,callDropT=null,callRetryDone=false,callChRetryT=null;
 function joinCallChannel(){
 if(!me)return;
 if(callCh){try{sb.removeChannel(callCh);}catch(e){}}
 callCh=sb.channel('callu:'+me.id,{config:{broadcast:{self:false}}});
-callCh.on('broadcast',{event:'call'},({payload})=>{try{onCallSignal(payload);}catch(e){console.warn('call',e);}}).subscribe();
+callCh.on('broadcast',{event:'call'},({payload})=>{try{onCallSignal(payload);}catch(e){console.warn('call',e);}});
+callCh.subscribe((st)=>{
+if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){
+clearTimeout(callChRetryT);
+callChRetryT=setTimeout(()=>{ if(me) joinCallChannel(); },3000);
 }
+});
+}
+document.addEventListener('visibilitychange',function(){try{if(document.visibilityState==='visible'&&me&&!callCh)joinCallChannel();}catch(e){}});
 function openTx(peerId){
 return new Promise(res=>{
 if(callTx&&callTxPeer===peerId&&callTxState==='joined')return res();
@@ -1590,10 +1597,28 @@ else{const a=$('#remoteAudio');if(a){a.srcObject=st;a.play().catch(()=>{});}}
 };
 callPc.onconnectionstatechange=()=>{
 if(!callPc)return;const s=callPc.connectionState;
-if(s==='connected')onConnected();
-else if(s==='failed')finishCall('failed');
+if(s==='connected'){clearTimeout(callDropT);callDropT=null;onConnected();if(callState==='active'){try{$('#callState').textContent=callKind==='video'?'مكالمة فيديو شغالة':'المكالمة شغالة';}catch(e){}}}
+else if(s==='disconnected'){clearTimeout(callDropT);callDropT=setTimeout(()=>{if(callPc&&callPc.connectionState==='disconnected')callTryReconnect();},4000);}
+else if(s==='failed'){clearTimeout(callDropT);if(!callRetryDone)callTryReconnect();else finishCall('failed');}
 };
 if(callKind==='video'&&callLocal){const lv=$('#localVideo');if(lv){lv.srcObject=callLocal;lv.play().catch(()=>{});}}
+}
+async function callTryReconnect(){
+if(!callPc||!callPeer||callState!=='active')return;
+if(callRetryDone){finishCall('failed');return;}
+callRetryDone=true;
+try{$('#callState').textContent='بنعيد الاتصال...';}catch(e){}
+try{
+if(isCaller){
+callPc.restartIce();
+const off=await callPc.createOffer({iceRestart:true});
+await callPc.setLocalDescription(off);
+sendSig('reoffer',{sdp:callPc.localDescription});
+}else{
+sendSig('needreoffer',{});
+}
+}catch(e){}
+setTimeout(()=>{ if(callPc&&callPc.connectionState!=='connected'&&callState==='active') finishCall('failed'); },12000);
 }
 function onConnected(){
 if(callState==='active')return;
@@ -1620,7 +1645,7 @@ if(sc&&sc.error){ toast(sc.error.message,3500); return; }
 if(sc&&sc.data) callId=sc.data;
 }catch(e){ toast(tr('المكالمة مش متاحة دلوقتي'),3000); return; }
 callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
-callState='calling';drawCall('calling');
+callState='calling';drawCall('calling');isCaller=true;callRetryDone=false;
 startRingTone();
 ringPush();
 clearInterval(callReRingIv);
@@ -1645,7 +1670,7 @@ callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},400
 async function acceptCall(){
 if(callState!=='incoming'||!callOffer)return;
 stopRing();
-callState='connecting';drawCall('connecting');
+callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;
 try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));}
 catch(e){
 if(callKind==='video'){
@@ -1754,6 +1779,9 @@ if(p.type==='busy'){if(callState==='calling')finishCall('busy');return;}
 if(p.type==='decline'){if(callState==='calling')finishCall('declined');return;}
 if(p.type==='accept'){if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);callState='connecting';drawCall('connecting');}catch(e){}return;}
 if(p.type==='ice'){if(callPc&&p.candidate){try{await callPc.addIceCandidate(p.candidate);}catch(e){}}return;}
+if(p.type==='reoffer'){if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);const a=await callPc.createAnswer();await callPc.setLocalDescription(a);sendSig('reanswer',{sdp:callPc.localDescription});}catch(e){}return;}
+if(p.type==='reanswer'){if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);}catch(e){}return;}
+if(p.type==='needreoffer'){if(isCaller)callTryReconnect();return;}
 if(p.type==='bye'){if(callState!=='idle')finishCall('peer-bye');return;}
 }
 function wireCallUI(){
@@ -1867,6 +1895,19 @@ if(!reg)return false;
 const sub=await reg.pushManager.getSubscription();
 return !!sub;
 }catch(e){return false;}
+}
+async function refreshPushSilently(){
+try{
+if(!me)return;
+if(!('serviceWorker' in navigator)||!('PushManager' in window))return;
+if(!('Notification' in window)||Notification.permission!=='granted')return;
+const reg=await navigator.serviceWorker.getRegistration();
+if(!reg)return;
+const sub=await reg.pushManager.getSubscription();
+if(!sub)return;
+const j=sub.toJSON();
+await sb.from('push_subs').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});
+}catch(e){}
 }
 async function enablePush(){
 if(!me)return;
