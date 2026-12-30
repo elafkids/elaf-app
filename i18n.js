@@ -196,6 +196,7 @@
     'اتشال من المجموعة': {g:'انشال من المجموعة', e:'Removed from the group'},
     'إدارة الأعضاء للمشرفين بس.': {g:'إدارة الأعضاء للمشرفين بس.', e:'Only admins can manage members.'},
     'ده حسابك أو حساب المنشئ — مفيش إجراءات هنا.': {g:'هذا حسابك أو حساب المنشئ — ما فيه إجراءات.', e:'This is your account or the creator\u2019s - no actions here.'},
+    'إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة': {g:'إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة', e:'You are muted in this group - an admin stopped you from posting'},
     'المشرفين بس اللي يثبتوا الرسائل': {g:'المشرفين بس اللي يثبتون الرسائل', e:'Only admins can pin messages'},
     'المشرفين بس اللي يشيلوا التثبيت': {g:'المشرفين بس اللي يشيلون التثبيت', e:'Only admins can unpin'},
     'المحادثات':      {g:'المحادثات', e:'Chats'},
