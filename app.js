@@ -149,6 +149,7 @@ if(!data.session){ err.textContent='الحساب اتعمل. بص على بري�
 let{error}=await sb.auth.signInWithPassword({email:email,password:pass});
 if(error&&pass.length<6){ const r2=await sb.auth.signInWithPassword({email:email,password:pwOk(pass)}); error=r2.error; }
 if(error)throw error;
+if(kind==='phone'){ try{ toast(tr('الحساب اتعمل — رقم الموبايل مش متأكد إنه بتاعك. ضيف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.'),5200); }catch(e){} }
 }
 await boot();
 }catch(e){
