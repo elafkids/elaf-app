@@ -443,6 +443,7 @@
     'اتقبلت المحادثة': {g:'اتقبلت المحادثة', e:'Request accepted'},
     'اتشالت': {g:'اتشالت', e:'Removed'},
     'الناس اللي مش أصدقاء بيوصلوا هنا الأول. لما تقبل، المحادثة تروح للقائمة.': {g:'الناس اللي مش أصدقاء بيوصلوا هنا الأول. لما تقبل، المحادثة تروح للقائمة.', e:'Messages from people who are not your friends arrive here first. Accept to move the chat to your list.'},
+    'مسودة': {g:'مسودة', e:'Draft'},
     'الأمان والحساب': {g:'الأمان والحساب', e:'Security & account'},
     'تغيير كلمة المرور': {g:'تغيير كلمة المرور', e:'Change password'},
     'كلمة المرور الجديدة': {g:'كلمة المرور الجديدة', e:'New password'},
