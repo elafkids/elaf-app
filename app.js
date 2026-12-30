@@ -1942,7 +1942,7 @@ if(/🎉|🎊|مبروك|تهانينا|ألف مبروك/.test(t))return 'party
 if(/❤️|💖|💕|💗|بحبك|حبيبي|حبيبتي/.test(t))return 'love';
 return null;
 }
-async function sendText(){const body=inp.value.trim();if(!body||!current)return;try{clearTimeout(draftTimer);draftTimer=null;}catch(e){}try{setDraft(current.conversation_id,'');}catch(e){}const rt=replyTarget?replyTarget.id:null;inp.value='';inp.style.height='auto';$('#sendBtn').classList.add('hidden');$('#micBtn').classList.remove('hidden');setReply(null);await pushMessage({kind:'text',body,reply_to_id:rt});var _ef=msgFx||effectFor(body);if(_ef)chatEffect(_ef);if(msgFx){msgFx='';var _fb=document.getElementById('fxBtn');if(_fb){_fb.textContent='✨';_fb.style.background='';}}}
+async function sendText(){const body=inp.value.trim();if(!body||!current)return;try{clearTimeout(draftTimer);draftTimer=null;}catch(e){}try{setDraft(current.conversation_id,'');}catch(e){}const rt=replyTarget?replyTarget.id:null;inp.value='';inp.style.height='auto';$('#sendBtn').classList.add('hidden');$('#micBtn').classList.remove('hidden');setReply(null);await pushMessage({kind:'text',body,reply_to_id:rt,effect:(msgFx||null)});var _ef=msgFx||effectFor(body);if(_ef)chatEffect(_ef);if(msgFx){msgFx='';var _fb=document.getElementById('fxBtn');if(_fb){_fb.textContent='✨';_fb.style.background='';}}}
 let pendingQueue=[];
 try{pendingQueue=JSON.parse(localStorage.getItem('elaf_pending')||'[]')||[];}catch(e){pendingQueue=[];}
 function savePending(){try{localStorage.setItem('elaf_pending',JSON.stringify(pendingQueue));}catch(e){}}
