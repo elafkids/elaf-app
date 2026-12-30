@@ -265,7 +265,7 @@ try{ loadChats(); }catch(e){}
 }
 const ADMIN_ID='6dcca29c-82ff-43ae-8b56-9a4802438291';
 function fmtDay(iso){ if(!iso) return '—'; try{ const d=new Date(iso); return d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
-function adminGate(){ const c=$('#adminCard'); if(!c) return; const on=!!(me&&me.id===ADMIN_ID); c.classList.toggle('hidden', !on); if(on){ try{ loadAdminStats(); }catch(e){} } }
+function adminGate(){ const c=$('#adminCard'); if(!c) return; const on=!!(me&&me.id===ADMIN_ID); c.classList.toggle('hidden', !on); if(on){ try{ loadAdminStats(); }catch(e){} return; } if(me){ try{ sb.rpc('is_admin').then(function(r){ if(r&&r.data===true){ c.classList.remove('hidden'); try{ loadAdminStats(); }catch(e){} } }); }catch(e){} } }
 async function loadAdminStats(){
 const box=$('#adminStats'); if(!box) return;
 let r; try{ r=await sb.rpc('admin_stats'); }catch(e){ return; }
