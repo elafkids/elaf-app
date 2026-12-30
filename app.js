@@ -880,12 +880,12 @@ favBox.querySelectorAll('.fav').forEach(f=>{ f.onclick=()=>{ const c=(chats||[])
 }
 }
 const ids=(chats||[]).map(c=>c.conversation_id);
-if(!ids.length){ box.innerHTML='<div class="empty"><span class="big">📞</span>لسه مفيش مكالمات.</div>'; return; }
+if(!ids.length){ box.innerHTML='<div class="empty"><span class="big">📞</span>'+tr('لسه مفيش مكالمات.')+'<br><span style="font-size:12px">'+tr('أو اعمل غرفة الاجتماعات من فوق')+'</span></div>'; return; }
 const{data,error}=await sb.from('messages').select('conversation_id,body,server_created_at').in('conversation_id',ids).ilike('body','%مكالمة%').order('server_created_at',{ascending:false}).limit(120);
 if(error){ box.innerHTML='<div class="empty">تعذر تحميل المكالمات.</div>'; return; }
 const rows=(data||[]).map(m=>{ const c=(chats||[]).find(x=>x.conversation_id===m.conversation_id); return c?{c:c,m:m}:null; }).filter(Boolean);
 const shown=(callFilter==='missed')?rows.filter(r=>/فايتة|missed/i.test(r.m.body||'')):rows;
-if(!shown.length){ box.innerHTML='<div class="empty"><span class="big">📞</span>'+tr(callFilter==='missed'?'مفيش مكالمات فايتة.':'لسه مفيش مكالمات.')+'<br>'+(callFilter==='missed'?'':'افتح أي محادثة واضغط 📞 أو 📹')+'</div>'; return; }
+if(!shown.length){ box.innerHTML='<div class="empty"><span class="big">📞</span>'+tr(callFilter==='missed'?'مفيش مكالمات فايتة.':'لسه مفيش مكالمات.')+'<br>'+(callFilter==='missed'?'':'افتح أي محادثة واضغط 📞 أو 📹')+(callFilter==='missed'?'':'<br><span style="font-size:12px">'+tr('أو اعمل غرفة الاجتماعات من فوق')+'</span>')+'</div>'; return; }
 box.innerHTML='';
 shown.forEach(r=>{
 const label=r.m.body||'📞 مكالمة';
