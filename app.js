@@ -53,6 +53,7 @@ function renderAvatars(){const box=$('#avaPick');box.innerHTML='';EMOJIS.forEach
 $('#segIn').onclick=()=>setMode('in');
 $('#segUp').onclick=()=>setMode('up');
 function setMode(m){mode=m;$('#segIn').classList.toggle('on',m==='in');$('#segUp').classList.toggle('on',m==='up');$('#nameField').style.display=m==='up'?'':'none';$('#avaField').style.display=m==='up'?'':'none';$('#authBtn').textContent=m==='up'?'اعمل حسابي':'دخول';$('#authErr').textContent='';$('#authHint').textContent=m==='up'?'اسم المستخدم هو اللي الناس هتلاقيك بيه.':'أول مرة؟ اضغط «حساب جديد».';}
+var _fb=$('#forgotBtn'); if(_fb) _fb.onclick=openForgotSheet;
 $('#authBtn').onclick=async()=>{const rawUser=($('#fUser').value||'').trim();const user=rawUser.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_.]/g,'');if(user!==rawUser){$('#fUser').value=user;toast('ظبطنا اسم المستخدم: '+user,3500);}const pass=$('#fPass').value||'';const pwOk=(p)=>p.length>=6?p:p+'_elaf_min6';const name=($('#fName').value||'').trim();const err=$('#authErr');err.textContent='';if(!/^[a-z0-9_.]{3,20}$/.test(user))return err.textContent='اسم المستخدم لازم 3–20 حرف إنجليزي أو أرقام أو _ . والمسافة بتتحول لـ _';if(pass.length<3)return err.textContent='كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.';$('#authBtn').disabled=true;try{if(mode==='up'){const{data:taken}=await sb.rpc('username_taken',{u:user});if(taken){err.textContent='الاسم ده متاخد، جرّب اسم تاني.';return;}const{data,error}=await sb.auth.signUp({email:user+'@'+EMAIL_DOMAIN,password:pwOk(pass),options:{data:{username:user,display_name:name||user,avatar_emoji:pickEmoji,avatar_color:pickColor}}});if(error)throw error;if(!data.session){err.textContent='الحساب اتعمل. جرّب تدخل.';setMode('in');return;}}else{let{error}=await sb.auth.signInWithPassword({email:user+'@'+EMAIL_DOMAIN,password:pass});if(error&&pass.length<6){const r2=await sb.auth.signInWithPassword({email:user+'@'+EMAIL_DOMAIN,password:pwOk(pass)});error=r2.error;}if(error)throw error;}await boot();}catch(e){const m=(e&&e.message)||'حصلت مشكلة';err.textContent=/Invalid login/i.test(m)?'الاسم أو كلمة السر غلط.':m;}finally{$('#authBtn').disabled=false;}};
 renderAvatars();
 document.querySelectorAll('.bottomnav button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.bottomnav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=b.dataset.tab;['chats','people','calls','statuses','me'].forEach(k=>$('#tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));if(t==='calls')renderCalls();if(t==='statuses')loadStatuses();if(t==='people')setTimeout(()=>$('#searchPeople').focus(),60);};});
@@ -232,11 +233,24 @@ toast(tr('كلمة المرور اتغيرت'),2200); pw.value=''; pw2.value='';
 };
 sh.querySelector('#recSave').onclick=async function(){
 var em=(sh.querySelector('#recMail').value||'').trim();
-if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast(tr('البريد مش صح'),2500);
-var r=await sb.from('profiles').update({recovery_email:em||null}).eq('id',me.id);
-if(r.error) return toast(r.error.message,3500);
-if(myProfile) myProfile.recovery_email=em||null;
-toast(em?tr('بريد الاسترداد اتحفظ'):tr('اتشال'),2000);
+if(!em){ await sb.from('profiles').update({recovery_email:null,recovery_verified_at:null}).eq('id',me.id); if(myProfile){myProfile.recovery_email=null;myProfile.recovery_verified_at=null;} return toast(tr('اتشال'),2000); }
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast(tr('البريد مش صح'),2500);
+var r=await recCall('verify',{email:em});
+if(r.error) return toast(tr('حصلت مشكلة، جرّب تاني'),3000);
+var old=sh.querySelector('#recCodeBox'); if(old) old.remove();
+var box=document.createElement('div'); box.id='recCodeBox';
+box.innerHTML='<div style="font-size:12.5px;color:var(--muted);margin:6px 0 8px">'+tr('بعتنالك كود على البريد. اكتبه هنا:')+'</div><input id="recCode" inputmode="numeric" maxlength="6" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:8px"><button id="recOk" class="btn">'+tr('تأكيد البريد')+'</button>';
+var saveBtn=sh.querySelector('#recSave');
+saveBtn.parentNode.insertBefore(box, saveBtn.nextSibling);
+box.querySelector('#recOk').onclick=async function(){
+var c=(box.querySelector('#recCode').value||'').trim();
+var rr=await sb.rpc('rec_confirm_verify',{p_code:c});
+var d=(rr&&rr.data)||{};
+if(d.error==='code') return toast(tr('الكود غلط'),2500);
+if(d.error) return toast(tr('الكود مش صح أو انتهى'),3000);
+if(myProfile){ myProfile.recovery_email=d.email; myProfile.recovery_verified_at=new Date().toISOString(); }
+box.remove(); toast(tr('البريد اتأكد'),2500);
+};
 };
 var di=sh.querySelector('#devInfo');
 if(di) di.textContent=(navigator.platform||'')+' · '+(navigator.userAgent||'').slice(0,60);
@@ -625,6 +639,54 @@ if(pv&&c){ pv.textContent=previewOf(c); pv.style.color=(v&&v.trim())?'var(--pink
 }
 function hasDraft(id){ return !!getDraft(id).trim(); }
 function previewOf(c){const dr=getDraft(c.conversation_id);if(dr&&dr.trim())return tr('مسودة')+': '+dr.slice(0,40);if(!c.last_kind)return'ابدأ الكلام';if(c.last_kind==='system')return sysText(c.last_body);if(c.last_kind==='sticker')return'ملصق';if(c.last_kind==='file')return'📄 ملف';if(c.last_kind==='contact')return'👤 جهة اتصال';if(c.last_kind==='gif')return'GIF';if(c.last_kind==='image')return'📷 صورة';if(c.last_kind==='voice')return'🎤 رسالة صوتية';return c.last_body||'';}
+async function recCall(action, payload){
+var tok=SUPABASE_KEY;
+try{ var g=await sb.auth.getSession(); var se=g&&g.data&&g.data.session; if(se&&se.access_token) tok=se.access_token; }catch(e){}
+try{
+var r=await fetch(SUPABASE_URL+'/functions/v1/recovery',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action},payload||{}))});
+return await r.json();
+}catch(e){ return {error:'net'}; }
+}
+function openForgotSheet(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body"><h4>'+tr('استعادة كلمة السر')+'</h4>'
++'<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">'+tr('اكتب اسم المستخدم، وهنبعت كود على بريد الاسترداد المسجل.')+'</div>'
++'<input id="fgUser" placeholder="'+tr('اسم المستخدم')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
++'<button id="fgSend" class="btn">'+tr('ابعت الكود')+'</button>'
++'<div id="fgStep2" class="hidden" style="margin-top:14px">'
++'<input id="fgCode" inputmode="numeric" maxlength="6" placeholder="'+tr('الكود ٦ أرقام')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
++'<input id="fgPass" type="password" placeholder="'+tr('كلمة السر الجديدة')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
++'<button id="fgDone" class="btn">'+tr('غيّر كلمة السر')+'</button></div>'
++'<button data-a="no" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+sh.querySelector('#fgSend').onclick=async function(){
+var u=(sh.querySelector('#fgUser').value||'').trim().toLowerCase();
+if(!u) return toast(tr('اكتب اسم المستخدم'),2000);
+this.disabled=true;
+var r=await recCall('reset',{username:u});
+this.disabled=false;
+if(r.error) return toast(tr('حصلت مشكلة، جرّب تاني'),3000);
+if(!r.sent) return toast(tr('الحساب ده مفيهوش بريد استرداد موثّق. سجّل دخولك وأضف بريد من الأمان والحساب.'),5500);
+sh.querySelector('#fgStep2').classList.remove('hidden');
+toast(tr('بعتنالك كود على بريد الاسترداد'),3000);
+};
+sh.querySelector('#fgDone').onclick=async function(){
+var u=(sh.querySelector('#fgUser').value||'').trim().toLowerCase();
+var c=(sh.querySelector('#fgCode').value||'').trim();
+var p=sh.querySelector('#fgPass').value||'';
+if(p.length<3) return toast(tr('كلمة السر ٣ حروف على الأقل'),2500);
+var r=await sb.rpc('rec_confirm_reset',{p_user:u,p_code:c,p_newpass:p});
+var d=(r&&r.data)||{};
+if(d.error==='code') return toast(tr('الكود غلط'),2500);
+if(d.error==='expired') return toast(tr('الكود انتهت صلاحيته'),2500);
+if(d.error) return toast(tr('مش عارفين نغيّرها. جرّب تاني.'),3000);
+sh.remove();
+try{ var f=document.getElementById('fUser'); if(f) f.value=u; var pp=document.getElementById('fPass'); if(pp) pp.value=''; }catch(e){}
+toast(tr('اتغيرت. ادخل بكلمة السر الجديدة'),4000);
+};
+}
 var activeFriends=[];
 async function loadActive(){
 if(!sb||!myProfile) return;
