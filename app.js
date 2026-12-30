@@ -2655,6 +2655,7 @@ sh.querySelector('#mtJoinGo').onclick=function(){ sh.remove(); mtStart(id,title,
 function joinCallChannel(){
 if(!me)return;
 try{ if(window.AndroidRing&&me.id) window.AndroidRing.start(me.id); }catch(e){}
+try{document.getElementById('diagRow').onclick=openDiag;}catch(e){}
 try{
 if(window.AndroidRing&&window.AndroidRing.fcm){
 var reg=function(){
@@ -4239,6 +4240,26 @@ var nowIso=new Date().toISOString();
 m.once_opened_at=nowIso; m.media_url=null;
 try{ await sb.rpc('open_once_message',{p_id:m.id}); }catch(e){}
 try{ renderMessages(); }catch(e){}
+}
+function openDiag(){
+var sh=el('div','sheet');
+var raw="", pretty="مفيش جسر أندرويد — ده المتصفح مش التطبيق";
+try{
+if(window.AndroidRing&&window.AndroidRing.diag){
+raw=window.AndroidRing.diag()||"";
+var o=JSON.parse(raw);
+var lbl={v:'نسخة التطبيق',svc:'حالة الخدمة',join:'الانضمام للقناة',reply:'رد السيرفر',events:'عدد الإشارات المستلمة',last:'آخر رسالة من السيرفر',callch:'قناة إشعار المكالمات',fcm:'طول توكن فايربيز'};
+pretty=Object.keys(lbl).map(function(k){ return '<div style="display:flex;gap:8px;font-size:12px;margin:3px 0"><b style="min-width:120px;color:var(--pink)">'+lbl[k]+'</b><span style="word-break:break-all;opacity:.85">'+esc(String(o[k]===undefined?'—':o[k]))+'</span></div>'; }).join('');
+}
+}catch(e){ pretty="خطأ في القراءة: "+e.message; }
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>🩺 تشخيص الإشعارات</h4>'
++'<div style="font-size:12px;color:var(--muted);margin-bottom:8px">'+tr('صوّر الشاشة دي وابعتها لو الإشعارات مش واصلة')+'</div>'
++pretty
++'<button id="diagRing" style="width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font-family:inherit;font-weight:900;font-size:14px;background:var(--pink);color:#fff">'+tr('جرّب رنة على الجهاز')+'</button>'
++'<button id="diagClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#diagClose').onclick=function(){ sh.remove(); };
+sh.querySelector('#diagRing').onclick=function(){ try{ if(window.AndroidRing&&window.AndroidRing.testRing) window.AndroidRing.testRing(); else toast(tr('ده مش التطبيق')); }catch(e){} };
 }
 function openAttach(){
 var sh=el('div','sheet');
