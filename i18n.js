@@ -172,7 +172,7 @@
     const tw=$('tawBtn'); if(tw) tw.onclick=openTaw;
     const pt=$('podTopBtn'); if(pt) pt.onclick=openPodcasts;
   });
-  window.openQuran=openQuran; window.closeQuran=closeQuran; window.openPodcasts=openPodcasts;
+  window.openQuran=openQuran; window.closeQuran=closeQuran; window.openPodcasts=openPodcasts; window.openTaw=openTaw; window.setListenMode=setListenMode;
 })();
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
