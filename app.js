@@ -1316,6 +1316,7 @@ inp.addEventListener('keydown',(e)=>{if(e.key==='Enter'&&!e.shiftKey){e.preventD
 document.getElementById('replyCancel')&&(document.getElementById('replyCancel').onclick=()=>setReply(null));
 $('#sendBtn').onclick=sendText;
 $('#plusBtn').onclick=()=>openAttach();
+try{ watchSheets(); }catch(e){}
 $('#camInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendPhoto(f);e.target.value='';};
 $('#fileInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendFile(f);e.target.value='';};
 $('#photoInput').onchange=async(e)=>{const f=e.target.files[0];if(!f)return;if((f.type||'').indexOf('video/')===0)await sendVideo(f);else await sendPhoto(f);e.target.value='';};
@@ -2579,6 +2580,55 @@ c.onclick=async function(){var sh=document.querySelector('.sheet');if(sh)sh.remo
 box.appendChild(c);
 });
 }catch(e){box.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padding:10px">'+tr('مفيش نتايج')+'</div>';}
+}
+function enhanceSheet(sh){
+try{
+if(!sh || sh.dataset && sh.dataset.enh==='1') return;
+var body=sh.querySelector('.body');
+if(!body) return;
+sh.dataset.enh='1';
+var bar=document.createElement('div');
+bar.className='sheetgrab';
+bar.innerHTML='<button type="button" data-sheetclose>✕ '+tr('رجوع')+'</button><div class="grab"><i></i></div><span style="width:52px"></span>';
+body.insertBefore(bar, body.firstChild);
+bar.querySelector('[data-sheetclose]').onclick=function(e){ e.stopPropagation(); try{ sh.remove(); }catch(e){} };
+var startY=null, dy=0, dragging=false;
+body.addEventListener('touchstart',function(e){
+if(!e.touches || !e.touches.length) return;
+if(body.scrollTop>0){ startY=null; return; }
+startY=e.touches[0].clientY; dy=0; dragging=false;
+},{passive:true});
+body.addEventListener('touchmove',function(e){
+if(startY===null || !e.touches || !e.touches.length) return;
+dy=e.touches[0].clientY-startY;
+if(dy>0){ dragging=true; body.style.transition='none'; body.style.transform='translateY('+dy+'px)'; }
+},{passive:true});
+body.addEventListener('touchend',function(){
+if(startY===null) return;
+body.style.transition='transform .18s ease';
+if(dragging && dy>110){ body.style.transform='translateY(110%)'; setTimeout(function(){ try{ sh.remove(); }catch(e){} },180); }
+else { body.style.transform=''; }
+startY=null; dy=0; dragging=false;
+});
+body.addEventListener('touchcancel',function(){ body.style.transform=''; startY=null; dy=0; dragging=false; });
+}catch(e){}
+}
+function watchSheets(){
+try{
+document.querySelectorAll('.sheet').forEach(enhanceSheet);
+new MutationObserver(function(muts){
+muts.forEach(function(m){
+if(!m.addedNodes) return;
+for(var i=0;i<m.addedNodes.length;i++){
+var n=m.addedNodes[i];
+if(n.nodeType===1){
+if(n.classList && n.classList.contains('sheet')) enhanceSheet(n);
+else if(n.querySelectorAll) n.querySelectorAll('.sheet').forEach(enhanceSheet);
+}
+}
+});
+}).observe(document.body,{childList:true,subtree:true});
+}catch(e){}
 }
 function openAttach(){
 var sh=el('div','sheet');
