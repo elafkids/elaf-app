@@ -139,11 +139,20 @@
     list.querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.s; if(mode==='quran'&&i===idx&&audio&&!audio.paused){ audio.pause(); render(); return; } play(i); });
   }
   function setListenMode(mode){
-    const head=$('qHead');
-    const titles={quran:'القرآن الكريم',taw:'التواشيح والابتهالات',pod:'البودكاست'};
-    if(head)head.textContent=tr(titles[mode]||'القرآن الكريم');
-    const scr=$('quranScreen');
-    if(scr){ scr.classList.remove('m-quran','m-taw','m-pod'); scr.classList.add('m-'+(mode||'quran')); }
+    try{
+      var m=mode||'quran';
+      var titles={quran:'القرآن الكريم',taw:'التواشيح والابتهالات',pod:'البودكاست'};
+      var head=document.getElementById('qHead');
+      if(head) head.textContent=(typeof tr==='function')?tr(titles[m]||titles.quran):(titles[m]||titles.quran);
+      var scr=document.getElementById('quranScreen');
+      if(scr){ scr.classList.remove('m-quran'); scr.classList.remove('m-taw'); scr.classList.remove('m-pod'); scr.classList.add('m-'+m); }
+      var bar=document.querySelector('.q-tabs');
+      if(bar){ bar.style.display=(m==='quran')?'':'none'; }
+      document.querySelectorAll('[data-qtab]').forEach(function(b){
+        var on=(m==='quran')?(b.dataset.qtab==='surah'||b.dataset.qtab==='rec'):(b.dataset.qtab===m);
+        b.style.display=on?'':'none';
+      });
+    }catch(e){}
   }
   function openQuran(){ qtab='surah'; const s=$('quranScreen'); if(!s)return; s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); setListenMode('quran'); }
   function closeQuran(){ const s=$('quranScreen'); if(s)s.classList.add('hidden'); }
