@@ -397,6 +397,7 @@
     'اتسلمت ✓✓':      {g:'اتسلمت ✓✓', e:'Delivered ✓✓'},
     'تشخيص الإشعارات': {g:'تشخيص الإشعارات', e:'Notification diagnostics'},
     'ألبوم الصور': {g:'ألبوم الصور', e:'Photo album'},
+    'الإشارة للجميع للمشرفين بس': {g:'الإشارة للجميع للمشرفين بس', e:'Mentioning everyone is for admins only'},
     'بنحمّل...': {g:'بنحمّل...', e:'Loading...'},
     'مفيش صور في المحادثة دي لسه': {g:'مفيش صور في المحادثة دي لسه', e:'No photos in this chat yet'},
     'صوّر الشاشة دي وابعتها لو الإشعارات مش واصلة': {g:'صوّر الشاشة دي وابعتها لو الإشعارات مش واصلة', e:'Screenshot this and send it if notifications do not arrive'},
