@@ -1,33 +1,21 @@
 {
- "name": "إيلاف — شات",
- "short_name": "إيلاف",
- "start_url": "/elaf-app/",
- "display": "standalone",
- "background_color": "#FFF3F7",
- "theme_color": "#EC1B6E",
- "dir": "rtl",
- "lang": "ar",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ],
  "id": "/elaf-app/",
- "scope": "/elaf-app/",
- "orientation": "portrait"
+ "name": "إيلاف شات",
+ "short_name": "إيلاف شات",
+ "description": "شات إيلاف: رسايل وصور ومكالمات صوتية وفيديو",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": ["standalone", "minimal-ui"],
+ "orientation": "portrait",
+ "background_color": "#0B0B0D",
+ "theme_color": "#EC1B6E",
+ "prefer_related_applications": false,
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
 }
