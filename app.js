@@ -154,6 +154,36 @@ if(/[0-9]/.test(v))n++;
 if(/[^A-Za-z0-9]/.test(v))n++;
 return Math.min(4,n);
 }
+function openListenSheet(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body"><h4>'+tr('استمع')+'</h4><div style="background:#F5F5FA;border-radius:16px;overflow:hidden">'
++'<button data-l="q" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start">📖 '+tr('اسمع قرآن')+'</button>'
++'<button data-l="p" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">🎙 '+tr('بودكاست')+'</button>'
++'<button data-l="t" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">🎵 '+tr('تواشيح')+'</button></div>'
++'<button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+var q=sh.querySelector('[data-l=q]'), p=sh.querySelector('[data-l=p]'), t=sh.querySelector('[data-l=t]');
+if(q) q.onclick=function(){ sh.remove(); openQuran(); };
+if(p) p.onclick=function(){ sh.remove(); openPodcasts(); };
+if(t) t.onclick=function(){ sh.remove(); try{openTaw();}catch(e){} };
+}
+function openMoreSheet(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body"><h4>'+tr('المزيد')+'</h4><div style="background:#F5F5FA;border-radius:16px;overflow:hidden">'
++'<button data-m="sel" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start">☑️ '+tr('تحديد محادثات')+'</button>'
++'<button data-m="new" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">✏️ '+tr('محادثة جديدة')+'</button>'
++'<button data-m="sec" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">🔐 '+tr('الأمان والحساب')+'</button></div>'
++'<button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+var a=sh.querySelector('[data-m=sel]'), b=sh.querySelector('[data-m=new]'), c=sh.querySelector('[data-m=sec]');
+if(a) a.onclick=function(){ sh.remove(); selMode?exitSel():enterSel(); };
+if(b) b.onclick=function(){ sh.remove(); try{$('#newChatBtn').click();}catch(e){} };
+if(c) c.onclick=function(){ sh.remove(); openSecurity(); };
+}
 function openSecurity(){
 var sh=el('div','sheet');
 var cur=myProfile||{};
