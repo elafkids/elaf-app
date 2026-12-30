@@ -1,3 +1,4 @@
+
 /* ===== اسمع قرآن + بودكاست مشهورين ===== */
 (function(){
   const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
@@ -450,6 +451,8 @@
     'بودكاست': {g:'بودكاست', e:'Podcasts'},
     'مسودة': {g:'مسودة', e:'Draft'},
     'الأمان والحساب': {g:'الأمان والحساب', e:'Security & account'},
+    '🔐 الأمان والحساب': {g:'🔐 الأمان والحساب', e:'🔐 Security & account'},
+    'نسيت كلمة السر؟': {g:'نسيت كلمة السر؟', e:'Forgot password?'},
     'تغيير كلمة المرور': {g:'تغيير كلمة المرور', e:'Change password'},
     'كلمة المرور الجديدة': {g:'كلمة المرور الجديدة', e:'New password'},
     'تأكيد كلمة المرور': {g:'تأكيد كلمة المرور', e:'Confirm password'},
