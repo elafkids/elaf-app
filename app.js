@@ -1599,12 +1599,13 @@ callPc.onconnectionstatechange=()=>{
 if(!callPc)return;const s=callPc.connectionState;
 if(s==='connected'){clearTimeout(callDropT);callDropT=null;onConnected();if(callState==='active'){try{$('#callState').textContent=callKind==='video'?'مكالمة فيديو شغالة':'المكالمة شغالة';}catch(e){}}}
 else if(s==='disconnected'){clearTimeout(callDropT);callDropT=setTimeout(()=>{if(callPc&&callPc.connectionState==='disconnected')callTryReconnect();},4000);}
-else if(s==='failed'){clearTimeout(callDropT);if(!callRetryDone)callTryReconnect();else finishCall('failed');}
+else if(s==='failed'){clearTimeout(callDropT);if(callState==='active'&&!callRetryDone)callTryReconnect();else finishCall('failed');}
 };
 if(callKind==='video'&&callLocal){const lv=$('#localVideo');if(lv){lv.srcObject=callLocal;lv.play().catch(()=>{});}}
 }
 async function callTryReconnect(){
-if(!callPc||!callPeer||callState!=='active')return;
+if(!callPc||!callPeer)return;
+if(callState!=='active'){finishCall('failed');return;}
 if(callRetryDone){finishCall('failed');return;}
 callRetryDone=true;
 try{$('#callState').textContent='بنعيد الاتصال...';}catch(e){}
