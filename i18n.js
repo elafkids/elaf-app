@@ -957,7 +957,9 @@
     '3 حروف على الأقل': {g:'٣ حروف على الأقل', e:'At least 3 characters'},
     'إيلاف': {g:'إيلاف', e:'Elaf'},
     'elaf_2026': {g:'elaf_2026', e:'elaf_2026'},
-    'رد': {g:'رد', e:'Reply'}
+    'رد': {g:'رد', e:'Reply'},
+    'رقم الموبايل بيشتغل كاسم دخول بس، من غير تأكيد SMS — للاستعادة والكود استخدم بريد': {g:'رقم الجوال يشتغل كاسم دخول فقط، بدون تأكيد SMS — للاستعادة والكود استخدم بريد', e:'A phone number works as a sign-in name only, with no SMS verification - use an email for recovery and codes'},
+    'الحساب اتعمل — رقم الموبايل مش متأكد إنه بتاعك. ضيف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.': {g:'الحساب انشأ — رقم الجوال ما هو متأكد إنه لك. ضف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.', e:'Account created - the phone number is not verified as yours. Add an email from Security & account for recovery and codes.'}
   };
   var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, NOSCRIPT:1};
   var lang = 'ar';
