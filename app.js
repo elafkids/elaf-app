@@ -1598,7 +1598,33 @@ try{ watchSheets(); }catch(e){}
 $('#camInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendPhoto(f);e.target.value='';};
 $('#fileInput').onchange=async(e)=>{const f=e.target.files[0];if(f)await sendFile(f);e.target.value='';};
 $('#photoInput').onchange=async(e)=>{const f=e.target.files[0];if(!f)return;if((f.type||'').indexOf('video/')===0)await sendVideo(f);else await sendPhoto(f);e.target.value='';};
-async function sendText(){const body=inp.value.trim();if(!body||!current)return;try{clearTimeout(draftTimer);draftTimer=null;}catch(e){}try{setDraft(current.conversation_id,'');}catch(e){}const rt=replyTarget?replyTarget.id:null;inp.value='';inp.style.height='auto';$('#sendBtn').classList.add('hidden');$('#micBtn').classList.remove('hidden');setReply(null);await pushMessage({kind:'text',body,reply_to_id:rt});}
+function chatEffect(kind){
+const glyphs= kind==='bday'?['🎂','🎈','✨','🎁']: kind==='party'?['🎉','🎊','✨','🥳']:['❤️','💖','💕','💗'];
+const box=document.createElement('div');
+box.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden';
+for(let i=0;i<26;i++){
+const sp=document.createElement('span');
+sp.textContent=glyphs[i%glyphs.length];
+sp.style.cssText='position:absolute;top:-48px;left:'+(Math.random()*98)+'vw;font-size:'+(18+Math.random()*22)+'px;will-change:transform';
+try{
+sp.animate([
+{transform:'translateY(0) rotate(0deg)',opacity:1},
+{transform:'translateY('+(window.innerHeight+90)+'px) rotate('+(Math.random()*260-130)+'deg)',opacity:.92}
+],{duration:1800+Math.random()*1500,delay:Math.random()*700,easing:'cubic-bezier(.25,.6,.4,1)',fill:'both'});
+}catch(e){}
+box.appendChild(sp);
+}
+document.body.appendChild(box);
+setTimeout(function(){box.remove();},3600);
+}
+function effectFor(text){
+const t=String(text||'');
+if(/🎂|عيد ميلاد|كل سنة/.test(t))return 'bday';
+if(/🎉|🎊|مبروك|تهانينا|ألف مبروك/.test(t))return 'party';
+if(/❤️|💖|💕|💗|بحبك|حبيبي|حبيبتي/.test(t))return 'love';
+return null;
+}
+async function sendText(){const body=inp.value.trim();if(!body||!current)return;try{clearTimeout(draftTimer);draftTimer=null;}catch(e){}try{setDraft(current.conversation_id,'');}catch(e){}const rt=replyTarget?replyTarget.id:null;inp.value='';inp.style.height='auto';$('#sendBtn').classList.add('hidden');$('#micBtn').classList.remove('hidden');setReply(null);await pushMessage({kind:'text',body,reply_to_id:rt});var _ef=effectFor(body);if(_ef)chatEffect(_ef);}
 let pendingQueue=[];
 try{pendingQueue=JSON.parse(localStorage.getItem('elaf_pending')||'[]')||[];}catch(e){pendingQueue=[];}
 function savePending(){try{localStorage.setItem('elaf_pending',JSON.stringify(pendingQueue));}catch(e){}}
@@ -1724,7 +1750,7 @@ window.addEventListener('pointerup',()=>{ if(!recHold) return; recHold=false; if
 window.addEventListener('pointercancel',()=>{ if(!recHold) return; recHold=false; recCancel=true; if(recorder&&recorder.state==='recording') recorder.stop(); });
 function sendTyping(){if(!current||!typingChannel)return;if(typingStop)return;typingChannel.send({type:'broadcast',event:'typing',payload:{name:myProfile.display_name,id:me.id}});typingStop=setTimeout(()=>{typingStop=null;},2200);}
 function joinTyping(){if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}typingChannel=sb.channel('typing:'+current.conversation_id,{config:{broadcast:{self:false}}});typingChannel.on('broadcast',{event:'typing'},({payload})=>{if(!payload||payload.id===me.id)return;$('#chatStatus').innerHTML='<span class="typing-dot">يكتب...</span>';clearTimeout(typingTimer);typingTimer=setTimeout(()=>{$('#chatStatus').textContent='';},2600);});typingChannel.subscribe();}
-function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(row.media_url)row.media_url=await signMedia(row.media_url);if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();try{beep('msg');}catch(e){}}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe((st)=>{try{setNet(st);}catch(e){}});}
+function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(row.media_url)row.media_url=await signMedia(row.media_url);if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();try{beep('msg');}catch(e){}var _ef2=effectFor(row.body||'');if(_ef2)chatEffect(_ef2);}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe((st)=>{try{setNet(st);}catch(e){}});}
 let AC=null;
 function audioUnlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
 ['touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,audioUnlock,{passive:true}));
