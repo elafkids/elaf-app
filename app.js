@@ -3332,9 +3332,12 @@ box.appendChild(c);
 }
 async function inviteSheet(conv){
 if(!conv)return;
-var r=await sb.rpc('create_invite',{p_conv:conv.conversation_id,p_days:7});
+var tok=null;
+try{ var cached=localStorage.getItem('elaf_inv_'+conv.conversation_id); if(cached){ var inf=await sb.rpc('invite_info',{p_token:cached}); var ii=(inf.data&&inf.data[0])||null; if(ii&&ii.valid) tok=cached; } }catch(e){}
+if(!tok){ var r=await sb.rpc('create_invite',{p_conv:conv.conversation_id,p_days:7});
 if(r.error)return toast(invErr(r.error.message),3500);
-var tok=r.data,url='https://elafkids.com/elaf-app/?inv='+encodeURIComponent(tok);
+tok=r.data; try{localStorage.setItem('elaf_inv_'+conv.conversation_id,tok);}catch(e){} }
+var url='https://elafkids.com/elaf-app/?inv='+encodeURIComponent(tok);
 var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('رابط دعوة')+'</h4>'
 +'<div style="font-size:12.5px;color:var(--muted);margin:2px 0 12px">'+tr('أي حد يفتح الرابط ده يقدر ينضم. الرابط شغال 7 أيام.')+'</div>'
