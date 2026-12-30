@@ -2327,7 +2327,7 @@ ov.classList.remove('hidden');
 const t=$('#mtHeadTitle'); if(t) t.textContent=mtTitle||tr('غرفة اجتماع');
 }
 function mtAvHTML(v,size){
-if(/^https?:\/\//.test(v||'')) return '<img src="'+esc(v)+'" style="width:'+size+'px;height:'+size+'px;border-radius:50%;object-fit:cover" alt="">';
+if(/^https?:\/\//.test(v||'')) return '<img src="'+esc(v)+'" style="width:'+size+'px;height:'+size+'px;border-radius:50%;object-fit:cover;flex:none" alt="" onerror="this.outerHTML=\'<div style=&quot;font-size:'+Math.round(size*0.72)+'px;line-height:1&quot;>🙂</div>\'">';
 return '<div style="font-size:'+Math.round(size*0.72)+'px;line-height:1">'+esc(v||'🙂')+'</div>';
 }
 function mtRender(){
