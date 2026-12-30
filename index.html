@@ -219,10 +219,10 @@ body.dark{--bg:#0B0B0D;--ink:#F4F4F6;--muted:#9A9AA6;--line:#22222A;--pink-soft:
 body.dark .screen{background:#0B0B0D}
 body.dark .topbar{background:#0B0B0D;border-bottom:0;padding:calc(var(--safe-t) + 10px) 16px 2px;gap:12px}
 body.dark .topbar .logo{display:none}
-body.dark .topbar h2{font-size:26px;font-weight:900;letter-spacing:-.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+body.dark .topbar h2{font-size:clamp(17px,4.4vw,24px);font-weight:900;letter-spacing:-.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
 #chatFilters{scrollbar-width:none;-ms-overflow-style:none;padding-inline-end:22px}
 #chatFilters::-webkit-scrollbar{display:none}
-.topbar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+.topbar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw;font-size:clamp(17px,4.4vw,24px);line-height:1.15}
 @media (max-width:400px){ .topbar .logo{display:none} .topbar h2{font-size:20px;max-width:60vw} }
 body.dark .iconbtn{background:#1C1C22;color:#F4F4F6}
 body.dark .topbar .iconbtn.primary{background:var(--pink);color:#fff;width:46px;height:46px;font-size:24px;box-shadow:0 8px 22px rgba(236,27,110,.38)}
