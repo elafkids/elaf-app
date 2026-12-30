@@ -177,6 +177,7 @@
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
   var L = {
+    'حجم الخط':        {g:'حجم الخط', e:'Text size'},
     'صورة الحالة':     {g:'صورة الحالة', e:'Status photo'},
     'صوّر':            {g:'صوّر', e:'Capture'},
     'الكاميرا مش متاحة — اختار صورة من معرضك': {g:'الكاميرا مو متاحة — اختر صورة من معرضك', e:'Camera is not available - pick a photo from your gallery'},
