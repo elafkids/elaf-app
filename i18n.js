@@ -150,8 +150,6 @@
     const bar=$('qBar'); if(bar) bar.onclick=(e)=>{ const a=ensureAudio(); if(!a.duration)return; const r=bar.getBoundingClientRect(); const x=1-((e.clientX-r.left)/r.width); a.currentTime=Math.max(0,Math.min(a.duration,x*a.duration)); };
     document.querySelectorAll('[data-qtab]').forEach(b=>b.onclick=()=>{ qtab=b.dataset.qtab; if(qtab!=='pod')podShow=null; if(qtab!=='taw'){ tawCol=null; } document.querySelectorAll('[data-qtab]').forEach(x=>x.classList.toggle('on',x===b)); render(); });
     const btn=$('quranBtn'); if(btn) btn.onclick=openQuran;
-    const lb=$('listenBtn'); if(lb) lb.onclick=openListenSheet;
-    const mb=$('moreBtn'); if(mb) mb.onclick=openMoreSheet;
     const top=$('quranTopBtn'); if(top) top.onclick=openQuran;
     const pb=$('podBtn'); if(pb) pb.onclick=openPodcasts;
     const tw=$('tawBtn'); if(tw) tw.onclick=openTaw;
@@ -508,7 +506,13 @@
     '📥 إلغاء الأرشفة': {g:'📥 إلغاء الأرشفة', e:'📥 Unarchive chat'},
     'اتعلمت كغير مقروء': {g:'اتعلمت كغير مقروءة', e:'Marked as unread'},
     'اتأرشفت': {g:'اتأرشفت', e:'Archived'},
-    'رجعت للقائمة': {g:'رجعت للقائمة', e:'Back in your list'}
+    'رجعت للقائمة': {g:'رجعت للقائمة', e:'Back in your list'},
+    'نوتتك': {g:'نوتتك', e:'Your note'},
+    'تظهر فوق صورتك لأصحابك لمدة ٢٤ ساعة': {g:'تظهر فوق صورتك لأصحابك لمدة ٢٤ ساعة', e:'Shows above your photo to your friends for 24 hours'},
+    'حفظ النوتة': {g:'حفظ النوتة', e:'Save note'},
+    'مسح النوتة': {g:'مسح النوتة', e:'Clear note'},
+    'اتحفظت النوتة': {g:'اتحفظت النوتة', e:'Note saved'},
+    'اتمسحت النوتة': {g:'اتمسحت النوتة', e:'Note cleared'}
   };
   var PH = {
     'اكتب رسالة...': {g:'اكتب رسالة...', e:'Type a message...'},
