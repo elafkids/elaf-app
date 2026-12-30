@@ -1838,7 +1838,7 @@ msgs.sort(function(a,b){ return String(a.server_created_at||a.client_created_at|
 }
 setInterval(()=>{flushPending();},15000);
 try{window.addEventListener('online',()=>{hideOffline();flushPending();});window.addEventListener('offline',()=>showOffline());if(!navigator.onLine)showOffline();}catch(e){}
-async function pushMessage(fields){if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,once:!!fields.once,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){const net=!navigator.onLine||/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(error.message||'');if(net){row._pending=true;row.server_created_at=row.client_created_at;pendingQueue.push(row);savePending();msgs.push(row);renderMessages();scrollBottom();toast(tr('مفيش نت — الرسالة هتتبعت لوحدها أول ما يرجع'),3200);return;}toast('مش اتبعتت: '+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}}
+async function pushMessage(fields){if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,once:!!fields.once,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){if(/muted_by_admin/i.test(error.message||'')){toast(tr('إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة'),4500);return;}const net=!navigator.onLine||/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(error.message||'');if(net){row._pending=true;row.server_created_at=row.client_created_at;pendingQueue.push(row);savePending();msgs.push(row);renderMessages();scrollBottom();toast(tr('مفيش نت — الرسالة هتتبعت لوحدها أول ما يرجع'),3200);return;}toast('مش اتبعتت: '+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}}
 async function compress(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});const max=1280;const r=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',0.82));}
 async function sendVideo(file){
 if(!current)return;
@@ -3438,7 +3438,7 @@ current.avatar_url=url; sh.remove(); await loadChats(); refreshChatHeader(); toa
 };
 inp.click();
 };
-var list=$('#giList');
+var list=sh.querySelector('#giList');
 var mutedSet=new Set();
 try{ var mm2=await sb.from('conversation_members').select('user_id,muted_by_admin').eq('conversation_id',current.conversation_id); (mm2.data||[]).forEach(function(x){ if(x.muted_by_admin) mutedSet.add(x.user_id); }); }catch(e){}
 mem.forEach(function(g){
@@ -3449,7 +3449,7 @@ row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})
 row.onclick=function(){ openMemberSheet(g,isAdmin,mutedSet); };
 list.appendChild(row);
 });
-if(isAdmin&&$('#giAdd'))$('#giAdd').onclick=function(){sh.remove();openAddMembers();};
+if(isAdmin&&sh.querySelector('#giAdd'))sh.querySelector('#giAdd').onclick=function(){sh.remove();openAddMembers();};
 $('#giLeave').onclick=async function(){var x=await sb.rpc('leave_group',{p_conv:current.conversation_id});if(x.error)return toast(x.error.message);sh.remove();current=null;$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');await loadChats();toast(tr('خروج من المجموعة'));};
 }
 async function openMemberSheet(g,iAmAdmin,mutedSet){
@@ -3463,13 +3463,13 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px"><div style="width:56px;height:56px">'+avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color},'av')+'</div>'
 +'<div style="flex:1"><div style="font-weight:900;font-size:15px">'+esc(g.display_name||'')+'</div><div style="font-size:12px;color:var(--muted)">@'+esc(g.username||'')+' '+roleLine+muteLine+'</div></div></div>'
 +'<div id="gmActs"></div>'
-+'<button id="gmClose" style="width:100%;margin-top:4px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
++'<button id="gmClose" style="width:100%;margin-top:4px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 sh.querySelector('#gmClose').onclick=function(){sh.remove();};
 var acts=sh.querySelector('#gmActs');
 function addBtn(txt,bg,fg,fn){
 var b=el('button','');b.textContent=txt;
-b.style.cssText='width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:'+bg+';color:'+fg;
+b.style.cssText='width:100%;margin-bottom:8px;border:1px solid var(--line);border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:'+bg+';color:'+fg;
 b.onclick=fn;acts.appendChild(b);return b;
 }
 function reopen(){ sh.remove(); try{ openGroupInfo(); }catch(e){} }
@@ -3481,7 +3481,7 @@ toast(!isAdm?tr('بقى مشرف'):tr('اتشال من الإشراف'),1800);
 try{ await loadGroupMembers(current.conversation_id); }catch(e){}
 reopen();
 });
-addBtn(isMuted?tr('شيل الكتم'):tr('اكتم العضو'),'#F5F5FA','var(--ink)',async function(){
+addBtn(isMuted?tr('شيل الكتم'):tr('اكتم العضو'),'var(--card,#fff)','var(--ink)',async function(){
 var r=await sb.rpc('group_set_muted',{p_conv:current.conversation_id,p_user:g.user_id,p_muted:!isMuted});
 if(r.error) return toast(r.error.message,4000);
 toast(!isMuted?tr('العضو اتكتم'):tr('الكتم اتشال'),1800);
