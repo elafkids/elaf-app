@@ -1670,22 +1670,41 @@ ${mine?'<button data-del style="width:100%;border:0;background:#fff;padding:14px
 const eb=sheet.querySelector('[data-edit]');
 if(eb) eb.onclick=async()=>{
 sheet.remove();
-const next=prompt('عدّل رسالتك:',m.body||'');
-if(next===null) return;
-const t=next.trim(); if(!t) return;
-const{error}=await sb.from('messages').update({body:t,edited_at:new Date().toISOString()}).eq('id',m.id);
-if(error) return toast('مش قادر أعدّل: '+error.message);
-const row=msgs.find(x=>x.id===m.id); if(row){row.body=t;row.edited_at=new Date().toISOString();renderMessages();scrollBottom();}
+var ed=el('div','sheet');
+ed.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('عدّل رسالتك')+'</h4>'
++'<textarea id="edTa" rows="3" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:var(--card,#fff);color:var(--ink);resize:vertical"></textarea>'
++'<button id="edSave" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:15px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff">'+tr('حفظ')+'</button>'
++'<button id="edCancel" style="width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إلغاء')+'</button></div>';
+document.body.appendChild(ed); ed.onclick=function(e){if(e.target===ed) ed.remove();};
+var ta=ed.querySelector('#edTa'); ta.value=m.body||''; setTimeout(function(){try{ta.focus();}catch(e){}},140);
+ed.querySelector('#edCancel').onclick=function(){ed.remove();};
+ed.querySelector('#edSave').onclick=async function(){
+var t=(ta.value||'').trim(); if(!t) return toast(tr('الرسالة فاضية'));
+var b2=ed.querySelector('#edSave'); b2.textContent='...';
+var r2=await sb.from('messages').update({body:t,edited_at:new Date().toISOString()}).eq('id',m.id);
+if(r2.error){ b2.textContent=tr('حفظ'); return toast('مش قادر أعدّل: '+r2.error.message); }
+ed.remove();
+var row=msgs.find(x=>x.id===m.id); if(row){row.body=t;row.edited_at=new Date().toISOString();renderMessages();scrollBottom();}
 toast('اتعدّلت ✅',1800);
+};
 };
 const db=sheet.querySelector('[data-del]');
 if(db) db.onclick=async()=>{
 sheet.remove();
-if(!confirm('تحذف الرسالة للطرفين؟')) return;
-const{error}=await sb.from('messages').delete().eq('id',m.id);
-if(error) return toast('مش قادر أحذف: '+error.message);
+var cf=el('div','sheet');
+cf.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('تحذف الرسالة للطرفين؟')+'</h4>'
++'<div style="font-size:13px;color:var(--muted);margin:6px 0 14px">'+tr('هتتشال عندك وعند الطرف التاني.')+'</div>'
++'<button id="dlYes" style="width:100%;border:0;background:#C2175B;color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('حذف')+'</button>'
++'<button id="dlNo" style="width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إلغاء')+'</button></div>';
+document.body.appendChild(cf); cf.onclick=function(e){if(e.target===cf) cf.remove();};
+cf.querySelector('#dlNo').onclick=function(){cf.remove();};
+cf.querySelector('#dlYes').onclick=async function(){
+cf.remove();
+var r3=await sb.from('messages').delete().eq('id',m.id);
+if(r3.error) return toast('مش قادر أحذف: '+r3.error.message);
 msgs=msgs.filter(x=>x.id!==m.id); renderMessages();
 toast('اتحذفت',1800);
+};
 };
 var slb=sheet.querySelector('[data-sel]');
 if(slb){ slb.textContent='☑️ '+tr('تحديد رسائل'); slb.onclick=()=>{ sheet.remove(); startSel(m); }; }
@@ -2300,7 +2319,7 @@ callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;stopRingT
 $('#callOverlay').classList.add('hidden');
 const label=kind==='video'?'📹 مكالمة فيديو':'📞 مكالمة صوتية';
 if(wasActive&&conv)logCall(conv,label+' · '+fmtCall(dur));
-else if(prev==='calling'&&conv&&reason!=='declined-by-me')logCall(conv,'📞 مكالمة فايتة');
+else if(prev==='calling'&&conv&&reason!=='declined-by-me')logCall(conv,reason==='declined'?'📞 مكالمة مرفوضة':'📞 مكالمة ملغية');
 else if(prev==='incoming'&&conv&&reason==='no-answer')logCall(conv,'📞 مكالمة فايتة');
 }
 function startRing(){
