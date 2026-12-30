@@ -22,3 +22,11 @@
 12. حدود حجم الملفات في التخزين: `avatars` = 5MB، `media` = 50MB، `status_media` = 50MB (بدون تقييد أنواع، حتى لا نكسر رفع أي نوع شغال).
 
 > ملاحظة: كل ما سبق إضافي (additive). لم يُحذف أو يُعدّل أي جدول أو دالة قائمة.
+
+## 2026-12-30 — Channels (broadcast lists)
+Applied to the live project.
+- `conversations`: added `is_channel boolean not null default false`, `channel_public boolean not null default false`, `channel_about text`.
+- `messages` INSERT policy `msg_insert` replaced (it was: `sender_id = auth.uid() AND is_member(conversation_id)`). The new check keeps that and adds: for a channel conversation, the sender must have `role = 'admin'` in `conversation_members`. Non-channel conversations behave exactly as before. Verified: admin insert 201, non-member insert 403, member-without-admin insert 403, member read 200.
+- New functions: `create_channel(p_title, p_public)` (creates the conversation, makes the caller admin), `join_channel(p_conv)` (public channels only, joins as member), `channel_set_role(p_conv, p_user, p_admin)` (admins only), `list_public_channels()` (discovery list).
+- If a function is not found right after creation, run `notify pgrst, 'reload schema';` — the REST layer caches function signatures.
+- Prepared SQL kept at `migrations/2026-12-30_channels.sql`.
