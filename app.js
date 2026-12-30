@@ -2634,6 +2634,18 @@ sh.querySelector('#mtJoinGo').onclick=function(){ sh.remove(); mtStart(id,title,
 function joinCallChannel(){
 if(!me)return;
 try{ if(window.AndroidRing&&me.id) window.AndroidRing.start(me.id); }catch(e){}
+try{
+if(window.AndroidRing&&window.AndroidRing.fcm){
+var reg=function(){
+try{
+var tk=window.AndroidRing.fcm();
+if(tk&&tk.length>20){ sb.rpc('register_device_token',{p_token:tk,p_platform:'android'}).then(function(){}).catch(function(){}); return true; }
+}catch(e){}
+return false;
+};
+if(!reg()){ var tries=0; var iv=setInterval(function(){ tries++; if(reg()||tries>10) clearInterval(iv); },6000); }
+}
+}catch(e){}
 if(callCh){try{sb.removeChannel(callCh);}catch(e){}}
 callCh=sb.channel('callu:'+me.id,{config:{broadcast:{self:false}}});
 callCh.on('broadcast',{event:'call'},({payload})=>{try{onCallSignal(payload);}catch(e){console.warn('call',e);}});
