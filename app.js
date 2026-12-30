@@ -282,7 +282,8 @@ vd.src=u; vd.playsInline=true; vd.autoplay=true; vd.setAttribute('playsinline','
 vd.style.width='100%'; vd.style.maxHeight='100%'; vd.style.borderRadius='16px';
 vd.onended=()=>{ stStopTimer(); stNext(); };
 inner.appendChild(vd);
-try{ vd.play(); }catch(e){}
+try{ var pr=vd.play(); if(pr&&pr.catch) pr.catch(function(){ vd.controls=true; }); }catch(e){ vd.controls=true; }
+vd.onclick=function(){ if(vd.paused) vd.play(); else vd.pause(); };
 } else if(u){ const im=document.createElement('img'); im.src=u; im.alt=''; inner.appendChild(im); }
 } else {
 inner.innerHTML='<div class="sttext">'+esc(st.emoji||'')+' '+esc(st.text||'')+'</div>';
