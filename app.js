@@ -1125,11 +1125,11 @@ var ms=document.getElementById('msgs'); if(!ms||!ms.parentNode) return;
 var bar=document.getElementById('msgSelBar');
 if(!bar){ bar=document.createElement('div'); bar.id='msgSelBar'; ms.parentNode.insertBefore(bar, ms); }
 if(!msgSelMode){ bar.style.display='none'; bar.innerHTML=''; return; }
-bar.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card,#fff);border-bottom:1px solid var(--line)';
+bar.style.cssText='display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--card,#fff);border-bottom:1px solid var(--line);overflow-x:auto';
 bar.innerHTML='<div style="flex:1;font-size:13px;font-weight:900;color:var(--ink)">'+msgSelSet.size+' '+tr('محدد')+'</div>'
-+'<button data-s="copy" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink)">📋 '+tr('نسخ')+'</button>'
-+'<button data-s="star" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink)">⭐ '+tr('نجمة')+'</button>'
-+'<button data-s="del" style="border:0;background:#FFF0F4;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--pink)">🗑 '+tr('حذف من عندي')+'</button>'
++'<button data-s="copy" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink)">📋 '+tr('نسخ')+'</button>'
++'<button data-s="star" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink)">⭐ '+tr('نجمة')+'</button>'
++'<button data-s="del" style="border:0;background:#FFF0F4;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--pink)">🗑 '+tr('حذف من عندي')+'</button>'
 +'<button data-s="x" style="border:0;background:transparent;color:var(--muted);font-size:17px;padding:4px 6px">✕</button>';
 bar.querySelector('[data-s="copy"]').onclick=selCopy;
 bar.querySelector('[data-s="star"]').onclick=selStar;
