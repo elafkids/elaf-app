@@ -996,7 +996,7 @@ if(sv.parentNode)sv.parentNode.insertBefore(fb,sv);
 });
 if('IntersectionObserver' in window){try{new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting)forcePaint();});},{threshold:.15}).observe(sv);}catch(x){}}
 setTimeout(forcePaint,700);
-}else if(m.kind==='text'&&m.media_url&&/\.(mp4|webm|mov|m4v)$/i.test(m.media_url)){b.innerHTML=gq+qq+`<video class="photo" src="${esc(m.media_url)}" controls playsinline preload="metadata"></video><span class="t">${clockOf(m.server_created_at)}</span>`;}else if(m.kind==='image'){b.innerHTML=gq+qq+`<img class="photo" src="${esc(m.media_url)}" alt=""><span class="t">${clockOf(m.server_created_at)}</span>`;b.querySelector('img').onclick=()=>{$('#lbImg').src=m.media_url;$('#lightbox').classList.remove('hidden');};}else if(m.kind==='voice'){b.innerHTML=gq+qq+`<div class="voice"><button data-play>▶</button><div class="wave">${Array.from({length:18},()=>`<i style="height:${4+Math.round(Math.random()*14)}px"></i>`).join('')}</div><div class="vdur">${fmtDur(m.duration_ms)}</div><button data-spd style="width:auto;padding:0 8px;border-radius:10px;font-size:11px;font-weight:800">${voiceRate}×</button></div><span class="t">${clockOf(m.server_created_at)}</span>`;b.querySelector('[data-play]').onclick=(ev)=>playVoice(ev.currentTarget,m.media_url);const spd=b.querySelector('[data-spd]');if(spd)spd.onclick=(ev)=>{ev.stopPropagation();voiceRate=voiceRate===1?1.5:(voiceRate===1.5?2:1);if(audioEl)audioEl.playbackRate=voiceRate;spd.textContent=voiceRate+'×';toast('سرعة التشغيل '+voiceRate+'×',1500);};}else{b.innerHTML=gq+qq+linkify(m.body||'')+(m.edited_at?'<span style="font-size:10.5px;opacity:.7;margin-inline-end:4px">'+tr('تم التعديل')+'</span>':'')+`<span class="t">${clockOf(m.server_created_at)}</span>`;}b.dataset.mid=m.id;b.ondblclick=()=>react(m.id,'❤️');let holdTimer=null;let sx=0,sy=0,sw=false;
+}else if(m.kind==='text'&&m.media_url&&/\.(mp4|webm|mov|m4v)$/i.test(m.media_url)){b.innerHTML=gq+qq+`<video class="photo" src="${esc(m.media_url)}" controls playsinline preload="metadata"></video><span class="t">${clockOf(m.server_created_at)}</span>`;}else if(m.kind==='image'){b.innerHTML=gq+qq+`<img class="photo" src="${esc(m.media_url)}" alt=""><span class="t">${clockOf(m.server_created_at)}</span>`;b.querySelector('img').onclick=()=>{$('#lbImg').src=m.media_url;$('#lightbox').classList.remove('hidden');};}else if(m.kind==='voice'){b.innerHTML=gq+qq+`<div class="voice"><button data-play>▶</button><div class="wave">${Array.from({length:18},()=>`<i style="height:${4+Math.round(Math.random()*14)}px"></i>`).join('')}</div><div class="vdur">${fmtDur(m.duration_ms)}</div><button data-spd style="width:auto;padding:0 8px;border-radius:10px;font-size:11px;font-weight:800">${voiceRate}×</button></div><span class="t">${clockOf(m.server_created_at)}</span>`;b.querySelector('[data-play]').onclick=(ev)=>playVoice(ev.currentTarget,m.media_url);const spd=b.querySelector('[data-spd]');if(spd)spd.onclick=(ev)=>{ev.stopPropagation();voiceRate=voiceRate===1?1.5:(voiceRate===1.5?2:1);if(audioEl)audioEl.playbackRate=voiceRate;spd.textContent=voiceRate+'×';toast('سرعة التشغيل '+voiceRate+'×',1500);};}else{b.innerHTML=gq+qq+linkify(m.body||'')+(m.edited_at?'<span style="font-size:10.5px;opacity:.7;margin-inline-end:4px">'+tr('تم التعديل')+'</span>':'')+`<span class="t">${clockOf(m.server_created_at)}</span>`;}b.dataset.mid=m.id;if(m.fwd){var fl=document.createElement('div');fl.textContent='↪️ '+tr('تم التوجيه');fl.style.cssText='font-size:10.5px;font-weight:800;opacity:.72;margin-bottom:3px';b.insertBefore(fl,b.firstChild);}b.ondblclick=()=>react(m.id,'❤️');let holdTimer=null;let sx=0,sy=0,sw=false;
 b.addEventListener('touchstart',(e)=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;sw=false;},{passive:true});
 b.addEventListener('touchmove',(e)=>{const t=e.touches[0];const dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);if(dx>20&&dy<35){sw=true;b.style.transform='translateX('+Math.min(dx*0.6,70)+'px)';}},{passive:true});
 b.addEventListener('touchend',()=>{b.style.transform='';if(sw){setReply(m);sw=false;}});b.addEventListener('touchstart',()=>{holdTimer=setTimeout(()=>reactPicker(m.id),480);},{passive:true});b.addEventListener('touchend',()=>clearTimeout(holdTimer));b.addEventListener('contextmenu',(e)=>{e.preventDefault();if(msgSelMode){toggleSelMsg(m.id);return;}reactPicker(m.id);});if(starSet.has(m.id)){var stx=document.createElement('span');stx.textContent='⭐';stx.style.cssText='font-size:10px;margin-inline-start:4px;opacity:.95';var ttx=b.querySelector('.t');if(ttx)ttx.appendChild(stx);else b.appendChild(stx);}
@@ -1128,10 +1128,12 @@ if(!msgSelMode){ bar.style.display='none'; bar.innerHTML=''; return; }
 bar.style.cssText='display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--card,#fff);border-bottom:1px solid var(--line);overflow-x:auto';
 bar.innerHTML='<div style="flex:1;font-size:13px;font-weight:900;color:var(--ink)">'+msgSelSet.size+' '+tr('محدد')+'</div>'
 +'<button data-s="copy" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:#14141B">📋 '+tr('نسخ')+'</button>'
++'<button data-s="fwd" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:#14141B">↪️ '+tr('توجيه')+'</button>'
 +'<button data-s="star" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:#14141B">⭐ '+tr('نجمة')+'</button>'
 +'<button data-s="del" style="border:0;background:#FFF0F4;border-radius:12px;padding:8px 10px;flex:0 0 auto;white-space:nowrap;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--pink)">🗑 '+tr('حذف من عندي')+'</button>'
 +'<button data-s="x" style="border:0;background:transparent;color:var(--muted);font-size:17px;padding:4px 6px">✕</button>';
 bar.querySelector('[data-s="copy"]').onclick=selCopy;
+bar.querySelector('[data-s="fwd"]').onclick=openForwardPicker;
 bar.querySelector('[data-s="star"]').onclick=selStar;
 bar.querySelector('[data-s="del"]').onclick=selDelete;
 bar.querySelector('[data-s="x"]').onclick=endSel;
@@ -1179,6 +1181,40 @@ try{ await sb.from('message_hides').insert({user_id:me.id,message_id:id,conversa
 msgs=msgs.filter(function(m){return !hiddenSet.has(m.id);});
 toast(tr('اتشالوا من عندك'),1600);
 endSel();
+}
+function openForwardPicker(){
+var sh=el('div','sheet');
+var list=(chats||[]);
+sh.innerHTML='<div class="body"><h4>↪️ '+tr('توجيه لـ')+'</h4><div class="search" style="margin:0 0 8px"><span>🔎</span><input id="fwQ" placeholder="'+tr('اكتب اسم')+'"></div><div id="fwList" style="max-height:48vh;overflow:auto"></div><button data-a="no" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:#14141B">'+tr('إلغاء')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+var box=sh.querySelector('#fwList');
+function paint(q){
+q=(q||'').trim().toLowerCase();
+var rows=list.filter(function(c){return !q||((c.peer_name||'').toLowerCase().indexOf(q)>=0);}).slice(0,40);
+if(!rows.length){ box.innerHTML='<div class="hint" style="padding:10px 0">'+tr('مفيش نتايج')+'</div>'; return; }
+box.innerHTML=rows.map(function(c){
+return '<div data-cid="'+c.conversation_id+'" style="display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer"><div style="width:34px;height:34px">'+avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm')+'</div><div style="flex:1;font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.peer_name||'إيلاف')+(c.is_group?' 👥':'')+'</div></div>';
+}).join('');
+box.querySelectorAll('[data-cid]').forEach(function(r){
+r.onclick=function(){ var cid=r.getAttribute('data-cid'); sh.remove(); forwardMsgs(cid); };
+});
+}
+paint('');
+sh.querySelector('#fwQ').oninput=function(e){ paint(e.target.value); };
+}
+async function forwardMsgs(targetCid){
+var items=msgs.filter(function(m){return msgSelSet.has(m.id);});
+var ok=0;
+for(var i=0;i<items.length;i++){
+var m=items[i];
+var row={id:crypto.randomUUID(),conversation_id:targetCid,sender_id:me.id,kind:m.kind,body:m.body,media_url:m.media_url,duration_ms:m.duration_ms||null,reply_to_id:null,client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced',fwd:true};
+try{ var r=await sb.from('messages').insert(row); if(!r.error) ok++; }catch(e){}
+}
+endSel();
+toast(ok?(tr('اتوجهت ✅')+' ('+ok+')'):tr('مش قادر أوجّه'),1800);
+try{ loadChats(); }catch(e){}
 }
 function moreActions(m){
 const when=new Date(m.server_created_at||m.client_created_at||Date.now()).toLocaleString('ar-EG');
