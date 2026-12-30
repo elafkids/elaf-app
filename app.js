@@ -1378,6 +1378,8 @@ await pushMessage({kind:'text',body:'🎥 فيديو',media_url:'media/'+path});
 }
 async function sendFile(file){
 if(!current)return;
+const MAXF=50*1024*1024;
+if(file.size>MAXF)return toast('الملف كبير. أقصى حجم ٥٠ ميجا.',4500);
 toast('بنرفع الملف...',1500);
 try{
 const safe=(file.name||'file').replace(/[^\w.\-\u0600-\u06FF]+/g,'_').slice(-60);
@@ -1388,7 +1390,7 @@ const{data:pub}=sb.storage.from('media').getPublicUrl(path);
 await pushMessage({kind:'file',media_url:'media/'+path,body:file.name||safe});
 }catch(e){toast('الملف مش اترفع: '+(e.message||''));}
 }
-async function sendPhoto(file){if(!current)return;toast('بنرفع الصورة...',1500);try{const blob=await compress(file);const path=current.conversation_id+'/'+crypto.randomUUID()+'.jpg';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'image',media_url:'media/'+path,once:pendingOnce});pendingOnce=false;}catch(e){toast('الصورة مش اترفعت: '+(e.message||''));}}
+async function sendPhoto(file){if(!current)return;if(file.size>50*1024*1024)return toast('الصورة كبيرة. أقصى حجم ٥٠ ميجا.',4500);toast('بنرفع الصورة...',1500);try{const blob=await compress(file);const path=current.conversation_id+'/'+crypto.randomUUID()+'.jpg';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'image',media_url:'media/'+path,once:pendingOnce});pendingOnce=false;}catch(e){toast('الصورة مش اترفعت: '+(e.message||''));}}
 $('#locBtn')&&($('#locBtn').onclick=()=>{
 if(!navigator.geolocation) return toast('الجهاز ده مش بيدعم تحديد الموقع');
 toast('بنجيب موقعك...',2000);
