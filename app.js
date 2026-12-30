@@ -1122,8 +1122,8 @@ toast(tr('اتشالت من عندك'),1600);
 }
 function renderSelBar(){
 var ms=document.getElementById('msgs'); if(!ms||!ms.parentNode) return;
-var bar=document.getElementById('selBar');
-if(!bar){ bar=document.createElement('div'); bar.id='selBar'; ms.parentNode.insertBefore(bar, ms); }
+var bar=document.getElementById('msgSelBar');
+if(!bar){ bar=document.createElement('div'); bar.id='msgSelBar'; ms.parentNode.insertBefore(bar, ms); }
 if(!msgSelMode){ bar.style.display='none'; bar.innerHTML=''; return; }
 bar.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card,#fff);border-bottom:1px solid var(--line)';
 bar.innerHTML='<div style="flex:1;font-size:13px;font-weight:900;color:var(--ink)">'+msgSelSet.size+' '+tr('محدد')+'</div>'
