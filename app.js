@@ -141,7 +141,7 @@ function paintStatusPriv(){var e=document.getElementById('stPrivLabel');if(e)e.t
 async function loadStatusAudience(){
 try{
 var r=await sb.from('status_audience').select('mode,ids').eq('user_id',me.id).maybeSingle();
-if(r&&r.data)stAudience={mode:r.data.mode||'friends',ids:r.data.ids||[]};
+if(r&&r.data){var mm=r.data.mode||'friends';if(mm==='all')mm='everyone';stAudience={mode:mm,ids:r.data.ids||[]};}
 }catch(e){}
 paintStatusPriv();
 }
