@@ -230,6 +230,38 @@ if(!t) return;
 e.preventDefault(); e.stopPropagation();
 if(t.id==='listenBtn') openListenSheet(); else openMoreSheet();
 },true);
+function openEditName(){
+var sh=el('div','sheet');
+var cur=((myProfile||{}).display_name||'');
+sh.innerHTML='<div class="body"><h4>'+tr('عدّل اسمك')+'</h4>'
++'<input id="dnInp" maxlength="30" value="'+esc(cur)+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:16px;font-weight:800;background:var(--card);color:var(--ink)">'
++'<div id="dnErr" style="color:#E23D5B;font-size:12.5px;font-weight:800;min-height:18px;margin:7px 2px"></div>'
++'<button id="dnSave" class="btn" style="width:100%">'+tr('حفظ')+'</button>'
++'<button id="dnCancel" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+var inp=sh.querySelector('#dnInp'),err=sh.querySelector('#dnErr');
+function bad(m){err.textContent=tr(m);}
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#dnCancel').onclick=function(){ sh.remove(); };
+sh.querySelector('#dnSave').onclick=async function(){
+var v=(inp.value||'').replace(/\s+/g,' ').trim();
+if(v.length<2){bad('الاسم قصير');return;}
+if(v.length>30){bad('الاسم طويل');return;}
+if(!me){return;}
+this.disabled=true;
+try{
+const{error}=await sb.from('profiles').update({display_name:v}).eq('id',me.id);
+if(error){bad(error.message);this.disabled=false;return;}
+myProfile=myProfile||{};myProfile.display_name=v;
+var n=document.getElementById('meName');if(n)n.textContent=v;
+try{await loadChats();}catch(e){}
+toast(tr('الاسم اتغير ✓'),2000);
+sh.remove();
+}catch(e){bad('مش قدرنا نحفظ، جرب تاني');this.disabled=false;}
+};
+setTimeout(function(){try{inp.focus();inp.setSelectionRange(cur.length,cur.length);}catch(e){}},120);
+}
+try{var enb=document.getElementById('editNameBtn');if(enb)enb.onclick=openEditName;var mnn=document.getElementById('meName');if(mnn)mnn.onclick=openEditName;}catch(e){}
 function openSecurity(){
 var sh=el('div','sheet');
 var cur=myProfile||{};
@@ -1876,10 +1908,42 @@ btn.textContent=t.enabled?'📷':'🚫';
 const l=document.querySelector('[data-clabel]');if(l)l.textContent=t.enabled?'الكاميرا':'الكاميرا مقفولة';
 const lv=$('#localVideo');if(lv)lv.style.opacity=t.enabled?'1':'.25';
 }
+function iosRouteSheet(){
+let m=document.getElementById('iosRoute');
+if(!m){
+m=document.createElement('div');
+m.id='iosRoute';
+m.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(10,10,20,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+m.innerHTML='<div style="background:#fff;color:#14141B;border-radius:24px;padding:20px;max-width:420px;width:100%;font-family:inherit;direction:rtl;box-shadow:0 20px 50px rgba(0,0,0,.3)">'
++'<div style="font-size:18px;font-weight:900;margin-bottom:8px">'+tr('الصوت في الأذن على الآيفون')+'</div>'
++'<div style="font-size:14.5px;line-height:1.95;color:#3a3a48">'+tr('الآيفون مش بيسمح للتطبيق يغيّر مسار الصوت لوحده في المكالمة. عشان تسمع في الأذن: افتح مركز التحكم (اسحب من أعلى يمين الشاشة) واختار مسار الصوت، أو وصّل سماعة سلك أو بلوتوث.')+'</div>'
++'<button id="iosRouteOk" style="margin-top:16px;width:100%;padding:14px;border:0;border-radius:16px;color:#fff;font-weight:800;font-size:16px;background:linear-gradient(95deg,#EC1B6E,#E00050)">'+tr('تمام')+'</button></div>';
+document.body.appendChild(m);
+m.querySelector('#iosRouteOk').onclick=()=>m.remove();
+m.onclick=(e)=>{if(e.target===m)m.remove();};
+}
+m.style.display='flex';
+}
 async function toggleSpeaker(btn){
 const a=$('#remoteAudio');if(!a)return;
 const label=document.querySelector('[data-slabel]');
-if(!('setSinkId' in HTMLMediaElement.prototype)){toast('جهازك مش بيسمح بالتبديل من المتصفح. استخدم زرار الصوت في التليفون.',4200);return;}
+if(!('setSinkId' in HTMLMediaElement.prototype)){
+var routed=false;
+try{
+if(navigator.audioSession){
+navigator.audioSession.type = spkOn ? 'play-and-record' : 'playback';
+routed=true;
+}
+}catch(e){}
+if(routed){
+spkOn=!spkOn;btn.classList.toggle('off',!spkOn);btn.textContent=spkOn?'🔊':'🔈';
+if(label)label.textContent=spkOn?tr('سماعة'):tr('أذن');
+toast(spkOn?tr('الصوت على السماعة'):tr('الصوت على الأذن'),2000);
+return;
+}
+iosRouteSheet();
+return;
+}
 try{
 if(spkOn){
 const outs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');
