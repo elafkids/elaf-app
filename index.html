@@ -100,9 +100,11 @@ body.dark .selbar button{background:#1C1C22;color:#F4F4F6}
 .search input{flex:1;border:0;background:transparent;outline:none;font-size:15px}
 .accSec{margin:0 16px 16px;background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .accSecH{font-size:11.5px;font-weight:900;color:var(--muted);margin:0 22px 7px}
-.accSec>.btn{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);text-align:start;justify-content:flex-start;padding:15px 16px;font-family:inherit;font-weight:800;font-size:14.5px;box-shadow:none}
-.accSec>.btn:first-child{border-top:0}
-.accSec>.btn.accDanger{color:#E23D5B}
+.accSec .accItem{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:15px 16px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);text-align:start;font-family:inherit;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:none}
+.accSec .accItem:first-child{border-top:0}
+.accSec .accItem.accDanger{color:#E23D5B}
+body.dark .accSec .accItem{background:transparent;color:#F4F4F6}
+body.dark .accSec .accItem.accDanger{color:#FF6B85}
 .accLang{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line)}
 .accLang>button{flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer;background:transparent;color:var(--ink)}
 .activeRow{display:flex;gap:16px;overflow-x:auto;padding:12px 14px 10px;scrollbar-width:none;min-height:118px;align-items:flex-start}
@@ -502,19 +504,19 @@ body.dark .q-item:active{background:#22222C}
 </div>
 <div class="accSecH">الحساب</div>
 <div class="accSec">
-<button class="btn" id="secBtn">🔐 الأمان والحساب</button>
-<button class="btn accDanger" id="logoutBtn">خروج</button>
+<button class="accItem" id="secBtn">🔐 الأمان والحساب</button>
+<button class="accItem accDanger" id="logoutBtn">خروج</button>
 </div>
 <div class="accSecH">استمع</div>
 <div class="accSec">
-<button class="btn" id="quranBtn">🎧 اسمع قرآن</button>
-<button class="btn" id="podBtn">🎙 بودكاست مشهورين</button>
-<button class="btn" id="tawBtn">🎵 تواشيح وابتهالات</button>
+<button class="accItem" id="quranBtn">🎧 اسمع قرآن</button>
+<button class="accItem" id="podBtn">🎙 بودكاست مشهورين</button>
+<button class="accItem" id="tawBtn">🎵 تواشيح وابتهالات</button>
 </div>
 <div class="accSecH">الإشعارات والمظهر</div>
 <div class="accSec">
-<button class="btn" id="pushBtn">🔔 تشغيل الإشعارات</button>
-<button class="btn" id="themeBtn">🌙 الوضع الليلي</button>
+<button class="accItem" id="pushBtn">🔔 تشغيل الإشعارات</button>
+<button class="accItem" id="themeBtn">🌙 الوضع الليلي</button>
 <div class="accLang">
 <button data-lang="ar">عربي مصري</button>
 <button data-lang="g">عربي خليجي</button>
