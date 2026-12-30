@@ -2633,6 +2633,7 @@ sh.querySelector('#mtJoinGo').onclick=function(){ sh.remove(); mtStart(id,title,
 }
 function joinCallChannel(){
 if(!me)return;
+try{ if(window.AndroidRing&&me.id) window.AndroidRing.start(me.id); }catch(e){}
 if(callCh){try{sb.removeChannel(callCh);}catch(e){}}
 callCh=sb.channel('callu:'+me.id,{config:{broadcast:{self:false}}});
 callCh.on('broadcast',{event:'call'},({payload})=>{try{onCallSignal(payload);}catch(e){console.warn('call',e);}});
