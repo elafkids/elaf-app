@@ -4039,16 +4039,42 @@ await loadChats();toast(tr('اتحذفت القناة'));
 };
 };
 }
+async function openAlbum(cid){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>🖼 '+tr('ألبوم الصور')+'</h4><div id="albGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:60vh;overflow:auto;margin-top:6px"><div style="grid-column:1/4;font-size:13px;color:var(--muted)">'+tr('بنحمّل...')+'</div></div><button id="albClose" style="width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#albClose').onclick=function(){ sh.remove(); };
+try{
+var r=await sb.from('messages').select('id,media_url,kind,server_created_at').eq('conversation_id',cid).eq('kind','image').order('server_created_at',{ascending:false}).limit(120);
+var rows=(r&&r.data)||[];
+var g=sh.querySelector('#albGrid');
+if(!rows.length){ g.innerHTML='<div style="grid-column:1/4;font-size:13px;color:var(--muted)">'+tr('مفيش صور في المحادثة دي لسه')+'</div>'; return; }
+var urls=rows.map(function(x){ return x.media_url; });
+try{ await signMsgs(rows); }catch(e){}
+g.innerHTML='';
+rows.forEach(function(x){
+var u=x.media_url; if(!u) return;
+var d=document.createElement('div');
+d.style.cssText='position:relative;padding-top:100%;border-radius:10px;overflow:hidden;background:rgba(127,127,127,.15)';
+var img=document.createElement('img');
+img.src=u; img.loading='lazy';
+img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+img.onclick=function(){ try{ openImage(u); }catch(e){} };
+d.appendChild(img); g.appendChild(d);
+});
+}catch(e){ toast(String(e.message||e),3500); }
+}
 async function openGroupInfo(){
 if(!current||!current.is_group)return;
 var r=await sb.rpc('group_members',{p_conv:current.conversation_id});
 var mem=r.data||[];var mineRow=mem.filter(function(x){return x.user_id===me.id;})[0]||{};var isAdmin=mineRow.role==='admin';
 var sh=el('div','sheet');
-sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+'<button id="giAlbum" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🖼 '+tr('ألبوم الصور')+'</button>'+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
 (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
 (isAdmin?'<button id="giInvite" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔗 '+tr('رابط دعوة')+'</button>':'')+'<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 var giW=sh.querySelector('#giWall'); if(giW) giW.onclick=function(){ sh.remove(); openWallpaperPicker(); };
+var giA=sh.querySelector('#giAlbum'); if(giA) giA.onclick=function(){ sh.remove(); openAlbum(current.conversation_id); };
 var giI=sh.querySelector('#giInvite'); if(giI) giI.onclick=function(){ inviteSheet(current); };
 var giR=sh.querySelector('#giRename'); if(giR) giR.onclick=async function(){
 var v=await askText(tr('اسم المجموعة'),current.peer_name||'',tr('حفظ'));
