@@ -177,6 +177,11 @@
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
   var L = {
+    'صورة الحالة':     {g:'صورة الحالة', e:'Status photo'},
+    'صوّر':            {g:'صوّر', e:'Capture'},
+    'الكاميرا مش متاحة — اختار صورة من معرضك': {g:'الكاميرا مو متاحة — اختر صورة من معرضك', e:'Camera is not available - pick a photo from your gallery'},
+    'الكاميرا التانية مش متاحة': {g:'الكاميرا الثانية مو متاحة', e:'The other camera is not available'},
+    'مش عرفنا ناخد الصورة، جرّب تاني': {g:'ما عرفنا ناخذ الصورة، جرب مرة ثانية', e:'We could not take the photo - try again'},
     'مش قادر أنشر: ': {g:'ما أقدر أنشر: ', e:'I cannot publish: '},
     'مفيش كاميرا في المكالمة دي.': {g:'ما فيه كاميرا في المكالمة هذي.', e:'No camera in this call.'},
     'مفيش مخرج صوت تاني متاح على الجهاز ده.': {g:'ما فيه مخرج صوت ثاني متاح على الجهاز هذا.', e:'No other audio output is available on this device.'},
