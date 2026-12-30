@@ -744,7 +744,60 @@ try{ await pushMessage({kind:'text', body:'📍 موقعي: '+url}); toast('ات
 catch(e){ toast('مش قادر أبعت الموقع'); }
 },()=>toast('مش قادر أجيب موقعك. اسمح بالموقع وجرب تاني.'),{enableHighAccuracy:true,timeout:10000,maximumAge:0});
 });
-$('#micBtn').onclick=async()=>{if(recorder&&recorder.state==='recording'){recorder.stop();return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];recStartAt=Date.now();recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm'});recorder.ondataavailable=(e)=>{if(e.data.size)recChunks.push(e.data);};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#micBtn').classList.remove('rec');$('#micBtn').textContent='🎤';const dur=Date.now()-recStartAt;const blob=new Blob(recChunks,{type:'audio/webm'});if(dur<700){toast('التسجيل قصير جدًا');return;}try{const path=current.conversation_id+'/'+crypto.randomUUID()+'.webm';const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'audio/webm'});if(error)throw error;const{data:pub}=sb.storage.from('media').getPublicUrl(path);await pushMessage({kind:'voice',media_url:'media/'+path,duration_ms:dur});}catch(e){toast('الفويس مش اترفع: '+(e.message||''));}};recorder.start();$('#micBtn').classList.add('rec');$('#micBtn').textContent='⏹';toast('بنسجل... دوس تاني عشان تبعت',2500);}catch(e){toast('محتاج إذن المايك');}};
+let recHold=false, recCancel=false, recTick=null, recStartX=0;
+function recBarShow(){
+let b=document.getElementById('recBar');
+if(!b){ b=document.createElement('div'); b.id='recBar'; b.className='recbar'; document.getElementById('app').appendChild(b); }
+b.innerHTML='<span class="dot"></span><b id="recSec">0:00</b><span id="recHint" style="flex:1;text-align:end;font-size:12.5px;color:var(--muted)">'+tr('اسحب عشان تلغي')+'</span><button id="recX" style="border:0;background:#FDE7EF;color:#C2175B;border-radius:12px;padding:7px 12px;font-family:inherit;font-weight:900">'+tr('إلغاء')+'</button>';
+b.classList.remove('hidden');
+var x=b.querySelector('#recX');
+if(x) x.onclick=function(){ recCancel=true; if(recorder&&recorder.state==='recording') recorder.stop(); };
+clearInterval(recTick);
+recTick=setInterval(function(){
+var el=document.getElementById('recSec');
+if(el&&recStartAt) el.textContent=fmtDur(Date.now()-recStartAt);
+},200);
+}
+function recBarHide(){
+clearInterval(recTick); recTick=null;
+var b=document.getElementById('recBar'); if(b) b.classList.add('hidden');
+}
+async function startHoldRec(){
+if(recorder&&recorder.state==='recording') return;
+try{
+const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+recChunks=[]; recStartAt=Date.now();
+recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm'});
+recorder.ondataavailable=(e)=>{ if(e.data.size) recChunks.push(e.data); };
+recorder.onstop=async()=>{
+stream.getTracks().forEach(t=>t.stop());
+recBarHide();
+const dur=Date.now()-recStartAt;
+const cancelled=recCancel;
+const blob=new Blob(recChunks,{type:'audio/webm'});
+if(cancelled){ toast(tr('اتلغى التسجيل'),1600); return; }
+if(dur<700){ toast(tr('التسجيل قصير جدًا'),2000); return; }
+try{
+const path=current.conversation_id+'/'+crypto.randomUUID()+'.webm';
+const{error}=await sb.storage.from('media').upload(path,blob,{contentType:'audio/webm'});
+if(error) throw error;
+await pushMessage({kind:'voice',media_url:'media/'+path,duration_ms:dur});
+}catch(e){ toast(tr('الفويس مش اترفع')+': '+(e.message||'')); }
+};
+recorder.start();
+recBarShow();
+}catch(e){ toast(tr('محتاج إذن المايك'),3000); }
+}
+$('#micBtn').addEventListener('pointerdown',(e)=>{ e.preventDefault(); recCancel=false; recStartX=e.clientX; recHold=true; startHoldRec(); });
+$('#micBtn').addEventListener('contextmenu',(e)=>e.preventDefault());
+window.addEventListener('pointermove',(e)=>{
+if(!recHold) return;
+const dx=e.clientX-recStartX;
+if(dx<-60 && !recCancel){ recCancel=true; const h=document.getElementById('recHint'); if(h){ h.textContent=tr('سيب عشان تلغي'); h.style.color='#E00050'; } }
+if(dx>-40 && recCancel){ recCancel=false; const h=document.getElementById('recHint'); if(h){ h.textContent=tr('اسحب عشان تلغي'); h.style.color=''; } }
+},{passive:true});
+window.addEventListener('pointerup',()=>{ if(!recHold) return; recHold=false; if(recorder&&recorder.state==='recording') recorder.stop(); });
+window.addEventListener('pointercancel',()=>{ if(!recHold) return; recHold=false; recCancel=true; if(recorder&&recorder.state==='recording') recorder.stop(); });
 function sendTyping(){if(!current||!typingChannel)return;if(typingStop)return;typingChannel.send({type:'broadcast',event:'typing',payload:{name:myProfile.display_name,id:me.id}});typingStop=setTimeout(()=>{typingStop=null;},2200);}
 function joinTyping(){if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}typingChannel=sb.channel('typing:'+current.conversation_id,{config:{broadcast:{self:false}}});typingChannel.on('broadcast',{event:'typing'},({payload})=>{if(!payload||payload.id===me.id)return;$('#chatStatus').innerHTML='<span class="typing-dot">يكتب...</span>';clearTimeout(typingTimer);typingTimer=setTimeout(()=>{$('#chatStatus').textContent='';},2600);});typingChannel.subscribe();}
 function subscribeAll(){if(dbChannel)sb.removeChannel(dbChannel);dbChannel=sb.channel('elaf-db').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async({new:row})=>{if(row.sender_id===me.id)return;if(current&&row.conversation_id===current.conversation_id){if(row.media_url)row.media_url=await signMedia(row.media_url);if(!msgs.some(m=>m.id===row.id)){msgs.push(row);renderMessages();scrollBottom();markRead();try{beep('msg');}catch(e){}}}else{const c=chats.find(x=>x.conversation_id===row.conversation_id);notify(row,c);}loadChats();}).on('postgres_changes',{event:'*',schema:'public',table:'reactions'},async({new:row})=>{if(!current)return;const mid=row&&row.message_id;if(!mid||!msgs.some(m=>m.id===mid))return;const{data}=await sb.from('reactions').select('*').eq('message_id',mid);rx.set(mid,data||[]);renderMessages();scrollBottom();}).subscribe((st)=>{try{setNet(st);}catch(e){}});}
