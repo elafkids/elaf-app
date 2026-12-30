@@ -27,7 +27,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -625,6 +625,53 @@ if(pv&&c){ pv.textContent=previewOf(c); pv.style.color=(v&&v.trim())?'var(--pink
 }
 function hasDraft(id){ return !!getDraft(id).trim(); }
 function previewOf(c){const dr=getDraft(c.conversation_id);if(dr&&dr.trim())return tr('مسودة')+': '+dr.slice(0,40);if(!c.last_kind)return'ابدأ الكلام';if(c.last_kind==='system')return sysText(c.last_body);if(c.last_kind==='sticker')return'ملصق';if(c.last_kind==='file')return'📄 ملف';if(c.last_kind==='contact')return'👤 جهة اتصال';if(c.last_kind==='gif')return'GIF';if(c.last_kind==='image')return'📷 صورة';if(c.last_kind==='voice')return'🎤 رسالة صوتية';return c.last_body||'';}
+var activeFriends=[];
+async function loadActive(){
+if(!sb||!myProfile) return;
+try{ var r=await sb.rpc('active_friends'); activeFriends=(r.data||[]); }catch(e){ activeFriends=[]; }
+renderActive();
+}
+function noteBubHTML(t){ t=(t||'').trim(); if(!t) return ''; return '<span class="noteBub on">'+esc(t.slice(0,30))+'</span>'; }
+function renderActive(){
+var host=document.getElementById('activeRow'); if(!host) return;
+var mp=myProfile||{}; var myNote=(mp.note||'').trim();
+var h='';
+h+='<div class="act" id="myNoteBtn"><div class="actAva">'+avaHTML(mp)+'<span class="noteBub'+(myNote?' on':'')+'">'+(myNote?esc(myNote.slice(0,30)):'✎')+'</span></div><div class="actName">'+tr('نوتتك')+'</div></div>';
+activeFriends.forEach(function(u){
+h+='<div class="act" data-uid="'+esc(u.id)+'"><div class="actAva">'+avaHTML(u)+'<i class="onDot"></i>'+noteBubHTML(u.note)+'</div><div class="actName">'+esc(u.display_name||u.username||'')+'</div></div>';
+});
+host.innerHTML=h;
+var mb=document.getElementById('myNoteBtn'); if(mb) mb.onclick=openNoteSheet;
+Array.prototype.forEach.call(host.querySelectorAll('.act[data-uid]'),function(x){
+x.onclick=async function(){
+var uid=x.getAttribute('data-uid'); if(!uid) return;
+var r=await sb.rpc('start_direct_chat',{other:uid}); if(r.error) return toast(r.error.message);
+await loadChats(); var c2=chats.find(function(y){return y.conversation_id===r.data;}); if(c2) openChat(c2);
+};
+});
+}
+function openNoteSheet(){
+var mp=myProfile||{};
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body"><h4>'+tr('نوتتك')+'</h4>'
++'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">'+tr('تظهر فوق صورتك لأصحابك لمدة ٢٤ ساعة')+'</div>'
++'<textarea id="noteTxt" maxlength="60" rows="2" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);resize:none">'+esc(mp.note||'')+'</textarea>'
++'<button id="noteSave" class="btn" style="margin-top:10px">'+tr('حفظ النوتة')+'</button>'
++'<button id="noteClear" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('مسح النوتة')+'</button>'
++'<button data-a="no" style="width:100%;margin-top:8px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+async function saveNote(v){
+var r=await sb.rpc('set_note',{t:v});
+if(r.error){ toast(r.error.message); return; }
+myProfile.note=(v||'').trim()||null;
+sh.remove(); renderActive();
+toast(myProfile.note?tr('اتحفظت النوتة'):tr('اتمسحت النوتة'));
+}
+sh.querySelector('#noteSave').onclick=function(){ saveNote(sh.querySelector('#noteTxt').value); };
+sh.querySelector('#noteClear').onclick=function(){ saveNote(''); };
+}
 function renderChats(){const q=($('#searchChats').value||'').trim().toLowerCase();const box=$('#chatList');box.innerHTML='';const list=chats.filter(c=>!requestConvs.has(c.conversation_id)).filter(c=>(c.is_group||c.last_kind)&&(!q||(c.peer_name||'').toLowerCase().includes(q))&&(chatFilter==='archived'?archivedConvs.has(c.conversation_id):(!archivedConvs.has(c.conversation_id)&&(chatFilter==='all'||(chatFilter==='unread'&&(c.unread>0||flaggedConvs.has(c.conversation_id)))||(chatFilter==='pinned'&&c.pinned)||(chatFilter==='groups'&&c.is_group)))));if(!list.length){box.innerHTML=`<div class="empty"><span class="big">💬</span>مفيش محادثات لسه.<br>روح لـ «الأشخاص» ودور على حد وابدأ كلام.</div>`;return;}list.forEach(c=>{const p={avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color};const row=el('div','row');row.dataset.cid=c.conversation_id;row.innerHTML=`${selMode?`<div class="selchk ${selSet.has(c.conversation_id)?'on':''}">${selSet.has(c.conversation_id)?'✓':''}</div>`:''}${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${c.pinned?'📌 ':''}${esc(c.peer_name||'إيلاف')}${c.is_group?' 👥':''}${mutedConvs.has(c.conversation_id)?' 🔇':''}</div><div class="row-time">${c.last_at?timeShort(c.last_at):''}</div></div><div class="row-top"><div class="row-prev ${(c.unread>0||flaggedConvs.has(c.conversation_id))?'unread':''}" ${hasDraft(c.conversation_id)?'style="color:var(--pink);font-weight:800"':''}>${esc(previewOf(c))}</div>${(c.unread>0||flaggedConvs.has(c.conversation_id))?`<div class="badge">${c.unread>0?c.unread:1}</div>`:''}</div></div>`;row.onclick=()=>{ if(c._lp){ c._lp=false; return; } if(selMode){ toggleSel(c.conversation_id); return; } openChat(c); };
 let lpT=null;
 row.addEventListener('pointerdown',()=>{ if(selMode) return; lpT=setTimeout(()=>{ lpT=null; c._lp=true; chatSheet(c); },550); });
