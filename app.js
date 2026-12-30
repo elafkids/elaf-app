@@ -1113,6 +1113,44 @@ st.dy=0;st.claim=false;
 lb.addEventListener('pointerup',end);
 lb.addEventListener('pointercancel',end);
 })();
+let csq='',csHits=[],csIdx=0;
+function jumpToHit(i){ if(!csHits.length)return; csIdx=((i%csHits.length)+csHits.length)%csHits.length; const w=csHits[csIdx]; try{w.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){} const c=$('#chatSearchCount'); if(c)c.textContent=(csIdx+1)+'/'+csHits.length; }
+function applyChatSearch(){
+const box=$('#msgs'); if(!box)return;
+const q=normQ(csq);
+const wraps=[].slice.call(box.querySelectorAll('.mwrap'));
+wraps.forEach(function(w){ w.classList.remove('hit','dim'); });
+csHits=[];
+const c=$('#chatSearchCount');
+if(!q){ if(c)c.textContent=''; return; }
+wraps.forEach(function(w){
+if(normQ(w.innerText||'').indexOf(q)>=0){ w.classList.add('hit'); csHits.push(w); }
+else { w.classList.add('dim'); }
+});
+if(c)c.textContent=csHits.length?('1/'+csHits.length):'0';
+if(csHits.length)jumpToHit(0);
+}
+function openChatSearch(){
+const bar=$('#chatSearchBar'); if(!bar)return;
+bar.classList.remove('hidden');
+const i=$('#chatSearchInp'); if(i){ i.value=''; try{i.focus();}catch(e){} }
+csq='';csHits=[];csIdx=0;applyChatSearch();
+}
+function closeChatSearch(){
+const bar=$('#chatSearchBar'); if(bar)bar.classList.add('hidden');
+csq='';csHits=[];csIdx=0;applyChatSearch();
+}
+try{
+const sb2=document.getElementById('chatSearchBtn'); if(sb2)sb2.onclick=openChatSearch;
+const cc=document.getElementById('chatSearchClose'); if(cc)cc.onclick=closeChatSearch;
+const pv=document.getElementById('chatSearchPrev'); if(pv)pv.onclick=function(){jumpToHit(csIdx-1);};
+const nx=document.getElementById('chatSearchNext'); if(nx)nx.onclick=function(){jumpToHit(csIdx+1);};
+let csT=null;
+const inp2=document.getElementById('chatSearchInp');
+if(inp2)inp2.oninput=function(){ clearTimeout(csT); const v=inp2.value; csT=setTimeout(function(){csq=v;csIdx=0;applyChatSearch();},220); };
+const mo=new MutationObserver(function(){ if(csq)applyChatSearch(); });
+const mb=document.getElementById('msgs'); if(mb)mo.observe(mb,{childList:true});
+}catch(e){}
 function scrollBottom(){const m=$('#msgs');m.scrollTop=m.scrollHeight;}
 function fmtDur(ms){const s=Math.max(1,Math.round((ms||0)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 let replyTarget=null;
