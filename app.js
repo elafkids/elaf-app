@@ -11,6 +11,22 @@ const profiles = new Map();
 let chats=[], current=null, msgs=[], rx=new Map(), peerReadAt=null;
 let dbChannel=null, typingChannel=null, typingTimer=null, typingStop=null;
 let recorder=null, recChunks=[], recStartAt=0, audioEl=null;
+const APP_VER=(function(){try{var t=[].slice.call(document.scripts).filter(function(x){return /app\.js\?v=/.test(x.src||'');})[0];var m=t&&t.src.match(/v=([a-z0-9]+)/);return m?m[1]:'';}catch(e){return '';}})();
+async function checkForUpdate(){
+try{
+var r=await fetch('version.txt?cb='+Date.now(),{cache:'no-store'});
+if(!r.ok)return;
+var v=(await r.text()).trim();
+if(!v||!APP_VER||v===APP_VER)return;
+if(sessionStorage.getItem('elaf_upd')===v)return;
+sessionStorage.setItem('elaf_upd',v);
+var u=new URL(location.href); u.searchParams.set('u',Date.now());
+location.replace(u.toString());
+}catch(e){}
+}
+setInterval(checkForUpdate,60000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden)checkForUpdate(); });
+setTimeout(checkForUpdate,4000);
 const DEVICE_ID = localStorage.getItem('elaf_device') || (()=>{const d='web-'+Math.random().toString(36).slice(2,10);localStorage.setItem('elaf_device',d);return d;})();
 const $ = (s)=>document.querySelector(s);
 const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
@@ -214,6 +230,8 @@ var sh=el('div','sheet');
 sh.innerHTML='<div class="body"><h4>'+tr('المزيد')+'</h4><div style="background:#F5F5FA;border-radius:16px;overflow:hidden">'
 +'<button data-m="sel" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start">☑️ '+tr('تحديد محادثات')+'</button>'
 +'<button data-m="new" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">✏️ '+tr('محادثة جديدة')+'</button>'
++'<button data-m="ch" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">📢 '+tr('قناة جديدة')+'</button>'
++'<button data-m="grp" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">👥 '+tr('مجموعة جديدة')+'</button>'
 +'<button data-m="sec" style="width:100%;border:0;background:transparent;padding:16px;font-family:inherit;font-size:15.5px;font-weight:900;color:var(--ink);text-align:start;border-top:1px solid var(--line)">🔐 '+tr('الأمان والحساب')+'</button></div>'
 +'<button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
@@ -223,6 +241,8 @@ var a=sh.querySelector('[data-m=sel]'), b=sh.querySelector('[data-m=new]'), c=sh
 if(a) a.onclick=function(){ sh.remove(); selMode?exitSel():enterSel(); };
 if(b) b.onclick=function(){ sh.remove(); try{$('#newChatBtn').click();}catch(e){} };
 if(c) c.onclick=function(){ sh.remove(); openSecurity(); };
+var d=sh.querySelector('[data-m=ch]'); if(d) d.onclick=function(){ sh.remove(); openChannelCreate(); };
+var g2=sh.querySelector('[data-m=grp]'); if(g2) g2.onclick=function(){ sh.remove(); openGroupCreate(); };
 }
 document.addEventListener('click',function(e){
 var t=e.target && e.target.closest ? e.target.closest('#listenBtn,#moreBtn') : null;
