@@ -265,7 +265,45 @@ try{ loadChats(); }catch(e){}
 }
 const ADMIN_ID='6dcca29c-82ff-43ae-8b56-9a4802438291';
 function fmtDay(iso){ if(!iso) return '—'; try{ const d=new Date(iso); return d.toLocaleDateString('ar-EG',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
-function adminGate(){ const c=$('#adminCard'); if(!c) return; c.classList.toggle('hidden', !(me&&me.id===ADMIN_ID)); }
+function adminGate(){ const c=$('#adminCard'); if(!c) return; const on=!!(me&&me.id===ADMIN_ID); c.classList.toggle('hidden', !on); if(on){ try{ loadAdminStats(); }catch(e){} } }
+async function loadAdminStats(){
+const box=$('#adminStats'); if(!box) return;
+let r; try{ r=await sb.rpc('admin_stats'); }catch(e){ return; }
+if(r.error){ box.innerHTML='<div style="font-size:12px;color:var(--muted);grid-column:1/3">'+esc(r.error.message)+'</div>'; return; }
+const d=r.data||{};
+const tile=function(label,val){ return '<div style="background:#F7F7FB;border-radius:14px;padding:10px 12px"><div style="font-size:11.5px;color:var(--muted);font-weight:700">'+tr(label)+'</div><div style="font-size:19px;font-weight:900;color:var(--ink)">'+((val==null||val<0)?'—':val)+'</div></div>'; };
+box.innerHTML=tile('المستخدمين',d.users)+tile('المحادثات',d.convs)+tile('الرسائل',d.msgs)+tile('رسائل ٢٤ ساعة',d.msgs24)+tile('حالات شغالة',d.statuses)+tile('بلاغات',d.reports)+tile('أجهزة آخر ٧ أيام',d.devices7);
+}
+async function openAdminReports(){
+let r; try{ r=await sb.rpc('admin_reports',{p_limit:50}); }catch(e){ return; }
+if(r.error) return toast(r.error.message,3500);
+const rows=r.data||[];
+const sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('البلاغات')+'</h4>'
++'<div style="font-size:12px;color:var(--muted);margin:2px 0 12px">'+tr('بلاغات المستخدمين عن حسابات تانية.')+'</div>'
++'<div id="repList">'+(rows.length?rows.map(function(x){
+return '<div class="row" style="background:transparent" data-row="'+esc(String(x.id))+'"><div class="row-main"><div class="row-name">'+esc(x.reporter_name||'?')+' ← '+esc(x.reported_name||'?')+'</div>'
++'<div class="row-prev">'+esc(x.reason||'')+(x.note?(' · '+esc(x.note)):'')+' · '+esc(fmtDay(x.created_at))+'</div></div>'
++'<button data-rep="'+esc(String(x.id))+'" style="border:1px solid var(--line);background:var(--card,#fff);color:#C2175B;border-radius:12px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:12px">'+tr('حذف')+'</button></div>';
+}).join(''):('<div style="font-size:13px;color:var(--muted)">'+tr('مفيش بلاغات')+'</div>'))
++'</div>'
++'<button id="repClose" style="width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#repClose').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-rep]').forEach(function(b){
+b.onclick=async function(){
+b.disabled=true;
+const id=b.getAttribute('data-rep');
+const q=await sb.rpc('admin_report_delete',{p_id:id});
+if(q.error){ b.disabled=false; return toast(q.error.message,3000); }
+const row=sh.querySelector('[data-row="'+id+'"]'); if(row) row.remove();
+toast(tr('اتحذف'),1800);
+try{ loadAdminStats(); }catch(e){}
+};
+});
+}
+try{ document.addEventListener('click',function(e){ const b=e.target&&e.target.closest?e.target.closest('#adminReportsBtn'):null; if(b){ openAdminReports(); } }); }catch(e){}
 async function loadAdminUsers(){
 const box=$('#adminList'); if(!box) return;
 box.textContent='بنحمّل...';
