@@ -1064,7 +1064,7 @@ sh.remove(); await loadFriends(); toast(tr('اترفض الطلب'),1600);
 document.addEventListener('click',(e)=>{ const r=e.target.closest&&e.target.closest('#friendReqRow'); if(r) openFriendRequests(); });
 async function searchPeople(q){const{data,error}=await sb.rpc('search_users',{q});if(error)return;const box=$('#peopleList');box.innerHTML='';if(!data||!data.length){box.innerHTML=`<div class="empty">مفيش حد بالاسم ده.<br>قول لصاحبك يعمل حساب على إيلاف.</div>`;return;}data.forEach(p=>{const row=el('div','row');row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-name">${esc(p.display_name)}</div><div class="row-prev">@${esc(p.username)}</div></div><span data-fbtn="${p.id}" style="cursor:pointer">${friendBtnHTML(friendSet.has(p.id)?'friends':'none')}</span>`;row.onclick=async()=>{const{data:cid,error:e2}=await sb.rpc('start_direct_chat',{other:p.id});if(e2)return toast(e2.message);await loadChats();const c=chats.find(x=>x.conversation_id===cid)||{conversation_id:cid,peer_id:p.id,peer_name:p.display_name,peer_emoji:p.avatar_emoji,peer_color:p.avatar_color};openChat(c);};box.appendChild(row);});refreshFriendBtns(box,data);}
 function applyWallpaper(id){const m=$('#msgs');if(!m)return;const w=wallMap.get(id),t=themeMap.get(id);m.className='msgs'+(w?' wp-'+w:'')+(t?' th-'+t:'');}
-async function openChat(c){current=c;try{newDividerAt=localStorage.getItem('elaf_lastread_'+c.conversation_id)||null;localStorage.setItem('elaf_lastread_'+c.conversation_id,new Date().toISOString());}catch(e){newDividerAt=null;}try{applyWallpaper(c.conversation_id);}catch(e){}try{const dr=getDraft(c.conversation_id);inp.value=dr||'';inp.style.height='auto';if(dr)inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('#sendBtn').classList.toggle('hidden',!inp.value.trim());$('#micBtn').classList.toggle('hidden',!!inp.value.trim());}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=nickMap.get(c.conversation_id)||c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;starSet=new Set();pinnedMsgId=null;try{var pb=document.getElementById('pinBar');if(pb){pb.style.display='none';pb.innerHTML='';}}catch(e){}$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;try{await loadStarsAndPin(c.conversation_id);}catch(e){}await loadMessages();try{renderPinBar();}catch(e){}await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
+async function openChat(c){current=c;try{applyChannelMode(c);}catch(e){}try{newDividerAt=localStorage.getItem('elaf_lastread_'+c.conversation_id)||null;localStorage.setItem('elaf_lastread_'+c.conversation_id,new Date().toISOString());}catch(e){newDividerAt=null;}try{applyWallpaper(c.conversation_id);}catch(e){}try{const dr=getDraft(c.conversation_id);inp.value=dr||'';inp.style.height='auto';if(dr)inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('#sendBtn').classList.toggle('hidden',!inp.value.trim());$('#micBtn').classList.toggle('hidden',!!inp.value.trim());}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=nickMap.get(c.conversation_id)||c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;starSet=new Set();pinnedMsgId=null;try{var pb=document.getElementById('pinBar');if(pb){pb.style.display='none';pb.innerHTML='';}}catch(e){}$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;try{await loadStarsAndPin(c.conversation_id);}catch(e){}await loadMessages();try{renderPinBar();}catch(e){}await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
 function closeChat(){current=null;try{$('#app').classList.add('nochat');}catch(e){}if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');loadChats();}
 (function(){
 var scr=document.getElementById('chatScreen'); if(!scr)return;
@@ -2673,7 +2673,8 @@ var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('محادثة جديدة')+'</h4>'+
 '<div class="search" style="margin-bottom:10px"><span>🔎</span><input id="ncQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div>'+
 '<button id="ncGroup" style="width:100%;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">👥 '+tr('مجموعة جديدة')+'</button>'+
-'<div id="ncRes" style="max-height:45vh;overflow:auto;margin-top:8px"></div></div>';
++'<button id="ncChannel" style="width:100%;margin-top:8px;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">📢 '+tr('قناة جديدة')+'</button>'
++'<div id="ncRes" style="max-height:45vh;overflow:auto;margin-top:8px"></div></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 var run=async function(){var q=$('#ncQ').value.trim();var box=$('#ncRes');box.innerHTML='';if(!q)return;
 var r=await sb.rpc('search_users',{q:q});var data=(r.data||[]).filter(function(p){return p.id!==me.id;});
@@ -2681,7 +2682,74 @@ if(!data.length){box.innerHTML='<div class="empty">'+tr('مفيش حد بالا�
 data.forEach(function(p){box.appendChild(ncRow(p,async function(){sh.remove();var c2=await sb.rpc('start_direct_chat',{other:p.id});if(c2.error)return toast(c2.error.message);await loadChats();var c=chats.find(function(x){return x.conversation_id===c2.data;});if(!c)c={conversation_id:c2.data,peer_id:p.id,peer_name:p.display_name,peer_emoji:p.avatar_emoji,peer_color:p.avatar_color};openChat(c);}));});};
 var t;$('#ncQ').oninput=function(){clearTimeout(t);t=setTimeout(run,320);};
 $('#ncGroup').onclick=function(){sh.remove();openGroupCreate();};
+var nch=document.getElementById('ncChannel'); if(nch)nch.onclick=function(){sh.remove();openChannelCreate();};
 setTimeout(function(){$('#ncQ').focus();},150);
+}
+let chanRoleCache=new Map();
+async function myChannelRole(cid){
+if(chanRoleCache.has(cid))return chanRoleCache.get(cid);
+let role=null;
+try{ const{data}=await sb.from('conversation_members').select('role').eq('conversation_id',cid).eq('user_id',me.id).maybeSingle(); role=data?data.role:null; }catch(e){}
+chanRoleCache.set(cid,role);
+return role;
+}
+function applyChannelMode(c){
+const bar=document.getElementById('chanBar');
+const comp=document.querySelector('.composer');
+if(!bar||!comp)return;
+if(!c||!c.is_channel){ bar.classList.add('hidden'); comp.style.display=''; return; }
+bar.classList.remove('hidden');
+comp.style.display='none';
+bar.innerHTML='';
+myChannelRole(c.conversation_id).then(function(role){
+if(role==='admin'){
+bar.classList.add('hidden');
+comp.style.display='';
+}else if(role){
+bar.innerHTML='<div style="padding:12px 14px;text-align:center;font-size:13px;font-weight:800;color:var(--muted)">'+tr('بتقرأ بس — الأدمن هو اللي بينشر في القناة')+'</div>';
+}else{
+bar.innerHTML='<div style="padding:10px 14px;display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:12.5px;font-weight:800;color:var(--muted)">'+tr('انضم للقناة عشان تتابع المنشورات')+'</div><button id="chanJoin" style="border:0;border-radius:12px;padding:10px 16px;font-family:inherit;font-weight:900;font-size:13px;color:#fff;background:linear-gradient(95deg,var(--pink),var(--pink2))">'+tr('انضم')+'</button></div>';
+const b=document.getElementById('chanJoin');
+if(b)b.onclick=async function(){
+b.disabled=true;
+try{ const r=await sb.rpc('join_channel',{p_conv:c.conversation_id}); if(r.error)throw new Error(r.error.message); chanRoleCache.delete(c.conversation_id); toast(tr('انضميت للقناة ✓'),2000); applyChannelMode(c); await loadMessages(); await loadChats(); }
+catch(e){ toast((e&&e.message)||tr('مش قادر أنضم')); b.disabled=false; }
+};
+}
+});
+}
+function openChannelCreate(){
+const sh=el('div','sheet');
+sh.innerHTML='<div class="body"><h4>'+tr('قناة جديدة')+'</h4>'
++'<input id="chName" placeholder="'+tr('اسم القناة')+'" maxlength="40" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink)">'
++'<div style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px">'
++'<div style="flex:1"><div style="font-size:14px;font-weight:900;color:var(--ink)">'+tr('قناة عامة')+'</div><div style="font-size:11.5px;opacity:.7;color:var(--ink)">'+tr('أي حد يقدر ينضم ويقرأ، والأدمن بس بينشر')+'</div></div>'
++'<button id="chPub" style="border:0;border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:900;font-size:12.5px;background:#EC1B6E;color:#fff">'+tr('شغال')+'</button>'
++'</div>'
++'<div id="chErr" style="color:#E23D5B;font-size:12.5px;font-weight:800;min-height:18px;margin:8px 2px"></div>'
++'<button id="chGo" class="btn" style="width:100%">'+tr('إنشاء القناة')+'</button>'
++'<button id="chCancel" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+let pub=true;
+const pb=sh.querySelector('#chPub');
+pb.onclick=function(){ pub=!pub; pb.textContent=pub?tr('شغال'):tr('مقفول'); pb.style.background=pub?'#EC1B6E':'#D8D8E2'; pb.style.color=pub?'#fff':'#5A5A6A'; };
+sh.onclick=function(e){ if(e.target===sh)sh.remove(); };
+sh.querySelector('#chCancel').onclick=function(){sh.remove();};
+sh.querySelector('#chGo').onclick=async function(){
+const name=(sh.querySelector('#chName').value||'').trim();
+const err=sh.querySelector('#chErr');
+if(name.length<2){ err.textContent=tr('اكتب اسم القناة'); return; }
+this.disabled=true;
+try{
+const r=await sb.rpc('create_channel',{p_title:name,p_public:pub});
+if(r.error)throw new Error(r.error.message);
+sh.remove(); toast(tr('القناة اتعملت ✓'),2000);
+await loadChats();
+const c=(chats||[]).find(x=>x.conversation_id===r.data);
+if(c)openChat(c);
+}catch(e){ err.textContent=(e&&e.message)||tr('مش قادر أنشئ القناة'); this.disabled=false; }
+};
+setTimeout(function(){try{sh.querySelector('#chName').focus();}catch(e){}},120);
 }
 function openGroupCreate(){
 var sh=el('div','sheet');
