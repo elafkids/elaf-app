@@ -95,6 +95,7 @@ setTimeout(()=>{ if(dir>0) stNext(); else stPrev(); }, 210);
 stHold=false; if(stDur>0) stResumeTimer();
 }));
 $('#stvBody')&&($('#stvBody').onclick=(e)=>{ if(Date.now()-stHoldAt>250) return; if(Math.abs(swDX)>12) return; const r=e.currentTarget.getBoundingClientRect(); const x=e.clientX-r.left; if(x>r.width*0.45) stNext(); else stPrev(); });
+$('#secBtn')&&($('#secBtn').onclick=()=>openSecurity());
 $('#logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload();};
 $('#backBtn').onclick=closeChat;
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
@@ -144,6 +145,106 @@ var r=await sb.from('status_audience').select('mode,ids').eq('user_id',me.id).ma
 if(r&&r.data){var mm=r.data.mode||'friends';if(mm==='all')mm='everyone';stAudience={mode:mm,ids:r.data.ids||[]};}
 }catch(e){}
 paintStatusPriv();
+}
+function pwStrength(v){
+var n=0; if(!v) return 0;
+if(v.length>=6)n++; if(v.length>=10)n++;
+if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++;
+if(/[0-9]/.test(v))n++;
+if(/[^A-Za-z0-9]/.test(v))n++;
+return Math.min(4,n);
+}
+function openSecurity(){
+var sh=el('div','sheet');
+var cur=myProfile||{};
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink);max-height:88vh;overflow:auto">'
++'<h4>'+tr('الأمان والحساب')+'</h4>'
++'<div style="font-weight:900;font-size:14px;margin:6px 0 8px">'+tr('تغيير كلمة المرور')+'</div>'
++'<div style="position:relative;margin-bottom:8px"><input id="pwNew" type="password" placeholder="'+tr('كلمة المرور الجديدة')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 46px 13px 13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink)"><button id="pwEye" type="button" style="position:absolute;inset-inline-end:8px;top:8px;border:0;background:transparent;font-size:18px">👁</button></div>'
++'<div id="pwBar" style="height:6px;border-radius:3px;background:rgba(127,127,127,.18);margin-bottom:6px"><i style="display:block;height:100%;width:0;border-radius:3px;background:var(--pink);transition:width .2s"></i></div>'
++'<div id="pwHint" style="font-size:12px;color:var(--muted);margin-bottom:10px">'+tr('٦ حروف أو أكتر أحسن')+'</div>'
++'<input id="pwNew2" type="password" placeholder="'+tr('تأكيد كلمة المرور')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
++'<button id="pwSave" class="btn" style="margin-bottom:16px">'+tr('حفظ كلمة المرور')+'</button>'
++'<div style="border-top:1px solid var(--line);padding-top:12px;font-weight:900;font-size:14px;margin-bottom:8px">'+tr('بريد الاسترداد')+'</div>'
++'<input id="recMail" type="email" value="'+esc(cur.recovery_email||'')+'" placeholder="name@example.com" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:6px">'
++'<div style="font-size:12px;color:var(--muted);line-height:1.8;margin-bottom:8px">'+tr('بنحفظه عشان نرجّع حسابك لو نسيت كلمة المرور.')+'</div>'
++'<button id="recSave" class="btn ghost" style="margin-bottom:16px">'+tr('حفظ البريد')+'</button>'
++'<div style="border-top:1px solid var(--line);padding-top:12px;font-weight:900;font-size:14px;margin-bottom:8px">'+tr('التحقق بخطوتين')+'</div>'
++'<div id="mfaBox" style="font-size:13px;color:var(--muted);margin-bottom:8px">'+tr('بنحمّل...')+'</div>'
++'<div style="border-top:1px solid var(--line);padding-top:12px;font-weight:900;font-size:14px;margin-bottom:8px">'+tr('الأجهزة')+'</div>'
++'<div style="font-size:12.5px;color:var(--muted);line-height:1.8;margin-bottom:8px" id="devInfo"></div>'
++'<button id="devOut" class="btn ghost" style="margin-bottom:6px">'+tr('اخرج من الأجهزة التانية')+'</button>'
++'<button data-a="no" style="width:100%;margin-top:8px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+var pw=sh.querySelector('#pwNew'), pw2=sh.querySelector('#pwNew2'), eye=sh.querySelector('#pwEye');
+eye.onclick=function(){ var t=pw.type==='password'?'text':'password'; pw.type=t; pw2.type=t; eye.textContent=t==='text'?'🙈':'👁'; };
+pw.oninput=function(){
+var st=pwStrength(pw.value);
+var bar=sh.querySelector('#pwBar i'); if(bar) bar.style.width=(st*25)+'%';
+var hint=sh.querySelector('#pwHint');
+if(hint) hint.textContent = st<=1? tr('ضعيفة') : st===2? tr('متوسطة') : st===3? tr('كويسة') : tr('قوية');
+};
+sh.querySelector('#pwSave').onclick=async function(){
+var v=pw.value||'';
+if(v.length<3) return toast(tr('كلمة المرور قصيرة'),2500);
+if(v!==pw2.value) return toast(tr('كلمتين المرور مش زي بعض'),2500);
+var r=await sb.auth.updateUser({password:v});
+if(r.error) return toast(r.error.message,4000);
+toast(tr('كلمة المرور اتغيرت'),2200); pw.value=''; pw2.value='';
+};
+sh.querySelector('#recSave').onclick=async function(){
+var em=(sh.querySelector('#recMail').value||'').trim();
+if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast(tr('البريد مش صح'),2500);
+var r=await sb.from('profiles').update({recovery_email:em||null}).eq('id',me.id);
+if(r.error) return toast(r.error.message,3500);
+if(myProfile) myProfile.recovery_email=em||null;
+toast(em?tr('بريد الاسترداد اتحفظ'):tr('اتشال'),2000);
+};
+var di=sh.querySelector('#devInfo');
+if(di) di.textContent=(navigator.platform||'')+' · '+(navigator.userAgent||'').slice(0,60);
+sh.querySelector('#devOut').onclick=async function(){
+var r=await sb.auth.signOut({scope:'others'});
+if(r.error) return toast(r.error.message,3500);
+toast(tr('اتقفلت الأجهزة التانية'),2500);
+};
+(async function(){
+var box=sh.querySelector('#mfaBox');
+try{
+var f=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+var list=await sb.auth.mfa.listFactors();
+var totp=(list.data&&list.data.totp)||[];
+if(totp.length){
+box.innerHTML='<div style="color:#118A4B;font-weight:900;margin-bottom:6px">'+tr('مفعّل ✅')+'</div>';
+var b=document.createElement('button'); b.className='btn ghost'; b.textContent=tr('إيقاف التحقق');
+b.onclick=async function(){
+var un=await sb.auth.mfa.unenroll({factorId:totp[0].id});
+if(un.error) return toast(un.error.message,3500);
+toast(tr('اتوقف التحقق'),2200); sh.remove(); openSecurity();
+};
+box.appendChild(b);
+} else {
+box.innerHTML='<div style="margin-bottom:6px">'+tr('أضف طبقة حماية تانية بحساب مصادقة.')+'</div>';
+var e2=document.createElement('button'); e2.className='btn'; e2.textContent=tr('تشغيل التحقق بخطوتين');
+e2.onclick=async function(){
+var en=await sb.auth.mfa.enroll({factorType:'totp'});
+if(en.error) return toast(en.error.message,4000);
+var secret=en.data.totp.secret, uri=en.data.totp.uri, fid=en.data.id;
+box.innerHTML='<div style="font-size:12.5px;line-height:1.9;margin-bottom:6px">'+tr('افتح تطبيق المصادقة (Google Authenticator) وأضف المفتاح ده:')+'</div><div style="font-family:monospace;font-size:15px;font-weight:900;background:rgba(127,127,127,.14);border-radius:12px;padding:10px;word-break:break-all;margin-bottom:8px">'+esc(secret)+'</div><input id="mfaCode" inputmode="numeric" placeholder="123456" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:16px;background:var(--card);color:var(--ink);margin-bottom:8px"><button id="mfaOk" class="btn">'+tr('تأكيد')+'</button>';
+box.querySelector('#mfaOk').onclick=async function(){
+var code=(box.querySelector('#mfaCode').value||'').trim();
+var ch=await sb.auth.mfa.challenge({factorId:fid});
+if(ch.error) return toast(ch.error.message,3500);
+var vf=await sb.auth.mfa.verify({factorId:fid,challengeId:ch.data.id,code:code});
+if(vf.error) return toast(vf.error.message,3500);
+toast(tr('التحقق اتفعّل'),2200); sh.remove(); openSecurity();
+};
+};
+box.appendChild(e2);
+}
+}catch(err){ box.textContent=tr('التحقق بخطوتين مش متاح دلوقتي'); }
+})();
 }
 function openStatusPrivacy(){
 var sh=el('div','sheet');
