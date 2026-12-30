@@ -573,6 +573,7 @@ let starSet=new Set();
 let hiddenSet=new Set();
 let msgSelMode=false;
 let msgSelSet=new Set();
+let ttlSec=0;
 let pinnedMsgId=null;
 let requestConvs=new Set(), requestList=[];
 async function loadRequests(){
@@ -936,7 +937,7 @@ try{ var r=await sb.storage.from('media').createSignedUrl(p,3600); if(r.data&&r.
 return u;
 }
 async function signMsgs(arr){ for(var i=0;i<(arr||[]).length;i++){ var m=arr[i]; if(m&&m.media_url) m.media_url=await signMedia(m.media_url); } return arr; }
-async function loadMessages(){const{data,error}=await sb.from('messages').select('*').eq('conversation_id',current.conversation_id).order('server_created_at',{ascending:true}).limit(300);if(error){toast(error.message);return;}msgs=(data||[]).filter(m=>!hiddenSet.has(m.id));await signMsgs(msgs);const ids=msgs.map(m=>m.id);if(ids.length){const{data:r}=await sb.from('reactions').select('*').in('message_id',ids);rx=new Map();(r||[]).forEach(x=>{const a=rx.get(x.message_id)||[];a.push(x);rx.set(x.message_id,a);});}await loadPeerRead();renderMessages();scrollBottom();}
+async function loadMessages(){const{data,error}=await sb.from('messages').select('*').eq('conversation_id',current.conversation_id).order('server_created_at',{ascending:true}).limit(300);if(error){toast(error.message);return;}var _now=Date.now();msgs=(data||[]).filter(m=>!hiddenSet.has(m.id)&&(!m.expires_at||new Date(m.expires_at).getTime()>_now));try{sb.rpc('purge_expired_messages',{p_conv:current.conversation_id});}catch(e){}await signMsgs(msgs);const ids=msgs.map(m=>m.id);if(ids.length){const{data:r}=await sb.from('reactions').select('*').in('message_id',ids);rx=new Map();(r||[]).forEach(x=>{const a=rx.get(x.message_id)||[];a.push(x);rx.set(x.message_id,a);});}await loadPeerRead();renderMessages();scrollBottom();}
 async function loadPeerRead(){const{data}=await sb.from('conversation_members').select('user_id,last_read_at').eq('conversation_id',current.conversation_id).neq('user_id',me.id);peerReadAt=(data||[]).reduce((acc,r)=>(!acc||r.last_read_at>acc?r.last_read_at:acc),null);}
 async function markRead(){if(!current)return;await sb.rpc('mark_read',{conv:current.conversation_id});if(flaggedConvs.has(current.conversation_id)){flaggedConvs.delete(current.conversation_id);try{await sb.rpc('set_unread_flag',{p_conv:current.conversation_id,p_on:false});}catch(e){}renderChats();}}
 function scrollBottom(){const m=$('#msgs');m.scrollTop=m.scrollHeight;}
@@ -1055,6 +1056,7 @@ async function loadStarsAndPin(cid){
 try{ const{data}=await sb.from('message_stars').select('message_id').eq('user_id',me.id).eq('conversation_id',cid); starSet=new Set((data||[]).map(x=>x.message_id)); }catch(e){ starSet=new Set(); }
 try{ const{data}=await sb.from('message_pins').select('message_id').eq('conversation_id',cid).maybeSingle(); pinnedMsgId=data?data.message_id:null; }catch(e){ pinnedMsgId=null; }
 try{ const{data}=await sb.from('message_hides').select('message_id').eq('user_id',me.id).eq('conversation_id',cid); hiddenSet=new Set((data||[]).map(x=>x.message_id)); }catch(e){ hiddenSet=new Set(); }
+try{ const{data}=await sb.from('conversation_settings').select('ttl_seconds').eq('conversation_id',cid).maybeSingle(); ttlSec=data?(data.ttl_seconds||0):0; }catch(e){ ttlSec=0; }
 renderPinBar();
 }
 function renderPinBar(){
@@ -1215,6 +1217,34 @@ try{ var r=await sb.from('messages').insert(row); if(!r.error) ok++; }catch(e){}
 endSel();
 toast(ok?(tr('اتوجهت ✅')+' ('+ok+')'):tr('مش قادر أوجّه'),1800);
 try{ loadChats(); }catch(e){}
+}
+function ttlLabel(v){
+if(!v) return tr('مقفلة');
+if(v>=7776000) return tr('90 يوم');
+if(v>=604800) return tr('7 أيام');
+return tr('24 ساعة');
+}
+function openDisappearSheet(){
+if(!current) return;
+var opts=[[0,'مقفلة'],[86400,'24 ساعة'],[604800,'7 أيام'],[7776000,'90 يوم']];
+var sh=el('div','sheet');
+var rows=opts.map(function(o){
+var on=(ttlSec===o[0]);
+return '<div data-ttl="'+o[0]+'" style="display:flex;align-items:center;gap:10px;padding:13px 6px;border-bottom:1px solid var(--line);cursor:pointer"><div style="flex:1;font-size:14.5px;font-weight:800;color:var(--ink)">'+tr(o[1])+'</div>'+(on?'<span style="color:var(--pink);font-weight:900">✓</span>':'')+'</div>';
+}).join('');
+sh.innerHTML='<div class="body"><h4>⏳ '+tr('الرسائل المؤقتة')+'</h4><div class="hint" style="margin-bottom:8px">'+tr('الرسائل الجديدة في المحادثة دي هتتشال بعد المدة اللي تختارها.')+'</div>'+rows+'<button data-a="no" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:#14141B">'+tr('إلغاء')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-ttl]').forEach(function(r){
+r.onclick=async function(){
+var v=parseInt(r.getAttribute('data-ttl'),10)||0;
+ttlSec=v;
+sh.remove();
+try{ await sb.from('conversation_settings').upsert({conversation_id:current.conversation_id,ttl_seconds:v,set_by:me.id,set_at:new Date().toISOString()},{onConflict:'conversation_id'}); }catch(e){}
+toast(v?tr('الرسائل المؤقتة اتفعّلت'):tr('الرسائل المؤقتة اتقفلت'),1800);
+};
+});
 }
 function moreActions(m){
 const when=new Date(m.server_created_at||m.client_created_at||Date.now()).toLocaleString('ar-EG');
@@ -2394,6 +2424,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div id="ciWall" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">🎨</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('خلفية المحادثة')+'</div><span style="color:var(--muted)">›</span></div>'
 +'<div id="ciTheme" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">🌈</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('ثيم المحادثة')+'</div><div id="ciThemeVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
 +'<div id="ciStars" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">⭐</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('الرسائل المميزة')+'</div><div id="ciStarsVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
++'<div id="ciTtl" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">⏳</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('الرسائل المؤقتة')+'</div><div id="ciTtlVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
 +'<div id="ciNick" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">✏️</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('اسم مخصص')+'</div><div id="ciNickVal" style="font-size:12.5px;color:var(--muted);font-weight:900;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div></div>'
 +'<div style="padding:13px 4px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:14.5px;margin-bottom:8px">🔎 '+tr('بحث في المحادثة')+'</div><div class="search" style="margin:0"><span>🔎</span><input id="ciQ" placeholder="'+tr('اكتب كلمة')+'"></div><div id="ciRes" style="margin-top:8px"></div></div>'
 +'<div style="padding:13px 4px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:14.5px;margin-bottom:8px">🖼 '+tr('الوسائط والملفات')+'</div><div id="ciMedia" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><div id="ciFiles" style="margin-top:8px"></div></div>'
@@ -2409,6 +2440,10 @@ var ciS=sh.querySelector('#ciStars');
 var sv=sh.querySelector('#ciStarsVal');
 if(sv){ sv.textContent=starSet.size?String(starSet.size):''; }
 if(ciS) ciS.onclick=function(){ sh.remove(); openStarredSheet(); };
+var ciT2=sh.querySelector('#ciTtl');
+var tv2=sh.querySelector('#ciTtlVal');
+if(tv2){ tv2.textContent=ttlLabel(ttlSec); }
+if(ciT2) ciT2.onclick=function(){ sh.remove(); openDisappearSheet(); };
 var ciN=sh.querySelector('#ciNick');
 var nv=sh.querySelector('#ciNickVal');
 if(nv){ var nk=nickMap.get(current.conversation_id)||''; nv.textContent=nk||tr('بدون'); }
