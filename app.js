@@ -2539,6 +2539,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<button id="mtShareGo" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-weight:900;font-size:15px;background:#EC1B6E;color:#fff;margin-bottom:8px">📤 '+tr('مشاركة')+'</button>'
 +'<button id="mtCopyGo" style="width:100%;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:16px;padding:14px;font-family:inherit;font-weight:800;font-size:15px;margin-bottom:8px">📋 '+tr('نسخ الرابط')+'</button>'
 +'<button id="mtLinkX" style="width:100%;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:16px;padding:14px;font-family:inherit;font-weight:800;font-size:15px">'+tr('إغلاق')+'</button></div>';
+sh.style.zIndex='80';
 document.body.appendChild(sh);
 var inp=sh.querySelector('#mtLinkIn');
 try{ inp.focus(); inp.select(); }catch(e){}
