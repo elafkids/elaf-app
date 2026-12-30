@@ -3445,7 +3445,7 @@ mem.forEach(function(g){
 var row=el('div','row');row.style.background='transparent';row.style.cursor='pointer';
 var roleTxt=g.is_creator?'👑':(g.role==='admin'?tr('مشرف'):'');
 var muteTxt=mutedSet.has(g.user_id)?(' \u00b7 \ud83d\udd07 '+tr('مكتوم')):'';
-row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})+'<div class="row-main"><div class="row-name">'+esc(g.display_name)+(g.user_id===me.id?' (\u0625\u0646\u062a)':'')+'</div><div class="row-prev">@'+esc(g.username||'')+' '+roleTxt+muteTxt+'</div></div><div style="font-size:16px;color:var(--muted);padding:0 4px">\u203a</div>';
+row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})+'<div class="row-main"><div class="row-name">'+esc(g.display_name)+(g.user_id===me.id?' (\u0625\u0646\u062a)':'')+'</div><div class="row-prev"><span dir="ltr" style="unicode-bidi:isolate">@'+esc(g.username||'')+'</span> '+roleTxt+muteTxt+'</div></div><div style="font-size:16px;color:var(--muted);padding:0 4px">\u203a</div>';
 row.onclick=function(){ openMemberSheet(g,isAdmin,mutedSet); };
 list.appendChild(row);
 });
@@ -3461,7 +3461,7 @@ var roleLine=g.is_creator?('\u00b7 \ud83d\udc51 '+tr('المنشئ')):(isAdm?('\
 var muteLine=isMuted?(' \u00b7 \ud83d\udd07 '+tr('مكتوم')):'';
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(g.display_name||'')+'</h4>'
 +'<div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px"><div style="width:56px;height:56px">'+avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color},'av')+'</div>'
-+'<div style="flex:1"><div style="font-weight:900;font-size:15px">'+esc(g.display_name||'')+'</div><div style="font-size:12px;color:var(--muted)">@'+esc(g.username||'')+' '+roleLine+muteLine+'</div></div></div>'
++'<div style="flex:1"><div style="font-weight:900;font-size:15px">'+esc(g.display_name||'')+'</div><div style="font-size:12px;color:var(--muted)"><span dir="ltr" style="unicode-bidi:isolate">@'+esc(g.username||'')+'</span> '+roleLine+muteLine+'</div></div></div>'
 +'<div id="gmActs"></div>'
 +'<button id="gmClose" style="width:100%;margin-top:4px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
