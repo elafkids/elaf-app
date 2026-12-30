@@ -1714,7 +1714,7 @@ box.id='mentionBox';
 box.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);z-index:70;background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden';
 box.innerHTML=list.map(function(g,i){
 return '<div data-mi="'+i+'" style="display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)">'
-+'<span style="font-size:16px">'+(g.avatar_emoji||'🙂')+'</span>'
++'<span style="display:inline-flex;width:26px;height:26px">'+avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color},'av sm')+'</span>'
 +'<span style="flex:1;font-weight:800;font-size:14px;color:var(--ink)">'+esc(g.display_name||g.username||'')+'</span>'
 +(g.username?'<span style="font-size:12px;color:var(--muted)">@'+esc(g.username)+'</span>':'')+'</div>';
 }).join('');
