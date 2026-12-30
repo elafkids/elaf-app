@@ -61,6 +61,8 @@ $('#newCallBtn')&&($('#newCallBtn').onclick=()=>openCallPicker());
 $('#stPost')&&($('#stPost').onclick=postStatus);
 $('#stPhotoBtn')&&($('#stPhotoBtn').onclick=()=>$('#stPhotoInput').click());
 $('#stPhotoInput')&&($('#stPhotoInput').onchange=(e)=>{stPickPhoto(e.target.files[0]);});
+$('#stVideoBtn')&&($('#stVideoBtn').onclick=()=>$('#stVideoInput').click());
+$('#stVideoInput')&&($('#stVideoInput').onchange=(e)=>{stPickVideo(e.target.files[0]);});
 $('#stPreviewX')&&($('#stPreviewX').onclick=()=>stClearPhoto(true));
 document.querySelectorAll('.st-emoji').forEach(b=>{b.onclick=()=>{stEmoji=b.getAttribute('data-e');document.querySelectorAll('.st-emoji').forEach(x=>{x.style.background=x===b?'var(--pink-soft)':'#F2F2F7';});};});
 $('#stCamBtn')&&($('#stCamBtn').onclick=()=>{ const c=$('#stComposer'); if(c) c.classList.remove('hidden'); const i=$('#stPhotoInput'); if(i) i.click(); });
@@ -238,7 +240,7 @@ function stStopTimer(){ if(stTimer){ clearTimeout(stTimer); stTimer=null; } }
 function stStartTimer(){
 stStopTimer();
 const cur=stGroups[stGi]&&stGroups[stGi].items[stSi];
-stDur=cur&&cur.media_url?7000:5000;
+stDur=cur&&cur.media_url?(stIsVideo(cur.media_url)?30000:7000):5000;
 const bar=document.querySelector('#stvBars i.on'); if(!bar) return;
 bar.style.transition='none'; bar.style.backgroundSize='0% 100%';
 stStart=Date.now();
@@ -274,7 +276,14 @@ const inner=$('#stvInner');
 if(st.media_url){
 const priv=st.media_url.indexOf('status_media/')===0;
 const u=priv?await stSignedUrl(st.media_url.slice(13),3600):st.media_url;
-if(u){ const im=document.createElement('img'); im.src=u; im.alt=''; inner.appendChild(im); }
+if(u && stIsVideo(st.media_url)){
+const vd=document.createElement('video');
+vd.src=u; vd.playsInline=true; vd.autoplay=true; vd.setAttribute('playsinline','');
+vd.style.width='100%'; vd.style.maxHeight='100%'; vd.style.borderRadius='16px';
+vd.onended=()=>{ stStopTimer(); stNext(); };
+inner.appendChild(vd);
+try{ vd.play(); }catch(e){}
+} else if(u){ const im=document.createElement('img'); im.src=u; im.alt=''; inner.appendChild(im); }
 } else {
 inner.innerHTML='<div class="sttext">'+esc(st.emoji||'')+' '+esc(st.text||'')+'</div>';
 }
@@ -337,13 +346,43 @@ if(stPhotoPath){ try{ sb.storage.from(STATUS_BUCKET).remove([stPhotoPath]); }cat
 stPhotoPath=path;
 stPhotoPreview=await stSignedUrl(path,3600);
 document.getElementById('stPreviewImg').src=stPhotoPreview||'';
+document.getElementById('stPreviewImg').classList.remove('hidden');
+var vd0=document.getElementById('stPreviewVid'); if(vd0){ vd0.classList.add('hidden'); try{vd0.pause();}catch(e){} vd0.removeAttribute('src'); }
 document.getElementById('stPreview').classList.remove('hidden');
 }catch(e){ toast('مش قادر أرفع الصورة: '+(e.message||'')); }
+}
+function stIsVideo(p){ return /\.(mp4|webm|mov|m4v|ogv)$/i.test(String(p||'')); }
+async function stPickVideo(file){
+if(!file) return;
+if(file.size>40*1024*1024) return toast(tr('الفيديو كبير أوي (أقصى ٤٠ ميجا)'),3500);
+try{
+var dur=await new Promise(function(res){
+var v=document.createElement('video'); v.preload='metadata';
+var url=URL.createObjectURL(file);
+v.onloadedmetadata=function(){ var d=v.duration||0; URL.revokeObjectURL(url); res(d); };
+v.onerror=function(){ URL.revokeObjectURL(url); res(-1); };
+v.src=url;
+});
+if(dur<0) return toast(tr('مش قادر أقرا الفيديو'),3000);
+if(dur>30.6) return toast(tr('الفيديو أقصى ٣٠ ثانية'),3500);
+toast(tr('بنرفع الفيديو...'),3000);
+var ext=(file.name.match(/\.[a-z0-9]+$/i)||['.mp4'])[0].toLowerCase();
+var path=me.id+'/'+crypto.randomUUID()+ext;
+var up=await sb.storage.from(STATUS_BUCKET).upload(path,file,{contentType:file.type||'video/mp4'});
+if(up.error) throw up.error;
+if(stPhotoPath){ try{ sb.storage.from(STATUS_BUCKET).remove([stPhotoPath]); }catch(e){} }
+stPhotoPath=path;
+var url2=await stSignedUrl(path,3600);
+var im=document.getElementById('stPreviewImg'); var vd=document.getElementById('stPreviewVid');
+if(vd){ vd.src=url2||''; vd.classList.remove('hidden'); try{vd.play();}catch(e){} }
+if(im){ im.src=''; im.classList.add('hidden'); }
+document.getElementById('stPreview').classList.remove('hidden');
+}catch(e){ toast(tr('مش قادر أرفع الفيديو')+': '+(e.message||''),4000); }
 }
 function stClearPhoto(discard){ if(discard&&stPhotoPath){ try{ sb.storage.from(STATUS_BUCKET).remove([stPhotoPath]); }catch(e){} } stPhotoPath=null; stPhotoPreview=null; const pv=document.getElementById('stPreview'); if(pv) pv.classList.add('hidden'); const inp=document.getElementById('stPhotoInput'); if(inp) inp.value=''; }
 async function postStatus(){
 const ta=$('#stText'); const text=(ta&&ta.value||'').trim();
-if(!text && !stPhotoPath) return toast('اكتب حاجة أو اختار صورة');
+if(!text && !stPhotoPath) return toast('اكتب حاجة أو اختار صورة أو فيديو');
 if(text.length>140) return toast('الحالة أقصى ١٤٠ حرف');
 const media=stPhotoPath?('status_media/'+stPhotoPath):null;
 const{error}=await sb.from('statuses').insert({user_id:me.id,text:text||null,emoji:stEmoji,media_url:media});
