@@ -3154,6 +3154,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div style="flex:1;font-size:12px;color:var(--muted)">'+tr('قناة')+(current.channel_public===false?(' \u00b7 '+tr('خاصة')):(' \u00b7 '+tr('عامة')))+(isAdmin?(' \u00b7 '+tr('إنت المشرف')):'')+'</div></div>'
 +(current.channel_about?('<div style="font-size:13px;margin-bottom:12px">'+esc(current.channel_about)+'</div>'):'')
 +'<button id="chLeave" style="width:100%;border:1px solid #F3C6D6;background:#FDE7EF;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('مغادرة القناة')+'</button>'
++(isAdmin?('<button id="chDelete" style="width:100%;margin-top:10px;border:1px solid #F3C6D6;background:#fff;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('حذف القناة')+'</button>'):'')
 +'<button id="chClose" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
 sh.onclick=function(e){if(e.target===sh)sh.remove();};
@@ -3164,6 +3165,21 @@ if(x.error)return toast(x.error.message);
 sh.remove();current=null;
 try{$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');}catch(e){}
 await loadChats();toast(tr('خرجت من القناة'));
+};
+var delBtn=sh.querySelector('#chDelete');
+if(delBtn)delBtn.onclick=function(){
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('حذف القناة نهائيًا؟')+'</h4>'
++'<div style="font-size:13px;color:var(--muted);margin:6px 0 14px">'+tr('هيتحذف كل الكلام اللي فيها ومحدش هيعرف يرجعها.')+'</div>'
++'<button id="chDelYes" style="width:100%;border:0;background:#C2175B;color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('حذف نهائي')+'</button>'
++'<button id="chDelNo" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إلغاء')+'</button></div>';
+sh.querySelector('#chDelNo').onclick=function(){sh.remove();};
+sh.querySelector('#chDelYes').onclick=async function(){
+var x=await sb.rpc('delete_channel',{p_conv:current.conversation_id});
+if(x.error)return toast(x.error.message);
+sh.remove();current=null;
+try{$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');}catch(e){}
+await loadChats();toast(tr('اتحذفت القناة'));
+};
 };
 }
 async function openGroupInfo(){
