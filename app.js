@@ -900,28 +900,36 @@ sh.querySelector('#noteClear').onclick=function(){ saveNote(''); };
 function normQ(v){return String(v||'').toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();}
 let searchMsgIds=new Set();let searchTimer=null;
 function likePattern(q){var s=normQ(q);if(!s)return '';s=s.replace(/[\\%_]/g,function(m){return '\\'+m;});return '%'+s.replace(/[ايه]/g,'_')+'%';}
-async function runMsgSearch(q){var s=normQ(q);if(s.length<2){if(searchMsgIds.size){searchMsgIds=new Set();renderChats();}return;}var pat=likePattern(q);try{const{data,error}=await sb.from('messages').select('conversation_id').ilike('body',pat).limit(300);searchMsgIds=new Set(error?[]:(data||[]).map(r=>r.conversation_id));}catch(e){searchMsgIds=new Set();}renderChats();}function renderChats(){const q=normQ($('#searchChats').value);const box=$('#chatList');box.innerHTML='';const list=chats.filter(c=>!requestConvs.has(c.conversation_id)).filter(c=>(c.is_group||c.last_kind)&&(!q||normQ(nickMap.get(c.conversation_id)||'').includes(q)||normQ(c.peer_name||'').includes(q)||normQ(c.last_body||'').includes(q)||normQ(getDraft(c.conversation_id)).includes(q)||searchMsgIds.has(c.conversation_id))&&(chatFilter==='archived'?archivedConvs.has(c.conversation_id):(!archivedConvs.has(c.conversation_id)&&(chatFilter==='all'||(chatFilter==='unread'&&(c.unread>0||flaggedConvs.has(c.conversation_id)))||(chatFilter==='pinned'&&c.pinned)||(chatFilter==='groups'&&c.is_group)))));if(!list.length){box.innerHTML=q?('<div class="empty"><span class="big">🔎</span>'+tr('مفيش نتايج')+'</div>'):`<div class="empty"><span class="big">💬</span>مفيش محادثات لسه.<br>روح لـ «الأشخاص» ودور على حد وابدأ كلام.</div>`;return;}list.forEach(c=>{const p={avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color};const row=el('div','row');row.dataset.cid=c.conversation_id;row.innerHTML=`${selMode?`<div class="selchk ${selSet.has(c.conversation_id)?'on':''}">${selSet.has(c.conversation_id)?'✓':''}</div>`:''}${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${c.pinned?'📌 ':''}${esc(nickMap.get(c.conversation_id)||c.peer_name||'إيلاف')}${c.is_group?' 👥':''}${mutedConvs.has(c.conversation_id)?' 🔇':''}</div><div class="row-time">${c.last_at?timeShort(c.last_at):''}</div></div><div class="row-top"><div class="row-prev ${(c.unread>0||flaggedConvs.has(c.conversation_id))?'unread':''}" ${hasDraft(c.conversation_id)?'style="color:var(--pink);font-weight:800"':''}>${esc(previewOf(c))}</div>${(c.unread>0||flaggedConvs.has(c.conversation_id))?`<div class="badge">${c.unread>0?c.unread:1}</div>`:''}</div></div>`;row.onclick=()=>{ if(c._lp){ c._lp=false; return; } if(selMode){ toggleSel(c.conversation_id); return; } openChat(c); };
+async function runMsgSearch(q){var s=normQ(q);if(s.length<2){if(searchMsgIds.size){searchMsgIds=new Set();renderChats();}return;}var pat=likePattern(q);try{const{data,error}=await sb.from('messages').select('conversation_id').ilike('body',pat).limit(300);searchMsgIds=new Set(error?[]:(data||[]).map(r=>r.conversation_id));}catch(e){searchMsgIds=new Set();}renderChats();}function renderChats(){const q=normQ($('#searchChats').value);const box=$('#chatList');box.innerHTML='';const list=chats.filter(c=>!requestConvs.has(c.conversation_id)).filter(c=>(c.is_group||c.last_kind)&&(!q||normQ(nickMap.get(c.conversation_id)||'').includes(q)||normQ(c.peer_name||'').includes(q)||normQ(c.last_body||'').includes(q)||normQ(getDraft(c.conversation_id)).includes(q)||searchMsgIds.has(c.conversation_id))&&(chatFilter==='archived'?archivedConvs.has(c.conversation_id):(!archivedConvs.has(c.conversation_id)&&(chatFilter==='all'||(chatFilter==='unread'&&(c.unread>0||flaggedConvs.has(c.conversation_id)))||(chatFilter==='pinned'&&c.pinned)||(chatFilter==='groups'&&c.is_group)))));if(!list.length){box.innerHTML=q?('<div class="empty"><span class="big">🔎</span>'+tr('مفيش نتايج')+'</div>'):`<div class="empty"><span class="big">💬</span>مفيش محادثات لسه.<br>روح لـ «الأشخاص» ودور على حد وابدأ كلام.</div>`;return;}list.forEach(c=>{const p={avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color};const row=el('div','row');row.dataset.cid=c.conversation_id;row.innerHTML=`${selMode?`<div class="selchk ${selSet.has(c.conversation_id)?'on':''}">${selSet.has(c.conversation_id)?'✓':''}</div>`:''}${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${c.pinned?'📌 ':''}${esc(nickMap.get(c.conversation_id)||c.peer_name||'إيلاف')}${c.is_group?' 👥':''}${mutedConvs.has(c.conversation_id)?' 🔇':''}</div><div class="row-time">${c.last_at?timeShort(c.last_at):''}</div></div><div class="row-top"><div class="row-prev ${(c.unread>0||flaggedConvs.has(c.conversation_id))?'unread':''}" ${hasDraft(c.conversation_id)?'style="color:var(--pink);font-weight:800"':''}>${esc(previewOf(c))}</div>${(c.unread>0||flaggedConvs.has(c.conversation_id))?`<div class="badge">${c.unread>0?c.unread:1}</div>`:''}</div></div>`;row.onclick=()=>{ if(row._swiped){ row._swiped=false; return; } if(c._lp){ c._lp=false; return; } if(selMode){ toggleSel(c.conversation_id); return; } openChat(c); };
 let lpT=null;
 row.addEventListener('pointerdown',()=>{ if(selMode) return; lpT=setTimeout(()=>{ lpT=null; c._lp=true; chatSheet(c); },550); });
 (function(){
-var sx0=0,sy0=0,dx=0,drag=false;
-row.addEventListener('touchstart',function(e){var t=e.touches[0];if(!t)return;sx0=t.clientX;sy0=t.clientY;dx=0;drag=false;},{passive:true});
-row.addEventListener('touchmove',function(e){
-var t=e.touches[0];if(!t)return;var ddx=t.clientX-sx0,ddy=t.clientY-sy0;
+var sx0=0,sy0=0,dx=0,drag=false,pid=null;
+function down(e){ if(selMode)return; sx0=e.clientX;sy0=e.clientY;dx=0;drag=false;pid=e.pointerId; }
+function move(e){
+if(pid===null||e.pointerId!==pid)return;
+var ddx=e.clientX-sx0,ddy=e.clientY-sy0;
 if(!drag){ if(Math.abs(ddx)>14&&Math.abs(ddx)>Math.abs(ddy)*1.6){drag=true;} else return; }
 dx=ddx; row.style.transition='none';
 row.style.transform='translateX('+Math.max(-120,Math.min(120,ddx))+'px)';
 row.style.background=ddx>0?'rgba(236,27,110,.10)':'rgba(0,0,0,.07)';
-},{passive:true});
-row.addEventListener('touchend',function(){
-if(!drag){return;}
+}
+function up(e){
+if(pid===null)return; pid=null;
+if(!drag){ return; }
+row._swiped=true;
 row.style.transition='transform .18s ease';
 row.style.transform='';row.style.background='';
 setTimeout(function(){row.style.transition='';},220);
 var v=dx;dx=0;drag=false;
 if(v>90){quickMute(row.dataset.cid);}
 else if(v<-90){quickArchive(row.dataset.cid);}
-});
+setTimeout(function(){row._swiped=false;},400);
+}
+row.addEventListener('pointerdown',down);
+row.addEventListener('pointermove',move);
+row.addEventListener('pointerup',up);
+row.addEventListener('pointercancel',function(){pid=null;drag=false;row.style.transform='';row.style.background='';});
 })();
 row.addEventListener('pointerup',()=>{ if(lpT){ clearTimeout(lpT); lpT=null; } });
 row.addEventListener('pointermove',()=>{ if(lpT){ clearTimeout(lpT); lpT=null; } });
