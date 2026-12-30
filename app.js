@@ -2317,6 +2317,9 @@ h.addEventListener('pointercancel',function(){ recCancel=true; try{ if(recorder&
 }
 }
 try{
+setTimeout(function(){ try{ mtWire(); }catch(e){} try{ walkieWire(); }catch(e){} }, 700);
+}catch(e){}
+try{
 document.addEventListener('click',function(e){
 var t=(e.target&&e.target.closest)?e.target.closest('#mtLinkBtn'):null;
 if(t){ try{ mtCopySheet(); }catch(err){} }
