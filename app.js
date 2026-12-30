@@ -686,7 +686,7 @@ if(pv&&c){ pv.textContent=previewOf(c); pv.style.color=(v&&v.trim())?'var(--pink
 }catch(e){}
 }
 function hasDraft(id){ return !!getDraft(id).trim(); }
-function previewOf(c){const dr=getDraft(c.conversation_id);if(dr&&dr.trim())return tr('مسودة')+': '+dr.slice(0,40);if(!c.last_kind)return'ابدأ الكلام';if(c.last_kind==='system')return sysText(c.last_body);if(c.last_kind==='sticker')return'ملصق';if(c.last_kind==='file')return'📄 ملف';if(c.last_kind==='contact')return'👤 جهة اتصال';if(c.last_kind==='gif')return'GIF';if(c.last_kind==='image')return'📷 صورة';if(c.last_kind==='voice')return'🎤 رسالة صوتية';return c.last_body||'';}
+function previewOf(c){const dr=getDraft(c.conversation_id);if(dr&&dr.trim())return tr('مسودة')+': '+dr.slice(0,40);if(!c.last_kind)return tr('ابدأ الكلام');if(c.last_kind==='system')return sysText(c.last_body);if(c.last_kind==='sticker')return tr('ملصق');if(c.last_kind==='file')return '📄 '+tr('ملف');if(c.last_kind==='contact')return '👤 '+tr('جهة اتصال');if(c.last_kind==='gif')return'GIF';if(c.last_kind==='image')return '📷 '+tr('صورة');if(c.last_kind==='voice')return '🎤 '+tr('رسالة صوتية');return c.last_body||'';}
 async function mfaRequired(){
 try{ var r=await sb.auth.mfa.getAuthenticatorAssuranceLevel(); var d=r&&r.data; return !!(d && d.nextLevel==='aal2' && d.currentLevel!=='aal2'); }catch(e){ return false; }
 }
@@ -1059,7 +1059,7 @@ sheet.innerHTML=`<div style="width:min(420px,92vw);padding:10px 8px">
 <div id="rxRow2" style="display:none">${row(RX2)}</div>
 <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.18)">
 ${item('reply','رد','↩')}
-${item('forward','إعادة توجيه','➦')}
+${item('forward',tr('إعادة توجيه'),'➦')}
 ${item('more','المزيد','⋯')}
 </div>
 </div>`;
@@ -1077,7 +1077,7 @@ document.getElementById('app').appendChild(sheet);
 function forwardPicker(m){
 const sheet=el('div','sheet');
 const rows=(chats||[]).map(c=>`<div class="row" data-c="${c.conversation_id}" style="cursor:pointer"><div class="av sm" style="background:${esc(c.peer_color||'#EC1B6E')}">${esc(c.peer_emoji||'🙂')}</div><div class="row-main"><div class="row-name">${esc(c.peer_name||'إيلاف')}</div><div class="row-prev">${esc(c.is_group?'محادثة جماعية':'محادثة')}</div></div></div>`).join('');
-sheet.innerHTML=`<div class="body"><h4>إعادة توجيه إلى</h4><div style="max-height:52vh;overflow:auto">${rows||'<div class="hint">مفيش محادثات</div>'}</div><button class="btn ghost" data-x>إلغاء</button></div>`;
+sheet.innerHTML=`<div class="body"><h4>${tr('إعادة توجيه إلى')}</h4><div style="max-height:52vh;overflow:auto">${rows||'<div class="hint">مفيش محادثات</div>'}</div><button class="btn ghost" data-x>إلغاء</button></div>`;
 sheet.querySelectorAll('[data-c]').forEach(r=>r.onclick=async()=>{
 const cid=r.dataset.c;
 sheet.remove();
