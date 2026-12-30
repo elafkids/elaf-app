@@ -247,7 +247,7 @@ var c=(box.querySelector('#recCode').value||'').trim();
 var rr=await sb.rpc('rec_confirm_verify',{p_code:c});
 var d=(rr&&rr.data)||{};
 if(d.error==='code') return toast(tr('الكود غلط'),2500);
-if(d.error) return toast(tr('الكود مش صح أو انتهى'),3000);
+if(!d.ok) return toast(tr('الكود مش صح أو انتهى'),3000);
 if(myProfile){ myProfile.recovery_email=d.email; myProfile.recovery_verified_at=new Date().toISOString(); }
 box.remove(); toast(tr('البريد اتأكد'),2500);
 };
@@ -704,7 +704,7 @@ var r=await sb.rpc('rec_confirm_reset',{p_user:u,p_code:c,p_newpass:p});
 var d=(r&&r.data)||{};
 if(d.error==='code') return toast(tr('الكود غلط'),2500);
 if(d.error==='expired') return toast(tr('الكود انتهت صلاحيته'),2500);
-if(d.error) return toast(tr('مش عارفين نغيّرها. جرّب تاني.'),3000);
+if(!d.ok) return toast(tr('مش عارفين نغيّرها. جرّب تاني.'),3000);
 sh.remove();
 try{ var f=document.getElementById('fUser'); if(f) f.value=u; var pp=document.getElementById('fPass'); if(pp) pp.value=''; }catch(e){}
 toast(tr('اتغيرت. ادخل بكلمة السر الجديدة'),4000);
