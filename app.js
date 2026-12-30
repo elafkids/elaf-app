@@ -49,7 +49,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();try{handleInviteParam();}catch(e){}subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -3150,6 +3150,66 @@ files.appendChild(r);
 });
 })();
 }
+function invErr(m){var map={'not_allowed':tr('انت مش مسموح تعمل رابط هنا'),'not_member':tr('انت مش عضو هنا'),'expired':tr('الرابط انتهى'),'used_up':tr('الرابط وصل لحد الاستخدامات'),'bad_link':tr('الرابط مش صحيح'),'auth':tr('لازم تسجل دخول')};return map[m]||m;}
+function qrDraw(box,text,size){
+try{box.innerHTML='';}catch(e){return;}
+if(typeof qrcode!=='function')return;
+try{
+var q=qrcode(0,'M');q.addData(text);q.make();
+var n=q.getModuleCount(),c=document.createElement('canvas');c.width=c.height=size;
+var ctx=c.getContext('2d'),cell=size/n;
+ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#14141B';
+for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(q.isDark(r,k))ctx.fillRect(Math.floor(k*cell),Math.floor(r*cell),Math.ceil(cell),Math.ceil(cell));
+c.style.width=size+'px';c.style.height=size+'px';
+box.appendChild(c);
+}catch(e){}
+}
+async function inviteSheet(conv){
+if(!conv)return;
+var r=await sb.rpc('create_invite',{p_conv:conv.conversation_id,p_days:7});
+if(r.error)return toast(invErr(r.error.message),3500);
+var tok=r.data,url='https://elafkids.com/elaf-app/?inv='+encodeURIComponent(tok);
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('رابط دعوة')+'</h4>'
++'<div style="font-size:12.5px;color:var(--muted);margin:2px 0 12px">'+tr('أي حد يفتح الرابط ده يقدر ينضم. الرابط شغال 7 أيام.')+'</div>'
++'<div id="invQr" style="display:grid;place-items:center;background:#fff;border-radius:18px;padding:14px;margin-bottom:12px"></div>'
++'<div style="font-size:11.5px;word-break:break-all;background:#F5F5FA;border-radius:12px;padding:10px;margin-bottom:12px;color:var(--ink)">'+esc(url)+'</div>'
++'<button id="invCopy" style="width:100%;border:0;background:var(--pink);color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('انسخ الرابط')+'</button>'
++'<button id="invClose" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){if(e.target===sh)sh.remove();};
+sh.querySelector('#invClose').onclick=function(){sh.remove();};
+sh.querySelector('#invCopy').onclick=async function(){
+try{await navigator.clipboard.writeText(url);toast(tr('اتنسخ الرابط ✓'),2000);}
+catch(e){toast(url,4500);}
+};
+qrDraw(sh.querySelector('#invQr'),url,180);
+}
+async function handleInviteParam(){
+var t=null;
+try{t=new URL(location.href).searchParams.get('inv');}catch(e){}
+if(!t||!me)return;
+var r=await sb.rpc('invite_info',{p_token:t});
+var info=(r.data&&r.data[0])||null;
+if(!info||!info.valid){toast(tr('الرابط مش صحيح'),3500);return;}
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(info.title||'إيلاف')+'</h4>'
++'<div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px"><div style="width:56px;height:56px">'+avaHTML({avatar_emoji:'👥',avatar_color:'#EC1B6E'},'av')+'</div>'
++'<div style="flex:1;font-size:12.5px;color:var(--muted)">'+(info.is_channel?tr('قناة'):tr('مجموعة'))+' · '+info.member_count+' '+tr('عضو')+'</div></div>'
++'<button id="invJoin" style="width:100%;border:0;background:var(--pink);color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('انضم')+'</button>'
++'<button id="invNo" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+try{history.replaceState(null,'',location.pathname);}catch(e){}
+sh.querySelector('#invNo').onclick=function(){sh.remove();};
+sh.querySelector('#invJoin').onclick=async function(){
+var j=await sb.rpc('join_by_invite',{p_token:t});
+if(j.error)return toast(invErr(j.error.message),3500);
+sh.remove();
+await loadChats();
+var c=chats.find(function(x){return x.conversation_id===j.data;});
+if(c)openChat(c);else toast(tr('انضميت ✓'),2500);
+};
+}
 async function openChannelInfo(){
 if(!current)return;
 var isAdmin=false;
@@ -3160,7 +3220,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div style="flex:1;font-size:12px;color:var(--muted)">'+tr('قناة')+(current.channel_public===false?(' \u00b7 '+tr('خاصة')):(' \u00b7 '+tr('عامة')))+(isAdmin?(' \u00b7 '+tr('إنت المشرف')):'')+'</div></div>'
 +(current.channel_about?('<div style="font-size:13px;margin-bottom:12px">'+esc(current.channel_about)+'</div>'):'')
 +'<button id="chLeave" style="width:100%;border:1px solid #F3C6D6;background:#FDE7EF;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('مغادرة القناة')+'</button>'
-+(isAdmin?('<button id="chDelete" style="width:100%;margin-top:10px;border:1px solid #F3C6D6;background:#fff;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('حذف القناة')+'</button>'):'')
++(isAdmin?('<button id="chInvite" style="width:100%;margin-top:10px;border:1px solid #F3C6D6;background:#fff;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('رابط دعوة')+'</button>'):'')++(isAdmin?('<button id="chDelete" style="width:100%;margin-top:10px;border:1px solid #F3C6D6;background:#fff;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('حذف القناة')+'</button>'):'')
 +'<button id="chClose" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
 sh.onclick=function(e){if(e.target===sh)sh.remove();};
@@ -3172,6 +3232,7 @@ sh.remove();current=null;
 try{$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');}catch(e){}
 await loadChats();toast(tr('خرجت من القناة'));
 };
+var invB=sh.querySelector('#chInvite');if(invB)invB.onclick=function(){inviteSheet(current);};
 var delBtn=sh.querySelector('#chDelete');
 if(delBtn)delBtn.onclick=function(){
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('حذف القناة نهائيًا؟')+'</h4>'
@@ -3195,9 +3256,10 @@ var mem=r.data||[];var mineRow=mem.filter(function(x){return x.user_id===me.id;}
 var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
 (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
-'<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
+(isAdmin?'<button id="giInvite" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔗 '+tr('رابط دعوة')+'</button>':'')+'<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 var giW=sh.querySelector('#giWall'); if(giW) giW.onclick=function(){ sh.remove(); openWallpaperPicker(); };
+var giI=sh.querySelector('#giInvite'); if(giI) giI.onclick=function(){ inviteSheet(current); };
 var giR=sh.querySelector('#giRename'); if(giR) giR.onclick=async function(){
 var v=await askText(tr('اسم المجموعة'),current.peer_name||'',tr('حفظ'));
 if(v===null) return;
