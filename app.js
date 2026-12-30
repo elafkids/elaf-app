@@ -2316,6 +2316,12 @@ h.addEventListener('pointerup',function(){ try{ if(recorder&&recorder.state==='r
 h.addEventListener('pointercancel',function(){ recCancel=true; try{ if(recorder&&recorder.state==='recording') recorder.stop(); }catch(e){} walkieStatus(''); });
 }
 }
+try{
+document.addEventListener('click',function(e){
+var t=(e.target&&e.target.closest)?e.target.closest('#mtLinkBtn'):null;
+if(t){ try{ mtCopySheet(); }catch(err){} }
+},true);
+}catch(e){}
 let mtRoom=null, mtCh=null, mtLocal=null, mtKind='audio', mtMuted=false, mtCam=false;
 let mtPcs={}, mtStreams={}, mtPeers={}, mtTitle='';
 function mtName(){ return (myProfile&&(myProfile.display_name||myProfile.username))||'إيلاف'; }
@@ -2329,7 +2335,7 @@ const c=$('#mtClose'); if(c) c.onclick=()=>mtLeave();
 const e=$('#mtEndBtn'); if(e) e.onclick=()=>mtLeave();
 const m=$('#mtMuteBtn'); if(m) m.onclick=()=>mtToggleMute();
 const cm=$('#mtCamBtn'); if(cm) cm.onclick=()=>mtToggleCam();
-const l=$('#mtLinkBtn'); if(l) l.onclick=()=>mtCopy();
+const l=$('#mtLinkBtn'); if(l) l.onclick=function(){ mtCopySheet(); };
 }
 function openMeetSheet(){
 const sh=el('div','sheet');
@@ -2513,13 +2519,40 @@ mtLocal.getVideoTracks().forEach(function(t){ t.enabled=mtCam; });
 }
 mtRender();
 }
-function mtCopy(){
-if(!mtRoom) return '';
-const link=mtLink(mtRoom);
-try{ navigator.clipboard.writeText(link); }catch(e){}
-toast(tr('اتنسخ رابط الاجتماع'),2200);
-return link;
+function mtCopyFallback(inp){
+try{ inp.focus(); inp.select(); }catch(e){}
+var ok=false;
+try{ ok=document.execCommand('copy'); }catch(e){ ok=false; }
+if(ok){ toast(tr('اتنسخ رابط الاجتماع'),2000); return; }
+try{
+navigator.clipboard.writeText(inp.value).then(function(){ toast(tr('اتنسخ رابط الاجتماع'),2000); }).catch(function(){ toast(tr('انسخ الرابط من فوق'),2600); });
+}catch(e){ toast(tr('انسخ الرابط من فوق'),2600); }
 }
+function mtCopySheet(){
+if(!mtRoom) return;
+var link=mtLink(mtRoom);
+var prev=document.querySelector('.sheet'); if(prev) prev.remove();
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('رابط الاجتماع')+'</h4>'
++'<div style="font-size:12px;color:var(--muted);margin:2px 0 10px">'+tr('ابعت الرابط ده لأي حد عشان ينضم.')+'</div>'
++'<input id="mtLinkIn" readonly value="'+esc(link)+'" style="width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:14px;padding:13px;font-family:inherit;font-size:12.5px;margin-bottom:10px;direction:ltr">'
++'<button id="mtShareGo" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-weight:900;font-size:15px;background:#EC1B6E;color:#fff;margin-bottom:8px">📤 '+tr('مشاركة')+'</button>'
++'<button id="mtCopyGo" style="width:100%;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:16px;padding:14px;font-family:inherit;font-weight:800;font-size:15px;margin-bottom:8px">📋 '+tr('نسخ الرابط')+'</button>'
++'<button id="mtLinkX" style="width:100%;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:16px;padding:14px;font-family:inherit;font-weight:800;font-size:15px">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+var inp=sh.querySelector('#mtLinkIn');
+try{ inp.focus(); inp.select(); }catch(e){}
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#mtLinkX').onclick=function(){ sh.remove(); };
+sh.querySelector('#mtCopyGo').onclick=function(){ mtCopyFallback(inp); };
+sh.querySelector('#mtShareGo').onclick=async function(){
+try{
+if(navigator.share){ await navigator.share({title:(mtTitle||'اجتماع إيلاف'),text:link}); sh.remove(); return; }
+}catch(e){}
+mtCopyFallback(inp);
+};
+}
+function mtCopy(){ mtCopySheet(); return mtRoom?mtLink(mtRoom):''; }
 function mtLeave(silent){
 try{ mtSend('leave',{}); }catch(e){}
 Object.keys(mtPcs).forEach(function(pid){ try{ mtPcs[pid].close(); }catch(e){} });
