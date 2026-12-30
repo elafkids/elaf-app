@@ -1126,7 +1126,7 @@ sheet.innerHTML=`<div class="body"><h4>المزيد</h4>
 <div style="background:#fff;border-radius:16px;overflow:hidden;margin-bottom:10px">
 ${canEdit?'<button data-edit style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">تعديل الرسالة</button>':''}
 ${mine?'<button data-del style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#D3163B;border-bottom:1px solid #F0F0F4">حذف الرسالة</button>':''}
-<button data-hide style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#B08900;border-bottom:1px solid #F0F0F4">'+tr('حذف من عندي')+'</button><button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button><button data-star style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-pin style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>
+<button data-hide style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#B08900;border-bottom:1px solid #F0F0F4"></button><button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button><button data-star style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-pin style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>
 <button data-info style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700">معلومات الرسالة</button>
 </div>
 <div id="mAInfo" class="hint hidden" style="text-align:center;margin-bottom:10px">${esc(when)}</div>
@@ -1152,7 +1152,7 @@ msgs=msgs.filter(x=>x.id!==m.id); renderMessages();
 toast('اتحذفت',1800);
 };
 var hb=sheet.querySelector('[data-hide]');
-if(hb){ hb.onclick=async()=>{ sheet.remove(); await hideForMe(m); }; }
+if(hb){ hb.textContent='🗑 '+tr('حذف من عندي'); hb.onclick=async()=>{ sheet.remove(); await hideForMe(m); }; }
 var stb=sheet.querySelector('[data-star]');
 if(stb){ stb.textContent='⭐ '+(starSet.has(m.id)?tr('شيل النجمة'):tr('تمييز بنجمة')); stb.onclick=async()=>{ sheet.remove(); await toggleStar(m); }; }
 var pnb=sheet.querySelector('[data-pin]');
