@@ -151,10 +151,10 @@
     const bar=document.querySelector('.q-tabs');
     if(bar)bar.style.display=(shown>1)?'':'none';
   }
-  function openQuran(){ qtab='surah'; const s=$('quranScreen'); if(!s)return; setListenMode('quran'); s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); }
+  function openQuran(){ qtab='surah'; const s=$('quranScreen'); if(!s)return; s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); setListenMode('quran'); }
   function closeQuran(){ const s=$('quranScreen'); if(s)s.classList.add('hidden'); }
-  function openTaw(){ qtab='taw'; tawCol=null; const s=$('quranScreen'); if(s){ setListenMode('taw'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='taw')); render(); }
-  function openPodcasts(){ qtab='pod'; podShow=null; const s=$('quranScreen'); if(s){ setListenMode('pod'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='pod')); render(); }
+  function openTaw(){ qtab='taw'; tawCol=null; const s=$('quranScreen'); if(s){ setListenMode('taw'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='taw')); render(); setListenMode('taw'); }
+  function openPodcasts(){ qtab='pod'; podShow=null; const s=$('quranScreen'); if(s){ setListenMode('pod'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='pod')); render(); setListenMode('pod'); }
   document.addEventListener('DOMContentLoaded',function(){
     const back=$('qBack'); if(back) back.onclick=closeQuran;
     const rep=$('qRepeat'); if(rep) rep.onclick=()=>{ repeatOne=!repeatOne; rep.style.background=repeatOne?'var(--pink)':'#F2F2F7'; rep.style.color=repeatOne?'#fff':''; if(window.toast) toast(repeatOne?'التكرار شغال':'التكرار اتقفل',2000); };
