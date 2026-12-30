@@ -49,7 +49,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();try{handleInviteParam();}catch(e){}subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();try{handleInviteParam();}catch(e){}subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{touchDevice();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -170,6 +170,7 @@ b.style.borderColor=on?'var(--pink)':'var(--line)';
 }
 setTimeout(function(){ try{ stPaintBg(); stPaintFs(); document.querySelectorAll('.stfs').forEach(function(b){ b.onclick=function(){ stFsz=parseInt(b.getAttribute('data-fs'),10)||26; stPaintFs(); }; }); }catch(e){} },600);
 $('#fxBtn')&&($('#fxBtn').onclick=openFxPicker);
+$('#devicesBtn')&&($('#devicesBtn').onclick=function(){ openDevicesSheet(); });
 $('#stPhotoBtn')&&($('#stPhotoBtn').onclick=()=>stCameraSheet());
 $('#stPhotoInput')&&($('#stPhotoInput').onchange=(e)=>{stPickPhoto(e.target.files[0]);});
 $('#stVideoBtn')&&($('#stVideoBtn').onclick=()=>$('#stVideoInput').click());
@@ -1906,6 +1907,54 @@ box.appendChild(sp);
 }
 document.body.appendChild(box);
 setTimeout(function(){box.remove();},3600);
+}
+function deviceLabel(){
+var ua=navigator.userAgent||'';
+var os=/iPhone/i.test(ua)?'iPhone':/iPad/i.test(ua)?'iPad':/Android/i.test(ua)?'Android':/Mac/i.test(ua)?'Mac':/Windows/i.test(ua)?'Windows':'Web';
+var br=/CriOS|Chrome/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':/Firefox/i.test(ua)?'Firefox':'Browser';
+return os+' · '+br;
+}
+async function touchDevice(){
+try{ await sb.rpc('touch_device',{p_device:DEVICE_ID,p_label:deviceLabel()}); }catch(e){}
+}
+async function openDevicesSheet(){
+var r=await sb.from('device_sessions').select('device_id,label,last_seen,created_at').order('last_seen',{ascending:false});
+if(r.error) return toast(r.error.message,3500);
+var rows=r.data||[];
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('الأجهزة المتصلة')+'</h4>'
++'<div style="font-size:12px;color:var(--muted);margin:2px 0 12px">'+tr('دي الأجهزة اللي فاتحة حسابك. تقدر تخرج من كل الأجهزة التانية بضغطة.')+'</div>'
++'<div id="devList">'+ (rows.length?rows.map(function(d){
+var mine=d.device_id===DEVICE_ID;
+return '<div class="row" style="background:transparent"><div class="row-main"><div class="row-name">'+esc(d.label||d.device_id)+(mine?(' ('+tr('الجهاز ده')+')'):'')+'</div><div class="row-prev">'+tr('آخر ظهور')+': '+esc(agoShort(d.last_seen))+'</div></div>'
++'<button data-dev="'+esc(d.device_id)+'" style="border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:12px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:12px">'+tr('شيله')+'</button></div>';
+}).join(''):('<div style="font-size:13px;color:var(--muted)">'+tr('مفيش أجهزة مسجلة')+'</div>'))
++'</div>'
++'<button id="devOut" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('اخرج من كل الأجهزة التانية')+'</button>'
++'<button id="devClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#devClose').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-dev]').forEach(function(b){
+b.onclick=async function(){
+var id=b.getAttribute('data-dev');
+if(id===DEVICE_ID) return toast(tr('ده الجهاز اللي إنت عليه — استخدم «خروج» لو عايز تطلع منه'),3000);
+await sb.rpc('forget_device',{p_device:id});
+b.closest('.row').remove();
+toast(tr('الجهاز اتشال من القايمة'),1800);
+};
+});
+sh.querySelector('#devOut').onclick=async function(){
+var btn=sh.querySelector('#devOut'); btn.textContent='...';
+try{
+var rr=await sb.auth.signOut({scope:'others'});
+if(rr&&rr.error) throw rr.error;
+var mine=(await sb.from('device_sessions').select('device_id')).data||[];
+for(var i=0;i<mine.length;i++){ if(mine[i].device_id!==DEVICE_ID){ try{ await sb.rpc('forget_device',{p_device:mine[i].device_id}); }catch(e){} } }
+toast(tr('خروج من كل الأجهزة التانية ✅'),2600);
+sh.remove(); openDevicesSheet();
+}catch(e){ btn.textContent=tr('اخرج من كل الأجهزة التانية'); toast(tr('مش قادر أخرج: ')+(e&&e.message||''),4000); }
+};
 }
 let msgFx='';
 const FX_LIST=[['','بدون'],['love','قلوب'],['party','احتفال'],['bday','عيد ميلاد'],['star','نجوم'],['fire','نار']];
