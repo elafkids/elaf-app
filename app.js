@@ -424,6 +424,14 @@ paintOpts();
 }
 $('#stPrivBtn')&&($('#stPrivBtn').onclick=openStatusPrivacy);
 (function waitMe(){ if(me){ loadStatusAudience(); } else setTimeout(waitMe,700); })();
+function stMutedSet(){ try{ return new Set(JSON.parse(localStorage.getItem('elaf_st_muted')||'[]')); }catch(e){ return new Set(); } }
+function toggleStatusMute(uid,name){
+const s=stMutedSet(); const on=!s.has(uid);
+if(on)s.add(uid); else s.delete(uid);
+try{ localStorage.setItem('elaf_st_muted',JSON.stringify(Array.from(s))); }catch(e){}
+toast(on?(tr('كتمت حالة ')+(name||'')):tr('الكتم اتلغى'),2200);
+loadStatuses();
+}
 async function loadStatuses(){
 const box=$('#statusList'); if(!box) return;
 const myAva=$('#stMyAva'); const myMe=myProfile||me; if(myAva&&myMe) myAva.innerHTML=avaHTML(myMe,'av');
@@ -435,19 +443,37 @@ stProfs={};
 if(ids.length){ const{data:pp}=await sb.from('profiles').select('id,display_name,avatar_emoji,avatar_color').in('id',ids); (pp||[]).forEach(x=>stProfs[x.id]=x); }
 const groups=[], by={};
 stAll.forEach(st=>{ if(!by[st.user_id]){ by[st.user_id]={uid:st.user_id,items:[]}; groups.push(by[st.user_id]); } by[st.user_id].items.push(st); });
-groups.sort((x,y)=> (x.uid===me.id?-1:0)-(y.uid===me.id?-1:0));
+const seen=new Set(stSeenIds());
+const muted=stMutedSet();
+const visible=groups.filter(g=>g.uid===me.id||!muted.has(g.uid));
+visible.sort((x,y)=>{
+if(x.uid===me.id)return -1;
+if(y.uid===me.id)return 1;
+const nx=x.items.filter(s=>!seen.has(s.id)).length, ny=y.items.filter(s=>!seen.has(s.id)).length;
+if(nx&&!ny)return -1;
+if(ny&&!nx)return 1;
+return 0;
+});
+groups.length=0; visible.forEach(function(g){groups.push(g);});
 stGroups=groups;
 const more=$('#stMoreWrap');
 if(!groups.length){ box.innerHTML='<div class="empty"><span class="big">◎</span>لسه مفيش حالات.<br>اضغط «حالتي» فوق وانشر أول حالة.</div>'; if(more) more.classList.add('hidden'); return; }
-const seen=new Set(stSeenIds());
 const show=stShowAll?groups:groups.slice(0,5);
 box.innerHTML='';
 show.forEach(g=>{
 const p=stProfs[g.uid]||{display_name:'إيلاف',avatar_emoji:'🙂',avatar_color:'#EC1B6E'};
 const unread=g.items.some(x=>!seen.has(x.id));
 const row=el('div','strow');
-row.innerHTML='<div class="stwrap"><div class="string'+(unread?'':' seen')+'">'+avaHTML(p,'av')+'</div></div><div class="stmeta"><div class="stname">'+esc(p.display_name)+(g.uid===me.id?' (إنت)':'')+'</div><div class="stsub">'+(agoShort(g.items[0].created_at)==='الآن'?'الآن':'من '+agoShort(g.items[0].created_at))+(g.items.length>1?' · '+g.items.length:'')+'</div></div>';
+const newCount=g.items.filter(x=>!seen.has(x.id)).length;
+row.innerHTML='<div class="stwrap"><div class="string'+(unread?'':' seen')+'">'+avaHTML(p,'av')+'</div></div><div class="stmeta"><div class="stname">'+esc(p.display_name)+(g.uid===me.id?' (إنت)':'')+((g.uid!==me.id&&newCount)?('<span class="stbadge">'+newCount+'</span>'):'')+'</div><div class="stsub">'+(agoShort(g.items[0].created_at)==='الآن'?'الآن':'من '+agoShort(g.items[0].created_at))+(g.items.length>1?' · '+g.items.length:'')+'</div></div>';
 row.onclick=()=>stOpen(g.uid);
+if(g.uid!==me.id){
+(function(){
+var lp2=null;
+row.addEventListener('pointerdown',function(){ lp2=setTimeout(function(){ lp2=null; row._lp2=true; toggleStatusMute(g.uid,p.display_name); },600); });
+['pointerup','pointerleave','pointercancel'].forEach(function(ev){ row.addEventListener(ev,function(){ if(lp2){clearTimeout(lp2);lp2=null;} }); });
+})();
+}
 box.appendChild(row);
 });
 if(more){ if(groups.length>5){ more.classList.remove('hidden'); $('#stMore').textContent=stShowAll?'عرض أقل':'عرض المزيد'; } else more.classList.add('hidden'); }
