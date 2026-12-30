@@ -2266,7 +2266,7 @@ let callIncomingT=null;
 let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null,isCaller=false,callDropT=null,callRetryDone=false,callChRetryT=null;
 let walkieOn=false, walkieQ=[], walkiePlaying=false, walkieAudio=null;
 function walkieKey(cid){ return 'elaf_walkie_'+cid; }
-function walkieStatus(t){ const s=document.getElementById('walkieStatus'); if(s) s.textContent=t||tr('اضغط واتكلم'); }
+function walkieStatus(t){ const s=document.getElementById('walkieStatus'); if(s) s.textContent=t||''; }
 function walkieRefresh(){
 const on=!!(current&&localStorage.getItem(walkieKey(current.conversation_id))==='1');
 walkieOn=on;
