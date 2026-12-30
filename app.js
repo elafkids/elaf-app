@@ -2693,11 +2693,15 @@ try{ const{data}=await sb.from('conversation_members').select('role').eq('conver
 chanRoleCache.set(cid,role);
 return role;
 }
-function applyChannelMode(c){
+async function applyChannelMode(c){
 const bar=document.getElementById('chanBar');
 const comp=document.querySelector('.composer');
 if(!bar||!comp)return;
-if(!c||!c.is_channel){ bar.classList.add('hidden'); comp.style.display=''; return; }
+if(!c){ bar.classList.add('hidden'); comp.style.display=''; return; }
+if(c.is_channel===undefined||c.is_channel===null){
+try{ const{data}=await sb.from('conversations').select('is_channel').eq('id',c.conversation_id).maybeSingle(); c.is_channel=!!(data&&data.is_channel); }catch(e){ c.is_channel=false; }
+}
+if(!c.is_channel){ bar.classList.add('hidden'); comp.style.display=''; return; }
 bar.classList.remove('hidden');
 comp.style.display='none';
 bar.innerHTML='';
