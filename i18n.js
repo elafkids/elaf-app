@@ -142,14 +142,8 @@
     const head=$('qHead');
     const titles={quran:'القرآن الكريم',taw:'التواشيح والابتهالات',pod:'البودكاست'};
     if(head)head.textContent=tr(titles[mode]||'القرآن الكريم');
-    let shown=0;
-    document.querySelectorAll('[data-qtab]').forEach(function(b){
-      const on=(mode==='quran')?(b.dataset.qtab==='surah'||b.dataset.qtab==='rec'):(b.dataset.qtab===mode);
-      b.style.display=on?'':'none';
-      if(on)shown++;
-    });
-    const bar=document.querySelector('.q-tabs');
-    if(bar)bar.style.display=(shown>1)?'':'none';
+    const scr=$('quranScreen');
+    if(scr){ scr.classList.remove('m-quran','m-taw','m-pod'); scr.classList.add('m-'+(mode||'quran')); }
   }
   function openQuran(){ qtab='surah'; const s=$('quranScreen'); if(!s)return; s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); setListenMode('quran'); }
   function closeQuran(){ const s=$('quranScreen'); if(s)s.classList.add('hidden'); }
