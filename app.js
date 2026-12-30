@@ -271,7 +271,7 @@ const box=$('#adminStats'); if(!box) return;
 let r; try{ r=await sb.rpc('admin_stats'); }catch(e){ return; }
 if(r.error){ box.innerHTML='<div style="font-size:12px;color:var(--muted);grid-column:1/3">'+esc(r.error.message)+'</div>'; return; }
 const d=r.data||{};
-const tile=function(label,val){ return '<div style="background:#F7F7FB;border-radius:14px;padding:10px 12px"><div style="font-size:11.5px;color:var(--muted);font-weight:700">'+tr(label)+'</div><div style="font-size:19px;font-weight:900;color:var(--ink)">'+((val==null||val<0)?'—':val)+'</div></div>'; };
+const tile=function(label,val){ return '<div style="background:var(--card,#F7F7FB);border:1px solid var(--line);border-radius:14px;padding:10px 12px"><div style="font-size:11.5px;color:var(--muted);font-weight:700">'+tr(label)+'</div><div style="font-size:20px;font-weight:900;color:var(--ink);line-height:1.35">'+((val==null||val<0)?'—':val)+'</div></div>'; };
 box.innerHTML=tile('المستخدمين',d.users)+tile('المحادثات',d.convs)+tile('الرسائل',d.msgs)+tile('رسائل ٢٤ ساعة',d.msgs24)+tile('حالات شغالة',d.statuses)+tile('بلاغات',d.reports)+tile('أجهزة آخر ٧ أيام',d.devices7);
 }
 async function openAdminReports(){
