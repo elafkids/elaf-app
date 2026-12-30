@@ -627,9 +627,11 @@ if(t) t.textContent=tr('طلبات المراسلة')+' ('+requestList.length+')
 }
 async function openRequestsSheet(){
 const sh=el('div','sheet');
+const soft='border:0;border-radius:12px;padding:9px 11px;font-family:inherit;font-weight:900;font-size:13px;background:rgba(127,127,127,.14);color:var(--ink)';
 const rows=requestList.map(function(r){
-const prev=(r.last_body||'').slice(0,60);
-return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><div style="width:46px;height:46px">'+avaHTML({avatar_emoji:r.avatar_emoji,avatar_color:r.avatar_color},'av')+'</div><div style="flex:1;min-width:0"><div style="font-weight:900">'+esc(r.display_name)+'</div><div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(prev)+'</div></div><button data-acc="'+r.conversation_id+'" style="border:0;border-radius:12px;padding:9px 13px;background:var(--pink);color:#fff;font-family:inherit;font-weight:900">'+tr('قبول')+'</button><button data-del="'+r.conversation_id+'" style="border:0;border-radius:12px;padding:9px 11px;background:#F2F2F7;color:var(--ink);font-family:inherit;font-weight:900">'+tr('حذف')+'</button></div>';
+const raw=(r.last_body||'').trim();
+const prev=raw?raw.slice(0,60):tr('مرفق');
+return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><div style="width:46px;height:46px">'+avaHTML({avatar_emoji:r.avatar_emoji,avatar_color:r.avatar_color},'av')+'</div><div style="flex:1;min-width:0"><div style="font-weight:900">'+esc(r.display_name)+'</div><div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(prev)+'</div></div><button data-acc="'+r.conversation_id+'" style="border:0;border-radius:12px;padding:9px 13px;background:var(--pink);color:#fff;font-family:inherit;font-weight:900;font-size:13px">'+tr('قبول')+'</button><button data-more="'+r.conversation_id+'" data-peer="'+(r.sender_id||'')+'" style="'+soft+'">⋯</button></div>';
 }).join('');
 sh.innerHTML='<div class="body"><h4>'+tr('طلبات المراسلة')+'</h4><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">'+tr('الناس اللي مش أصدقاء بيوصلوا هنا الأول. لما تقبل، المحادثة تروح للقائمة.')+'</div>'+(rows||'<div class="hint">'+tr('مفيش طلبات')+'</div>')+'<button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
@@ -640,11 +642,40 @@ const r=await sb.rpc('respond_request',{p_conv:b.getAttribute('data-acc'),p_acce
 if(r.error) return toast(r.error.message,3000);
 sh.remove(); await loadRequests(); await loadChats(); toast(tr('اتقبلت المحادثة'),1800);
 };});
-sh.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=async function(){
-const r=await sb.rpc('respond_request',{p_conv:b.getAttribute('data-del'),p_accept:false});
-if(r.error) return toast(r.error.message,3000);
-sh.remove(); await loadRequests(); await loadChats(); toast(tr('اتشالت'),1600);
+sh.querySelectorAll('[data-more]').forEach(function(b){ b.onclick=function(){
+openRequestMenu(b.getAttribute('data-more'), b.getAttribute('data-peer'), sh);
 };});
+}
+function openRequestMenu(cid,pid,parentSheet){
+const m=el('div','sheet');
+const rowStyle='width:100%;border:0;background:transparent;padding:15px 18px;font-family:inherit;font-size:15px;font-weight:800;text-align:start;color:var(--ink)';
+m.innerHTML='<div class="body"><h4>'+tr('خيارات الطلب')+'</h4><div style="background:rgba(127,127,127,.10);border-radius:16px;overflow:hidden">'
++'<button data-a="del" style="'+rowStyle+'">'+tr('حذف الطلب')+'</button>'
++'<button data-a="block" style="'+rowStyle+';color:#E00050">🚫 '+tr('حظر')+'</button>'
++'<button data-a="report" style="'+rowStyle+'">⚑ '+tr('إبلاغ')+'</button>'
++'</div><button data-a="no" style="width:100%;margin-top:10px;border:0;background:rgba(127,127,127,.14);border-radius:16px;padding:15px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(m);
+m.onclick=function(e){ if(e.target===m) m.remove(); };
+m.querySelector('[data-a=no]').onclick=function(){ m.remove(); };
+m.querySelector('[data-a=del]').onclick=async function(){
+m.remove();
+const r=await sb.rpc('respond_request',{p_conv:cid,p_accept:false});
+if(r.error) return toast(r.error.message,3000);
+if(parentSheet) parentSheet.remove();
+await loadRequests(); await loadChats(); toast(tr('اتشالت'),1600);
+};
+m.querySelector('[data-a=block]').onclick=async function(){
+m.remove();
+if(pid) await setBlock(pid,true);
+try{ await sb.rpc('respond_request',{p_conv:cid,p_accept:false}); }catch(e){}
+if(parentSheet) parentSheet.remove();
+await loadRequests(); await loadChats(); toast(tr('تم الحظر'),2200);
+};
+m.querySelector('[data-a=report]').onclick=function(){
+m.remove();
+if(parentSheet) parentSheet.remove();
+openReportSheet({id:pid},cid);
+};
 }
 document.addEventListener('click',(e)=>{ const r=e.target.closest&&e.target.closest('#reqRow'); if(r) openRequestsSheet(); });
 let selMode=false;
@@ -2348,7 +2379,7 @@ applyBlockUI();
 var b2=document.getElementById('ciBlockVal'); if(b2)b2.textContent=isBlockedPeer(pid)?tr('محظور'):tr('مسموح');
 }
 function chatMuteKey(){return 'elaf_mute_'+(current?current.conversation_id:'');}
-function openReportSheet(peer){
+function openReportSheet(peer,convId){
 var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('إبلاغ عن الشخص ده')+'</h4>'
 +'<div id="rpOpts" style="display:flex;flex-direction:column;gap:8px"></div>'
@@ -2374,7 +2405,7 @@ document.getElementById('rpSend').onclick=async function(){
 var btn=document.getElementById('rpSend');
 if(btn.dataset.busy)return; btn.dataset.busy='1'; btn.textContent=tr('بنرسل...');
 var note=(document.getElementById('rpNote').value||'').trim();
-var r=await sb.from('reports').insert({reporter:me.id,reported:peer.id,conversation_id:current?current.conversation_id:null,reason:reason,note:note});
+var r=await sb.from('reports').insert({reporter:me.id,reported:peer.id,conversation_id:convId||(current?current.conversation_id:null),reason:reason,note:note});
 if(r.error){btn.dataset.busy='';btn.textContent=tr('إرسال الإبلاغ');return toast(r.error.message);}
 sh.remove();
 toast(tr('تم الإبلاغ، شكراً. هنراجع البلاغ'),4200);
