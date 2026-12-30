@@ -127,7 +127,7 @@ document.querySelectorAll('.bottomnav button').forEach(b=>{b.onclick=()=>{docume
 $('#newChatBtn').onclick=()=>openNewChat();
 $('#newCallBtn')&&($('#newCallBtn').onclick=()=>openCallPicker());
 $('#stPost')&&($('#stPost').onclick=postStatus);
-$('#stPhotoBtn')&&($('#stPhotoBtn').onclick=()=>$('#stPhotoInput').click());
+$('#stPhotoBtn')&&($('#stPhotoBtn').onclick=()=>stCameraSheet());
 $('#stPhotoInput')&&($('#stPhotoInput').onchange=(e)=>{stPickPhoto(e.target.files[0]);});
 $('#stVideoBtn')&&($('#stVideoBtn').onclick=()=>$('#stVideoInput').click());
 $('#stVideoInput')&&($('#stVideoInput').onchange=(e)=>{stPickVideo(e.target.files[0]);});
@@ -656,6 +656,57 @@ stPaint();
 let stPhotoPath=null, stPhotoPreview=null;
 const STATUS_BUCKET='status_media';
 async function stSignedUrl(path,secs){ try{ const{data}=await sb.storage.from(STATUS_BUCKET).createSignedUrl(path,secs||3600); return (data&&data.signedUrl)||null; }catch(e){ return null; } }
+let stCamStream=null, stCamFacing='user';
+function stStopCam(){ try{ if(stCamStream){ stCamStream.getTracks().forEach(function(t){t.stop();}); stCamStream=null; } }catch(e){} }
+async function stStartCam(video,facing){
+stStopCam();
+try{
+var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing||'user'},audio:false});
+stCamStream=st; video.srcObject=st; video.play().catch(function(){});
+return true;
+}catch(e){
+stStopCam();
+return false;
+}
+}
+async function stCameraSheet(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('صورة الحالة')+'</h4>'
++'<div style="border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center;min-height:170px">'
++'<video id="stCam" autoplay playsinline muted style="width:100%;max-height:50vh;object-fit:cover"></video></div>'
++'<div style="display:flex;gap:8px;margin-top:10px">'
++'<button id="camShot" style="flex:1;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:16px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff">'+tr('صوّر')+'</button>'
++'<button id="camFlip" style="border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px 16px;font-family:inherit;font-weight:800;font-size:16px;color:var(--ink)">\ud83d\udd04</button>'
++'<button id="camFile" style="border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px 16px;font-family:inherit;font-weight:800;font-size:16px;color:var(--ink)">\ud83d\uddbc</button>'
++'</div>'
++'<button id="camClose" style="width:100%;margin-top:8px;border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;font-size:14px;padding:10px">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+var video=sh.querySelector('#stCam');
+function closeIt(){ stStopCam(); sh.remove(); }
+sh.onclick=function(e){ if(e.target===sh) closeIt(); };
+sh.querySelector('#camClose').onclick=closeIt;
+sh.querySelector('#camFile').onclick=function(){ closeIt(); var i=document.getElementById('stPhotoInput'); if(i) i.click(); };
+sh.querySelector('#camFlip').onclick=async function(){
+stCamFacing = (stCamFacing==='user')?'environment':'user';
+var ok=await stStartCam(video,stCamFacing);
+if(!ok) toast(tr('الكاميرا التانية مش متاحة'));
+};
+var ok=await stStartCam(video,stCamFacing);
+if(!ok){ toast(tr('الكاميرا مش متاحة — اختار صورة من معرضك'),3200); }
+sh.querySelector('#camShot').onclick=async function(){
+if(!stCamStream){ closeIt(); var i2=document.getElementById('stPhotoInput'); if(i2) i2.click(); return; }
+try{
+var vw=video.videoWidth||720, vh=video.videoHeight||1280;
+var maxw=1280, sc=Math.min(1,maxw/Math.max(vw,vh));
+var cv=document.createElement('canvas'); cv.width=Math.round(vw*sc); cv.height=Math.round(vh*sc);
+cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);
+var blob=await new Promise(function(res){ cv.toBlob(function(b){res(b);},'image/jpeg',0.85); });
+if(!blob) throw new Error('no blob');
+closeIt();
+await stPickPhoto(new File([blob],'cam-'+Date.now()+'.jpg',{type:'image/jpeg'}));
+}catch(e){ toast(tr('مش عرفنا ناخد الصورة، جرّب تاني'),3000); }
+};
+}
 async function stPickPhoto(file){
 if(!file) return;
 toast(tr('بنرفع الصورة...'),2000);
