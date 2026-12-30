@@ -86,13 +86,14 @@ $('#stvLike')&&($('#stvLike').onclick=(e)=>{ e.stopPropagation(); const g=stGrou
 let stTapGuard=0, stGestureOn=false;
 function stGestureBind(){
 const b=$('#stvBody'); if(!b||stGestureOn) return; stGestureOn=true;
-let active=false, x0=0, y0=0, dx=0, dy=0, axis=null, useTouch=false;
+let active=false, x0=0, y0=0, dx=0, dy=0, axis=null, useTouch=false, moved=false;
 const slEl=()=>$('#stvSlide'), vwEl=()=>$('#stViewer');
-function begin(x,y){ active=true; x0=x; y0=y; dx=0; dy=0; axis=null; stHold=true; stHoldAt=Date.now(); stPauseTimer(); }
+function begin(x,y){ active=true; x0=x; y0=y; dx=0; dy=0; axis=null; moved=false; stHold=true; stHoldAt=Date.now(); stPauseTimer(); }
 function drag(x,y,ev){
 if(!active) return;
 const ddx=x-x0, ddy=y-y0;
 if(!axis){ if(Math.abs(ddx)<9&&Math.abs(ddy)<9) return; axis=Math.abs(ddx)>Math.abs(ddy)?'x':'y'; }
+if(Math.abs(ddx)>12||Math.abs(ddy)>12) moved=true;
 if(axis==='x'){
 dx=ddx;
 if(ev&&ev.cancelable) ev.preventDefault();
@@ -120,7 +121,7 @@ stEnter = next?1:-1;
 setTimeout(()=>{ next?stNext():stPrev(); },170);
 } else if(axis==='y'&&dy>110){ stTapGuard=Date.now(); stHold=false; stClose(); return; }
 else settle();
-stHold=false; stTapGuard=Date.now(); if(stDur>0) stResumeTimer();
+stHold=false; if(moved) stTapGuard=Date.now(); if(stDur>0) stResumeTimer();
 }
 b.addEventListener('touchstart',function(e){ useTouch=true; const t=e.touches[0]; if(t) begin(t.clientX,t.clientY); },{passive:true});
 b.addEventListener('touchmove',function(e){ if(!useTouch) return; const t=e.touches[0]; if(t) drag(t.clientX,t.clientY,e); },{passive:false});
