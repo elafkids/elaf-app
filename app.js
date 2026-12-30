@@ -129,17 +129,19 @@ function stWhen(iso){ const t=agoShort(iso); return t==='الآن'?t:'من '+t; 
 let stAll=[], stGroups=[], stProfs={}, stShowAll=false, stGi=0, stSi=0;
 function stSeenIds(){ try{ return JSON.parse(localStorage.getItem('elaf_st_seen')||'[]'); }catch(e){ return []; } }
 function stMarkSeen(id){ try{ const a=stSeenIds(); if(a.indexOf(id)<0){ a.push(id); localStorage.setItem('elaf_st_seen',JSON.stringify(a.slice(-600))); } }catch(e){} }
-let stAudience={mode:'all',ids:[]};
+let stAudience={mode:'friends',ids:[]};
 function stPrivLabelText(){
 if(stAudience.mode==='only')return tr('مختارين بس')+' ('+stAudience.ids.length+')';
-if(stAudience.mode==='except')return tr('الكل ما عدا')+' ('+stAudience.ids.length+')';
+if(stAudience.mode==='except')return tr('جهات اتصالي ما عدا')+' ('+stAudience.ids.length+')';
+if(stAudience.mode==='everyone'||stAudience.mode==='all')return tr('كل الناس');
+return tr('جهات اتصالي فقط');
 return tr('كل الناس');
 }
 function paintStatusPriv(){var e=document.getElementById('stPrivLabel');if(e)e.textContent=stPrivLabelText();}
 async function loadStatusAudience(){
 try{
 var r=await sb.from('status_audience').select('mode,ids').eq('user_id',me.id).maybeSingle();
-if(r&&r.data)stAudience={mode:r.data.mode||'all',ids:r.data.ids||[]};
+if(r&&r.data)stAudience={mode:r.data.mode||'friends',ids:r.data.ids||[]};
 }catch(e){}
 paintStatusPriv();
 }
@@ -154,7 +156,7 @@ var draft={mode:stAudience.mode,ids:(stAudience.ids||[]).slice()};
 var peopleCache=null;
 function paintOpts(){
 var box=document.getElementById('spOpts'); box.innerHTML='';
-[['all',tr('كل الناس')],['except',tr('الكل ما عدا...')],['only',tr('مختارين بس')]].forEach(function(o){
+[['friends',tr('جهات اتصالي فقط')],['except',tr('جهات اتصالي ما عدا...')],['only',tr('مختارين بس')],['everyone',tr('كل الناس')]].forEach(function(o){
 var b=document.createElement('button');
 var on=(draft.mode===o[0]);
 b.style.cssText='width:100%;text-align:right;border:0;border-radius:14px;padding:13px 14px;font-family:inherit;font-weight:900;font-size:14.5px;background:'+(on?'var(--pink-soft)':'rgba(127,127,127,.14)')+';color:'+(on?'var(--pink)':'var(--ink)');
@@ -166,15 +168,15 @@ paintPeople();
 }
 async function paintPeople(){
 var box=document.getElementById('spPeople');
-if(draft.mode==='all'){box.style.display='none';box.innerHTML='';return;}
+if(draft.mode==='friends'||draft.mode==='everyone'||draft.mode==='all'){box.style.display='none';box.innerHTML='';return;}
 box.style.display='';
 if(!peopleCache){
 box.innerHTML='<div class="empty">'+tr('بنحمّل...')+'</div>';
-var r=await sb.from('profiles').select('*').neq('id',me.id).limit(300);
+var r=await sb.rpc('my_friends');
 peopleCache=(r.data||[]);
 }
 box.innerHTML='';
-if(!peopleCache.length){box.innerHTML='<div class="empty">'+tr('لسه مفيش مستخدمين تانيين')+'</div>';return;}
+if(!peopleCache.length){box.innerHTML='<div class="empty">'+tr('لسه مفيش أصدقاء — ضيف حد من صفحة الأشخاص')+'</div>';return;}
 peopleCache.forEach(function(p){
 var on=draft.ids.indexOf(p.id)>=0;
 var row=document.createElement('div');
