@@ -195,6 +195,9 @@ body.dark .noteBub.on{background:var(--pink);color:#fff}
 .toast{background:#14141B;color:#fff;border-radius:16px;padding:11px 14px;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
 #lightbox{position:absolute;inset:0;background:rgba(0,0,0,.92);z-index:50;display:grid;place-items:center;padding:16px}
 #lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+#lbGrab{position:absolute;top:calc(var(--safe-t) + 10px);left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 16px;cursor:grab;touch-action:none}
+#lbGrab i{display:block;width:46px;height:5px;border-radius:3px;background:rgba(255,255,255,.62);box-shadow:0 0 8px rgba(0,0,0,.5)}
+#lbGrab b{color:rgba(255,255,255,.62);font-size:15px;line-height:9px;font-weight:900}
 #lightbox .x{position:absolute;top:calc(var(--safe-t) + 12px);right:14px;background:rgba(255,255,255,.18);color:#fff;border:0;width:40px;height:40px;border-radius:50%;font-size:20px}
 *{scrollbar-width:thin;scrollbar-color:rgba(140,140,160,.45) transparent}
 ::-webkit-scrollbar{width:8px;height:8px}
@@ -648,11 +651,11 @@ body.dark .q-item:active{background:#22222C}
 </div>
 </div>
 <div id="toast"></div>
-<div id="lightbox" class="hidden"><button class="x" id="lbClose">✕</button><img id="lbImg" alt=""></div>
+<div id="lightbox" class="hidden"><button class="x" id="lbClose">✕</button><div id="lbGrab" role="button" aria-label="اسحب لتحت للقفل"><i></i><b>⌄</b></div><img id="lbImg" alt=""></div>
 </div>
-<script type="module" src="app.js?v=514255a0"></script>
+<script type="module" src="app.js?v=6194bf72"></script>
 <script>
 </script>
-<script src="i18n.js?v=82f864a5"></script>
+<script src="i18n.js?v=8fcb6caa"></script>
 </body>
 </html>
