@@ -49,7 +49,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();try{handleInviteParam();}catch(e){}subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{touchDevice();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();try{handleInviteParam();}catch(e){}subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{refreshPushSilently();}catch(e){}try{touchDevice();}catch(e){}try{mtWire();}catch(e){}try{handleMeetParam();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -2264,6 +2264,237 @@ window.addEventListener('offline',()=>{$('#offlineBar').classList.remove('hidden
 const RTC_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 let callIncomingT=null;
 let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null,isCaller=false,callDropT=null,callRetryDone=false,callChRetryT=null;
+let mtRoom=null, mtCh=null, mtLocal=null, mtKind='audio', mtMuted=false, mtCam=false;
+let mtPcs={}, mtStreams={}, mtPeers={}, mtTitle='';
+function mtName(){ return (myProfile&&(myProfile.display_name||myProfile.username))||'إيلاف'; }
+function mtAva(){ return (myProfile&&myProfile.avatar_emoji)||'🙂'; }
+function mtColor(){ return (myProfile&&myProfile.avatar_color)||'#EC1B6E'; }
+function mtLink(id){ return location.origin+location.pathname+'?meet='+id; }
+function mtWire(){
+const ov=$('#meetOverlay'); if(!ov) return;
+const b=$('#meetBtn'); if(b) b.onclick=openMeetSheet;
+const c=$('#mtClose'); if(c) c.onclick=()=>mtLeave();
+const e=$('#mtEndBtn'); if(e) e.onclick=()=>mtLeave();
+const m=$('#mtMuteBtn'); if(m) m.onclick=()=>mtToggleMute();
+const cm=$('#mtCamBtn'); if(cm) cm.onclick=()=>mtToggleCam();
+const l=$('#mtLinkBtn'); if(l) l.onclick=()=>mtCopy();
+}
+function openMeetSheet(){
+const sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('غرفة اجتماع')+'</h4>'
++'<div style="font-size:12px;color:var(--muted);margin:2px 0 12px">'+tr('اعمل غرفة وابعت الرابط لأي حد ينضم.')+'</div>'
++'<input id="mtTitleIn" placeholder="'+tr('اسم الاجتماع')+'" style="width:100%;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:14px;padding:13px;font-family:inherit;font-size:14px;margin-bottom:10px;box-sizing:border-box">'
++'<div style="display:flex;gap:8px;margin-bottom:12px">'
++'<button data-mtk="audio" style="flex:1;border:0;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;background:#EC1B6E;color:#fff">'+tr('صوت')+'</button>'
++'<button data-mtk="video" style="flex:1;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-weight:800;background:var(--card,#fff);color:var(--ink)">'+tr('فيديو')+'</button>'
++'</div>'
++'<button id="mtGo" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-weight:900;font-size:15px;background:#EC1B6E;color:#fff">'+tr('ابدأ الاجتماع')+'</button>'
++'<button id="mtX" style="width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(ev){ if(ev.target===sh) sh.remove(); };
+let kind='audio';
+sh.querySelectorAll('[data-mtk]').forEach(function(b){
+b.onclick=function(){
+kind=b.getAttribute('data-mtk');
+sh.querySelectorAll('[data-mtk]').forEach(function(x){ x.style.background='var(--card,#fff)'; x.style.color='var(--ink)'; x.style.border='1px solid var(--line)'; });
+b.style.background='#EC1B6E'; b.style.color='#fff'; b.style.border='0';
+};
+});
+sh.querySelector('#mtX').onclick=function(){ sh.remove(); };
+sh.querySelector('#mtGo').onclick=async function(){
+const title=(sh.querySelector('#mtTitleIn').value||'').trim()||(mtName()+' · '+tr('اجتماع'));
+sh.remove();
+let roomId=null;
+try{ const r=await sb.from('meet_rooms').insert({owner:me.id,title:title,kind:kind}).select('id').single(); if(!r.error&&r.data) roomId=r.data.id; }catch(e){}
+if(!roomId){ roomId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('m'+Date.now()+Math.random().toString(16).slice(2)); }
+mtStart(roomId,title,kind);
+};
+}
+async function mtStart(roomId,title,kind){
+if(mtRoom) mtLeave(true);
+mtRoom=roomId; mtTitle=title||''; mtKind=kind==='video'?'video':'audio';
+mtMuted=false; mtCam=false; mtPcs={}; mtStreams={}; mtPeers={};
+mtShowOverlay(); mtRender();
+mtLocal=null;
+try{ mtLocal=await navigator.mediaDevices.getUserMedia(mediaFor(mtKind)); }
+catch(e){ try{ mtLocal=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e2){ mtLocal=null; } }
+if(!mtLocal){ mtMuted=true; toast(tr('المايك مش متاح — دخلت من غير صوت'),3500); }
+mtRender(); mtSubscribe();
+}
+function mtShowOverlay(){
+const ov=$('#meetOverlay'); if(!ov) return;
+ov.classList.remove('hidden');
+const t=$('#mtHeadTitle'); if(t) t.textContent=mtTitle||tr('غرفة اجتماع');
+}
+function mtRender(){
+const g=$('#mtGrid'); if(!g) return;
+const tiles=[];
+const selfVid=(mtCam&&mtLocal&&mtLocal.getVideoTracks().length)?'<video autoplay muted playsinline id="mtSelfVid"></video>':'<div style="font-size:36px">'+esc(mtAva())+'</div>';
+tiles.push('<div class="mtTile">'+selfVid+'<div class="mtName">'+esc(mtName())+' · '+tr('أنت')+(mtMuted?' 🔇':'')+'</div></div>');
+const ids=Object.keys(mtPeers);
+ids.forEach(function(pid){
+const p=mtPeers[pid]||{};
+const st=mtStreams[pid];
+const hasVid=!!(st&&st.getVideoTracks&&st.getVideoTracks().length);
+tiles.push('<div class="mtTile">'+(hasVid?'<video autoplay playsinline data-mtvid="'+esc(pid)+'"></video>':'<div style="font-size:36px">'+esc(p.emoji||'🙂')+'</div>')+'<div class="mtName">'+esc(p.name||'…')+(p.muted?' 🔇':'')+'</div></div>');
+});
+if(ids.length===0) tiles.push('<div class="mtTile" style="grid-column:1/-1;background:transparent;color:#9A9AA8;font-size:13px;text-align:center;min-height:90px">'+tr('مفيش حد تاني لسه — ابعت الرابط')+'</div>');
+g.innerHTML=tiles.join('');
+const sv=$('#mtSelfVid'); if(sv&&mtLocal){ try{ sv.srcObject=mtLocal; sv.play().catch(function(){}); }catch(e){} }
+Object.keys(mtStreams).forEach(function(pid){
+const v=g.querySelector('[data-mtvid="'+pid+'"]');
+if(v&&mtStreams[pid]){ try{ v.srcObject=mtStreams[pid]; v.play().catch(function(){}); }catch(e){} }
+});
+const cnt=$('#mtCount'); if(cnt) cnt.textContent=String(ids.length+1);
+const mb=$('#mtMuteBtn'); if(mb){ mb.classList.toggle('off',mtMuted); mb.textContent=mtMuted?'🔇':'🎙'; }
+const cb=$('#mtCamBtn'); if(cb){ cb.classList.toggle('off',!mtCam); }
+}
+function mtSubscribe(){
+if(mtCh){ try{ sb.removeChannel(mtCh); }catch(e){} }
+mtCh=sb.channel('meet:'+mtRoom,{config:{broadcast:{self:false},presence:{key:String(me.id)}}});
+mtCh.on('broadcast',{event:'mt'},function(m){ try{ mtOnSig(m.payload); }catch(e){} });
+mtCh.on('presence',{event:'sync'},function(){ try{ mtOnPresence(); }catch(e){} });
+mtCh.subscribe(function(st){
+if(st==='SUBSCRIBED'){
+try{ mtCh.track({user_id:me.id,name:mtName(),emoji:mtAva(),color:mtColor(),muted:mtMuted,cam:mtCam,kind:mtKind}); }catch(e){}
+mtSend('join',{});
+}
+});
+}
+function mtSend(type,extra){
+if(!mtCh||!mtRoom) return;
+try{ mtCh.send({type:'broadcast',event:'mt',payload:Object.assign({type:type,from:String(me.id),room:mtRoom,name:mtName(),emoji:mtAva()},extra||{})}); }catch(e){}
+}
+function mtOnPresence(){
+if(!mtCh||!mtCh.presenceState) return;
+const st=mtCh.presenceState()||{};
+const ids=Object.keys(st).filter(function(k){ return k!==String(me.id); });
+ids.forEach(function(pid){
+if(!mtPeers[pid]){
+const meta=(st[pid]&&st[pid][0])||{};
+mtPeers[pid]={name:meta.name,emoji:meta.emoji,color:meta.color,muted:!!meta.muted};
+mtEnsurePc(pid);
+if(String(me.id)<pid) mtOffer(pid);
+}
+});
+Object.keys(mtPeers).forEach(function(pid){ if(ids.indexOf(pid)<0) mtDropPc(pid); });
+mtRender();
+}
+function mtEnsurePc(pid){
+if(mtPcs[pid]) return mtPcs[pid];
+const pc=new RTCPeerConnection(RTC_CFG);
+mtPcs[pid]=pc;
+if(mtLocal){ mtLocal.getTracks().forEach(function(t){ try{ pc.addTrack(t,mtLocal); }catch(e){} }); }
+else { try{ pc.addTransceiver('audio',{direction:'recvonly'}); }catch(e){} }
+pc.onicecandidate=function(e){ if(e.candidate) mtSend('ice',{to:pid,candidate:e.candidate}); };
+pc.ontrack=function(e){ if(e.streams&&e.streams[0]){ mtStreams[pid]=e.streams[0]; mtRender(); } };
+return pc;
+}
+function mtDropPc(pid){
+try{ if(mtPcs[pid]) mtPcs[pid].close(); }catch(e){}
+delete mtPcs[pid]; delete mtStreams[pid]; delete mtPeers[pid];
+mtRender();
+}
+async function mtOffer(pid){
+const pc=mtEnsurePc(pid);
+try{ const off=await pc.createOffer(); await pc.setLocalDescription(off); mtSend('offer',{to:pid,sdp:pc.localDescription}); }catch(e){}
+}
+async function mtOnSig(p){
+if(!p||!p.from||p.from===String(me.id)||!mtRoom) return;
+if(p.to&&p.to!==String(me.id)) return;
+const pid=p.from;
+if(p.type==='join'){
+if(!mtPeers[pid]) mtPeers[pid]={name:p.name,emoji:p.emoji};
+mtEnsurePc(pid);
+if(String(me.id)<pid) await mtOffer(pid);
+mtRender(); return;
+}
+if(p.type==='leave'){ mtDropPc(pid); return; }
+if(p.type==='offer'){
+const pc=mtEnsurePc(pid);
+try{ await pc.setRemoteDescription(p.sdp); const ans=await pc.createAnswer(); await pc.setLocalDescription(ans); mtSend('answer',{to:pid,sdp:pc.localDescription}); }catch(e){}
+return;
+}
+if(p.type==='answer'){
+const pc=mtPcs[pid];
+if(pc){ try{ await pc.setRemoteDescription(p.sdp); }catch(e){} }
+return;
+}
+if(p.type==='ice'){
+const pc=mtPcs[pid];
+if(pc&&p.candidate){ try{ await pc.addIceCandidate(p.candidate); }catch(e){} }
+return;
+}
+if(p.type==='mute'){ if(mtPeers[pid]){ mtPeers[pid].muted=!!p.muted; mtRender(); } return; }
+}
+function mtToggleMute(){
+mtMuted=!mtMuted;
+if(mtLocal){ mtLocal.getAudioTracks().forEach(function(t){ t.enabled=!mtMuted; }); }
+mtSend('mute',{muted:mtMuted});
+mtRender();
+}
+async function mtToggleCam(){
+if(mtKind!=='video'){ toast(tr('الغرفة دي صوتية'),2200); return; }
+if(!mtLocal){ toast(tr('المايك مش متاح'),2200); return; }
+const has=mtLocal.getVideoTracks().length>0;
+if(!has){
+try{
+const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+const vt=s.getVideoTracks()[0];
+mtLocal.addTrack(vt);
+Object.keys(mtPcs).forEach(function(pid){
+try{
+const pc=mtPcs[pid];
+const sender=pc.getSenders().filter(function(x){ return x.track&&x.track.kind==='video'; })[0];
+if(sender&&sender.replaceTrack) sender.replaceTrack(vt); else pc.addTrack(vt,mtLocal);
+}catch(e){}
+});
+mtCam=true;
+}catch(e){ toast(tr('الكاميرا مش متاحة'),2500); }
+}else{
+mtCam=!mtCam;
+mtLocal.getVideoTracks().forEach(function(t){ t.enabled=mtCam; });
+}
+mtRender();
+}
+function mtCopy(){
+if(!mtRoom) return '';
+const link=mtLink(mtRoom);
+try{ navigator.clipboard.writeText(link); }catch(e){}
+toast(tr('اتنسخ رابط الاجتماع'),2200);
+return link;
+}
+function mtLeave(silent){
+try{ mtSend('leave',{}); }catch(e){}
+Object.keys(mtPcs).forEach(function(pid){ try{ mtPcs[pid].close(); }catch(e){} });
+mtPcs={}; mtStreams={}; mtPeers={};
+if(mtLocal){ try{ mtLocal.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} }
+mtLocal=null;
+if(mtCh){ try{ sb.removeChannel(mtCh); }catch(e){} mtCh=null; }
+mtRoom=null;
+const ov=$('#meetOverlay'); if(ov) ov.classList.add('hidden');
+if(!silent) toast(tr('خرجت من الاجتماع'),2000);
+}
+async function handleMeetParam(){
+try{
+const u=new URL(location.href);
+const id=u.searchParams.get('meet');
+if(!id) return;
+u.searchParams.delete('meet');
+try{ history.replaceState({},'',u.toString()); }catch(e){}
+let title='', kind='audio';
+try{ const r=await sb.from('meet_rooms').select('title,kind').eq('id',id).maybeSingle(); if(r&&r.data){ title=r.data.title||''; kind=r.data.kind||'audio'; } }catch(e){}
+const sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('انضم للاجتماع؟')+'</h4>'
++'<div style="font-size:13px;color:var(--muted);margin:2px 0 14px">'+esc(title||tr('غرفة اجتماع'))+'</div>'
++'<button id="mtJoinGo" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-weight:900;font-size:15px;background:#EC1B6E;color:#fff">'+tr('دخول الغرفة')+'</button>'
++'<button id="mtJoinX" style="width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(ev){ if(ev.target===sh) sh.remove(); };
+sh.querySelector('#mtJoinX').onclick=function(){ sh.remove(); };
+sh.querySelector('#mtJoinGo').onclick=function(){ sh.remove(); mtStart(id,title,kind); };
+}catch(e){}
+}
 function joinCallChannel(){
 if(!me)return;
 if(callCh){try{sb.removeChannel(callCh);}catch(e){}}
