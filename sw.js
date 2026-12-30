@@ -39,3 +39,23 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
+const EL_SHELL = 'elaf-shell-v1';
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (_) { return; }
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then((res) => {
+        try { const copy = res.clone(); caches.open(EL_SHELL).then((c) => c.put(req, copy)); } catch (_) {}
+        return res;
+      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')).then((r) => r || new Response('<!doctype html><meta charset="utf-8"><h1>إيلاف</h1><p>مفيش نت دلوقتي. افتح التطبيق لما النت يرجع.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })))
+    );
+  }
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.indexOf('elaf-shell-') === 0 && k !== EL_SHELL).map((k) => caches.delete(k)))));
+});
