@@ -121,7 +121,41 @@ $('#segIn').onclick=()=>setMode('in');
 $('#segUp').onclick=()=>setMode('up');
 function setMode(m){mode=m;$('#segIn').classList.toggle('on',m==='in');$('#segUp').classList.toggle('on',m==='up');$('#nameField').style.display=m==='up'?'':'none';$('#avaField').style.display=m==='up'?'':'none';$('#authBtn').textContent=m==='up'?'اعمل حسابي':'دخول';$('#authErr').textContent='';$('#authHint').textContent=m==='up'?'اسم المستخدم هو اللي الناس هتلاقيك بيه.':'أول مرة؟ اضغط «حساب جديد».';}
 var _fb=$('#forgotBtn'); if(_fb) _fb.onclick=openForgotSheet;
-$('#authBtn').onclick=async()=>{const rawUser=($('#fUser').value||'').trim();const user=rawUser.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_.]/g,'');if(user!==rawUser){$('#fUser').value=user;toast(tr('ظبطنا اسم المستخدم: ')+user,3500);}const pass=$('#fPass').value||'';const pwOk=(p)=>p.length>=6?p:p+'_elaf_min6';const name=($('#fName').value||'').trim();const err=$('#authErr');err.textContent='';if(!/^[a-z0-9_.]{3,20}$/.test(user))return err.textContent='اسم المستخدم لازم 3–20 حرف إنجليزي أو أرقام أو _ . والمسافة بتتحول لـ _';if(pass.length<3)return err.textContent='كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.';$('#authBtn').disabled=true;try{if(mode==='up'){const{data:taken}=await sb.rpc('username_taken',{u:user});if(taken){err.textContent='الاسم ده متاخد، جرّب اسم تاني.';return;}const{data,error}=await sb.auth.signUp({email:user+'@'+EMAIL_DOMAIN,password:pwOk(pass),options:{data:{username:user,display_name:name||user,avatar_emoji:pickEmoji,avatar_color:pickColor}}});if(error)throw error;if(!data.session){err.textContent='الحساب اتعمل. جرّب تدخل.';setMode('in');return;}}else{let{error}=await sb.auth.signInWithPassword({email:user+'@'+EMAIL_DOMAIN,password:pass});if(error&&pass.length<6){const r2=await sb.auth.signInWithPassword({email:user+'@'+EMAIL_DOMAIN,password:pwOk(pass)});error=r2.error;}if(error)throw error;}await boot();}catch(e){const m=(e&&e.message)||'حصلت مشكلة';err.textContent=/Invalid login/i.test(m)?'الاسم أو كلمة السر غلط.':m;}finally{$('#authBtn').disabled=false;}};
+$('#authBtn').onclick=async()=>{
+const raw=($('#fUser').value||'').trim().toLowerCase();
+const pass=$('#fPass').value||'';
+const pwOk=p=>p.length>=6?p:p+'_elaf_min6';
+const name=($('#fName').value||'').trim();
+const err=$('#authErr'); err.textContent='';
+const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw);
+const digits=raw.replace(/[^0-9+]/g,'');
+const isPhone=!isEmail && /^\+?[0-9]{8,15}$/.test(digits);
+let email=raw, user='', kind='user';
+if(isEmail){ kind='email'; user=raw.split('@')[0].replace(/[^a-z0-9_.]/g,'').slice(0,20); }
+else if(isPhone){ kind='phone'; const d=digits.replace(/^\+?00?/,''); email='p'+d+'@phone.'+EMAIL_DOMAIN; user=('u'+d.slice(-6)); }
+else { user=raw.replace(/\s+/g,'_').replace(/[^a-z0-9_.]/g,''); email=user+'@'+EMAIL_DOMAIN; if(user!==raw){$('#fUser').value=user;} }
+if(kind==='user' && !/^[a-z0-9_.]{3,20}$/.test(user)) return err.textContent='اكتب بريدك الإلكتروني أو رقم موبايلك، أو اسم المستخدم القديم (3–20 حرف إنجليزي)';
+if(pass.length<3) return err.textContent='كلمة السر 3 حروف على الأقل، حروف وأرقام عادي.';
+$('#authBtn').disabled=true;
+try{
+if(mode==='up'){
+if(kind==='user') return err.textContent='لإنشاء حساب جديد اكتب بريدك الإلكتروني أو رقم موبايلك';
+let uname=user||('elaf'+Math.random().toString(36).slice(2,7));
+try{ const t=await sb.rpc('username_taken',{u:uname}); if(t&&t.data){ uname=uname.slice(0,15)+Math.random().toString(36).slice(2,5); } }catch(e){}
+const{data,error}=await sb.auth.signUp({email:email,password:pwOk(pass),options:{data:{username:uname,display_name:name||uname,avatar_emoji:pickEmoji,avatar_color:pickColor}}});
+if(error)throw error;
+if(!data.session){ err.textContent='الحساب اتعمل. بص على بريدك وفعّل الحساب بعدين ادخل.'; setMode('in'); return; }
+}else{
+let{error}=await sb.auth.signInWithPassword({email:email,password:pass});
+if(error&&pass.length<6){ const r2=await sb.auth.signInWithPassword({email:email,password:pwOk(pass)}); error=r2.error; }
+if(error)throw error;
+}
+await boot();
+}catch(e){
+const m=(e&&e.message)||'حصلت مشكلة';
+err.textContent=/Invalid login/i.test(m)?'البريد أو كلمة السر غلط.':(/already registered/i.test(m)?'البريد ده متسجل قبل كده — جرّب تدخل.':m);
+}finally{$('#authBtn').disabled=false;}
+};
 renderAvatars();
 document.querySelectorAll('.bottomnav button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.bottomnav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const t=b.dataset.tab;['chats','people','calls','statuses','me'].forEach(k=>$('#tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('hidden',k!==t));if(t==='calls')renderCalls();if(t==='statuses')loadStatuses();if(t==='people')setTimeout(()=>$('#searchPeople').focus(),60);};});
 $('#newChatBtn').onclick=()=>openNewChat();
