@@ -389,6 +389,7 @@
     'حذف القناة':      {g:'حذف القناة', e:'Delete channel'},
     'رابط دعوة':      {g:'رابط دعوة', e:'Invite link'},
     'رابط مكالمة':    {g:'رابط مكالمة', e:'Call link'},
+    'رسالة مش اتبعتت': {g:'رسالة مش اتبعتت', e:'A message was not sent'},
     'ابعت الرابط ده لأي حد عنده شات معاك، أول ما يفتحه يقدر يكلمك على طول.': {g:'ابعت الرابط ده لأي حد عنده شات معاك، أول ما يفتحه يقدر يكلمك على طول.', e:'Send this link to anyone you already have a chat with - they open it and can call you right away.'},
     'بيدعوك لمكالمة': {g:'بيدعوك لمكالمة', e:'is inviting you to a call'},
     'مكالمة صوت':     {g:'مكالمة صوت', e:'Voice call'},
