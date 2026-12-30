@@ -1559,7 +1559,7 @@ wrap.innerHTML=''
 +'<a href="mailto:support@elafkids.com" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;font-size:14px">✉️ <span style="flex:1">'+tr('تواصل معنا')+'</span><span style="color:var(--muted);font-size:12px;font-weight:700">support@elafkids.com</span></a>'
 +'<button id="modBtn" class="hidden" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:var(--ink);font-family:inherit;font-weight:900;font-size:14px">🛡 <span style="flex:1;text-align:right">'+tr('بلاغات المستخدمين')+'</span><span style="color:var(--muted);font-size:12px;font-weight:700" id="modCount"></span></button>'
 +'<button id="delAccBtn" style="display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line);color:#D22;font-family:inherit;font-weight:900;font-size:14px">🗑 <span style="flex:1;text-align:right">'+tr('حذف حسابي')+'</span></button>';
-pane.appendChild(wrap);
+(document.getElementById('accSafetyHost')||pane).appendChild(wrap);
 document.getElementById('delAccBtn').onclick=openDeleteAccount;
 var mb=document.getElementById('modBtn');
 if(mb){ mb.onclick=openModeration;
