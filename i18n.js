@@ -527,8 +527,6 @@
     '🔒 الخصوصية': {g:'🔒 الخصوصية', e:'🔒 Privacy'},
     'اختار محادثة عشان تبدأ': {g:'اختار محادثة عشان تبدي', e:'Pick a chat to start'},
     'رسايلك وصورك وفويس نوت في مكان واحد': {g:'رسايلك وصورك وفويس نوت في مكان واحد', e:'Your messages, photos and voice notes in one place'},
-    'عربي مصري': {g:'عربي مصري', e:'Egyptian Arabic'},
-    'عربي خليجي': {g:'عربي خليجي', e:'Gulf Arabic'},
     '🌙 الوضع الليلي: شغال': {g:'🌙 الوضع الليلي: شغال', e:'🌙 Dark mode: on'},
     '🌙 الوضع الليلي: مقفول (دوس للتفعيل)': {g:'🌙 الوضع الليلي: مقفول', e:'🌙 Dark mode: off (tap to enable)'},
     '🔐 قفل بالبصمة: مقفول (دوس للتفعيل)': {g:'🔐 قفل بالبصمة: مقفول', e:'🔐 Fingerprint lock: off (tap to enable)'},
@@ -964,11 +962,11 @@
   var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, NOSCRIPT:1};
   var lang = 'ar';
   try{ lang = localStorage.getItem('elaf_lang') || 'ar'; }catch(e){}
+  if(lang === 'g'){ lang = 'ar'; try{ localStorage.setItem('elaf_lang','ar'); }catch(e){} }
 
   function pick(map, key){
     var v = map[key];
     if(!v) return null;
-    if(lang === 'g') return v.g;
     if(lang === 'en') return v.e;
     return null;
   }
