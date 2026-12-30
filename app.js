@@ -17,9 +17,14 @@ try{
 var r=await fetch('version.txt?cb='+Date.now(),{cache:'no-store'});
 if(!r.ok)return;
 var v=(await r.text()).trim();
-if(!v||!APP_VER||v===APP_VER)return;
+if(!v)return;
+var seen=null;
+try{ seen=localStorage.getItem('elaf_ver_seen'); }catch(e){}
+if(!seen){ try{ localStorage.setItem('elaf_ver_seen',v); }catch(e){} return; }
+if(v===seen)return;
 if(sessionStorage.getItem('elaf_upd')===v)return;
 sessionStorage.setItem('elaf_upd',v);
+try{ localStorage.setItem('elaf_ver_seen',v); }catch(e){}
 var u=new URL(location.href); u.searchParams.set('u',Date.now());
 location.replace(u.toString());
 }catch(e){}
