@@ -282,8 +282,12 @@ const sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('البلاغات')+'</h4>'
 +'<div style="font-size:12px;color:var(--muted);margin:2px 0 12px">'+tr('بلاغات المستخدمين عن حسابات تانية.')+'</div>'
 +'<div id="repList">'+(rows.length?rows.map(function(x){
+var revd=!!x.reviewed_at;
 return '<div class="row" style="background:transparent" data-row="'+esc(String(x.id))+'"><div class="row-main"><div class="row-name">'+esc(x.reporter_name||'?')+' ← '+esc(x.reported_name||'?')+'</div>'
-+'<div class="row-prev">'+esc(x.reason||'')+(x.note?(' · '+esc(x.note)):'')+' · '+esc(fmtDay(x.created_at))+'</div></div>'
++'<div class="row-prev">'+esc(x.reason||'')+(x.note?(' · '+esc(x.note)):'')+' · '+esc(fmtDay(x.created_at))+'</div>'
++(revd?('<div class="row-prev" style="color:#1B8A5A">✅ '+tr('راجعها')+' '+esc(x.reviewer_name||'—')+' · '+esc(fmtDay(x.reviewed_at))+'</div>'):'')
++'</div>'
++(revd?'':'<button data-done="'+esc(String(x.id))+'" style="border:1px solid var(--line);background:var(--card,#fff);color:#1B8A5A;border-radius:12px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:12px;margin-inline-end:6px">'+tr('تم')+'</button>')
 +'<button data-rep="'+esc(String(x.id))+'" style="border:1px solid var(--line);background:var(--card,#fff);color:#C2175B;border-radius:12px;padding:7px 11px;font-family:inherit;font-weight:800;font-size:12px">'+tr('حذف')+'</button></div>';
 }).join(''):('<div style="font-size:13px;color:var(--muted)">'+tr('مفيش بلاغات')+'</div>'))
 +'</div>'
@@ -291,6 +295,16 @@ return '<div class="row" style="background:transparent" data-row="'+esc(String(x
 document.body.appendChild(sh);
 sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
 sh.querySelector('#repClose').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-done]').forEach(function(b){
+b.onclick=async function(){
+b.disabled=true;
+const id=b.getAttribute('data-done');
+const q=await sb.rpc('admin_report_review',{p_id:id});
+if(q.error){ b.disabled=false; return toast(q.error.message,3000); }
+toast(tr('اتسجلت المراجعة'),1800);
+sh.remove(); try{ loadAdminStats(); }catch(e){} openAdminReports();
+};
+});
 sh.querySelectorAll('[data-rep]').forEach(function(b){
 b.onclick=async function(){
 b.disabled=true;
