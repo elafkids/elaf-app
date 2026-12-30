@@ -2673,7 +2673,7 @@ var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('محادثة جديدة')+'</h4>'+
 '<div class="search" style="margin-bottom:10px"><span>🔎</span><input id="ncQ" placeholder="'+tr('ابحث بالاسم أو @المستخدم')+'"></div>'+
 '<button id="ncGroup" style="width:100%;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">👥 '+tr('مجموعة جديدة')+'</button>'+
-+'<button id="ncChannel" style="width:100%;margin-top:8px;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">📢 '+tr('قناة جديدة')+'</button>'
+'<button id="ncChannel" style="width:100%;margin-top:8px;border:0;border-radius:16px;height:50px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">📢 '+tr('قناة جديدة')+'</button>'
 +'<div id="ncRes" style="max-height:45vh;overflow:auto;margin-top:8px"></div></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 var run=async function(){var q=$('#ncQ').value.trim();var box=$('#ncRes');box.innerHTML='';if(!q)return;
