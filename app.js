@@ -1134,7 +1134,7 @@ sh.remove(); await loadFriends(); toast(tr('اترفض الطلب'),1600);
 document.addEventListener('click',(e)=>{ const r=e.target.closest&&e.target.closest('#friendReqRow'); if(r) openFriendRequests(); });
 async function searchPeople(q){const{data,error}=await sb.rpc('search_users',{q});if(error)return;const box=$('#peopleList');box.innerHTML='';if(!data||!data.length){box.innerHTML=`<div class="empty">مفيش حد بالاسم ده.<br>قول لصاحبك يعمل حساب على إيلاف.</div>`;return;}data.forEach(p=>{const row=el('div','row');row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-name">${esc(p.display_name)}</div><div class="row-prev">@${esc(p.username)}</div></div><span data-fbtn="${p.id}" style="cursor:pointer">${friendBtnHTML(friendSet.has(p.id)?'friends':'none')}</span>`;row.onclick=async()=>{const{data:cid,error:e2}=await sb.rpc('start_direct_chat',{other:p.id});if(e2)return toast(e2.message);await loadChats();const c=chats.find(x=>x.conversation_id===cid)||{conversation_id:cid,peer_id:p.id,peer_name:p.display_name,peer_emoji:p.avatar_emoji,peer_color:p.avatar_color};openChat(c);};box.appendChild(row);});refreshFriendBtns(box,data);}
 function applyWallpaper(id){const m=$('#msgs');if(!m)return;const w=wallMap.get(id),t=themeMap.get(id);m.className='msgs'+(w?' wp-'+w:'')+(t?' th-'+t:'');}
-async function openChat(c){current=c;try{applyChannelMode(c);}catch(e){}try{newDividerAt=localStorage.getItem('elaf_lastread_'+c.conversation_id)||null;localStorage.setItem('elaf_lastread_'+c.conversation_id,new Date().toISOString());}catch(e){newDividerAt=null;}try{applyWallpaper(c.conversation_id);}catch(e){}try{const dr=getDraft(c.conversation_id);inp.value=dr||'';inp.style.height='auto';if(dr)inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('#sendBtn').classList.toggle('hidden',!inp.value.trim());$('#micBtn').classList.toggle('hidden',!!inp.value.trim());}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=nickMap.get(c.conversation_id)||c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;starSet=new Set();pinnedMsgId=null;try{var pb=document.getElementById('pinBar');if(pb){pb.style.display='none';pb.innerHTML='';}}catch(e){}$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;try{await loadStarsAndPin(c.conversation_id);}catch(e){}await loadMessages();try{renderPinBar();}catch(e){}await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
+async function openChat(c){current=c;try{applyChannelMode(c);}catch(e){}try{newDividerAt=localStorage.getItem('elaf_lastread_'+c.conversation_id)||null;localStorage.setItem('elaf_lastread_'+c.conversation_id,new Date().toISOString());}catch(e){newDividerAt=null;}try{applyWallpaper(c.conversation_id);}catch(e){}try{const dr=getDraft(c.conversation_id);inp.value=dr||'';inp.style.height='auto';if(dr)inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('#sendBtn').classList.toggle('hidden',!inp.value.trim());$('#micBtn').classList.toggle('hidden',!!inp.value.trim());}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=nickMap.get(c.conversation_id)||c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;starSet=new Set();pinnedMsgId=null;try{var pb=document.getElementById('pinBar');if(pb){pb.style.display='none';pb.innerHTML='';}}catch(e){}$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;try{await loadStarsAndPin(c.conversation_id);}catch(e){}await loadMessages();try{mergePending();renderMessages();scrollBottom();}catch(e){}try{renderPinBar();}catch(e){}await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
 function closeChat(){current=null;try{$('#app').classList.add('nochat');}catch(e){}if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');loadChats();}
 (function(){
 var scr=document.getElementById('chatScreen'); if(!scr)return;
@@ -1736,20 +1736,38 @@ b.textContent=tr('مفيش نت — هنبعت أول ما يرجع');
 }
 function hideOffline(){const b=document.getElementById('offlineBar');if(b)b.remove();}
 async function flushPending(){
-if(!navigator.onLine||!pendingQueue.length)return;
+if(!me||!navigator.onLine||!pendingQueue.length)return;
 const left=[];
 for(const row of pendingQueue){
-const clean=Object.assign({},row);delete clean._pending;delete clean.server_created_at;
-let ok=false,data=null;
-try{const r=await sb.from('messages').insert(clean).select().single();if(r.error){if(/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(r.error.message||'')){left.push(row);continue;}toast('مش اتبعتت: '+r.error.message);continue;}data=r.data;ok=true;}
-catch(e){left.push(row);continue;}
-if(ok&&data){
+const clean=Object.assign({},row);delete clean._pending;delete clean.server_created_at;delete clean._err;delete clean._tries;
+let data=null,err=null;
+try{const r=await sb.from('messages').insert(clean).select().single();data=r.data;err=r.error;}
+catch(e){err={message:(e&&e.message)||'network'};}
+if(err&&(err.code==='23505'||/duplicate key/i.test(err.message||''))){
+try{const g=await sb.from('messages').select().eq('id',clean.id).maybeSingle();if(g&&g.data){data=g.data;err=null;}}catch(e){}
+}
+if(err){
+const msg=(err.message||'')+'';
+const net=/Failed to fetch|NetworkError|network|timeout|Load failed|ERR_NETWORK/i.test(msg);
+if(net){left.push(row);continue;}
+row._tries=(row._tries||0)+1;row._err=msg;
+if(row._tries<4)left.push(row);else toast(tr('رسالة مش اتبعتت')+': '+msg,5000);
+continue;
+}
+if(data){
 const i=msgs.findIndex(m=>m.id===data.id);if(i>=0)msgs[i]=data;
 if(current&&data.conversation_id===current.conversation_id){try{if(data.media_url)data.media_url=await signMedia(data.media_url);}catch(e){}renderMessages();scrollBottom();}
 }
 }
 pendingQueue=left;savePending();
 if(!pendingQueue.length){toast(tr('كل الرسايل المعلقة اتبعتت ✓'),2400);}else if(current){renderMessages();}
+}
+function mergePending(){
+try{
+if(!current||!pendingQueue.length)return;
+pendingQueue.forEach(function(r){ if(r.conversation_id===current.conversation_id&&!msgs.some(function(m){return m.id===r.id;})){ r._pending=true; msgs.push(r); } });
+msgs.sort(function(a,b){ return String(a.server_created_at||a.client_created_at||'').localeCompare(String(b.server_created_at||b.client_created_at||'')); });
+}catch(e){}
 }
 setInterval(()=>{flushPending();},15000);
 try{window.addEventListener('online',()=>{hideOffline();flushPending();});window.addEventListener('offline',()=>showOffline());if(!navigator.onLine)showOffline();}catch(e){}
