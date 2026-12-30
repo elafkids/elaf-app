@@ -2699,6 +2699,7 @@ function joinCallChannel(){
 if(!me)return;
 try{ if(window.AndroidRing&&me.id) window.AndroidRing.start(me.id); }catch(e){}
 try{document.getElementById('diagRow').onclick=openDiag;}catch(e){}
+try{document.getElementById('otpBtn').onclick=openOtpSheet;}catch(e){}
 try{
 if(window.AndroidRing&&window.AndroidRing.fcm){
 var reg=function(){
@@ -4326,6 +4327,39 @@ var nowIso=new Date().toISOString();
 m.once_opened_at=nowIso; m.media_url=null;
 try{ await sb.rpc('open_once_message',{p_id:m.id}); }catch(e){}
 try{ renderMessages(); }catch(e){}
+}
+function openOtpSheet(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('دخول بكود على الإيميل')+'</h4>'
++'<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">'+tr('هنبعت كود من ٦ أرقام على بريدك، تكتبه وتدخل من غير كلمة سر')+'</div>'
++'<input id="otpMail" inputmode="email" placeholder="name@example.com" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:transparent;color:var(--ink)">'
++'<button id="otpSend" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink);color:#fff">'+tr('ابعت الكود')+'</button>'
++'<div id="otpStep2" style="display:none;margin-top:10px"><input id="otpCode" inputmode="numeric" placeholder="123456" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:18px;letter-spacing:4px;text-align:center;background:transparent;color:var(--ink)">'
++'<button id="otpGo" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:15px;background:var(--ink);color:var(--bg)">'+tr('دخول')+'</button></div>'
++'<div id="otpMsg" style="font-size:12.5px;color:var(--pink);margin-top:8px;font-weight:800"></div>'
++'<button id="otpClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+var msg=sh.querySelector('#otpMsg');
+sh.querySelector('#otpClose').onclick=function(){ sh.remove(); };
+var mailEl=sh.querySelector('#otpMail');
+sh.querySelector('#otpSend').onclick=async function(){
+var em=(mailEl.value||'').trim().toLowerCase();
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ msg.textContent=tr('اكتب إيميل صح'); return; }
+msg.textContent=tr('بنبعت الكود...');
+var r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}});
+if(r.error){ msg.textContent=r.error.message; return; }
+sh.querySelector('#otpStep2').style.display='block';
+msg.textContent=tr('بعتنالك كود على ') + em;
+};
+sh.querySelector('#otpGo').onclick=async function(){
+var em=(mailEl.value||'').trim().toLowerCase();
+var code=(sh.querySelector('#otpCode').value||'').trim();
+if(code.length<4){ msg.textContent=tr('اكتب الكود اللي وصلك'); return; }
+msg.textContent=tr('بنتأكد...');
+var r=await sb.auth.verifyOtp({email:em,token:code,type:'email'});
+if(r.error){ msg.textContent=r.error.message; return; }
+sh.remove(); await boot();
+};
 }
 function openDiag(){
 var sh=el('div','sheet');
