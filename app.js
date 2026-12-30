@@ -2326,17 +2326,21 @@ const ov=$('#meetOverlay'); if(!ov) return;
 ov.classList.remove('hidden');
 const t=$('#mtHeadTitle'); if(t) t.textContent=mtTitle||tr('غرفة اجتماع');
 }
+function mtAvHTML(v,size){
+if(/^https?:\/\//.test(v||'')) return '<img src="'+esc(v)+'" style="width:'+size+'px;height:'+size+'px;border-radius:50%;object-fit:cover" alt="">';
+return '<div style="font-size:'+Math.round(size*0.72)+'px;line-height:1">'+esc(v||'🙂')+'</div>';
+}
 function mtRender(){
 const g=$('#mtGrid'); if(!g) return;
 const tiles=[];
-const selfVid=(mtCam&&mtLocal&&mtLocal.getVideoTracks().length)?'<video autoplay muted playsinline id="mtSelfVid"></video>':'<div style="font-size:36px">'+esc(mtAva())+'</div>';
+const selfVid=(mtCam&&mtLocal&&mtLocal.getVideoTracks().length)?'<video autoplay muted playsinline id="mtSelfVid"></video>':mtAvHTML(mtAva(),72);
 tiles.push('<div class="mtTile">'+selfVid+'<div class="mtName">'+esc(mtName())+' · '+tr('أنت')+(mtMuted?' 🔇':'')+'</div></div>');
 const ids=Object.keys(mtPeers);
 ids.forEach(function(pid){
 const p=mtPeers[pid]||{};
 const st=mtStreams[pid];
 const hasVid=!!(st&&st.getVideoTracks&&st.getVideoTracks().length);
-tiles.push('<div class="mtTile">'+(hasVid?'<video autoplay playsinline data-mtvid="'+esc(pid)+'"></video>':'<div style="font-size:36px">'+esc(p.emoji||'🙂')+'</div>')+'<div class="mtName">'+esc(p.name||'…')+(p.muted?' 🔇':'')+'</div></div>');
+tiles.push('<div class="mtTile">'+(hasVid?'<video autoplay playsinline data-mtvid="'+esc(pid)+'"></video>':mtAvHTML(p.emoji,72))+'<div class="mtName">'+esc(p.name||'…')+(p.muted?' 🔇':'')+'</div></div>');
 });
 if(ids.length===0) tiles.push('<div class="mtTile" style="grid-column:1/-1;background:transparent;color:#9A9AA8;font-size:13px;text-align:center;min-height:90px">'+tr('مفيش حد تاني لسه — ابعت الرابط')+'</div>');
 g.innerHTML=tiles.join('');
