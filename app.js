@@ -3211,7 +3211,7 @@ inp.value=''; paintTerms();
 };
 paintTerms();
 }catch(e){}
-var r=await sb.rpc('admin_reports');
+var r=await sb.rpc('admin_mod_reports');
 if(r.error){ box.textContent=r.error.message; return; }
 var rows=r.data||[];
 if(!rows.length){ box.textContent=tr('مفيش بلاغات مفتوحة'); return; }
