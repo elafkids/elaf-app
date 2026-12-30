@@ -50,7 +50,15 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then((res) => {
-        try { const copy = res.clone(); caches.open(EL_SHELL).then((c) => c.put(req, copy)); } catch (_) {}
+        try {
+          const copy = res.clone();
+          caches.open(EL_SHELL).then(async (c) => {
+            await c.put(req, copy);
+            // keep only the newest shell entry so the cache cannot grow with every ?u= update
+            const keys = await c.keys();
+            for (const k of keys) { if (k.url !== req.url) { try { await c.delete(k); } catch (_) {} } }
+          });
+        } catch (_) {}
         return res;
       }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')).then((r) => r || new Response('<!doctype html><meta charset="utf-8"><h1>إيلاف</h1><p>مفيش نت دلوقتي. افتح التطبيق لما النت يرجع.</p>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } })))
     );
