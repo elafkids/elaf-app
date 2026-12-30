@@ -1637,7 +1637,42 @@ o.connect(g);g.connect(AC.destination);o.start(at);o.stop(at+0.16);
 }catch(e){}
 try{if(navigator.vibrate)navigator.vibrate(kind==='call'?[200,120,200]:90);}catch(e){}
 }
-function notify(row,chat){try{beep('msg');}catch(e){}const who=(chat&&chat.peer_name)||'رسالة جديدة';const text=row.kind==='text'?row.body:row.kind==='image'?'📷 صورة':'🎤 فويس';toast(who+': '+text,4000);try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){new Notification('إيلاف شات — '+who,{body:text,icon:'icon-512.png'});}}catch(e){}}
+let notifPrefs={msg:true,sound:true,vibe:true,preview:true};
+try{Object.assign(notifPrefs,JSON.parse(localStorage.getItem('elaf_notif_prefs')||'{}'));}catch(e){}
+function saveNotifPrefs(){try{localStorage.setItem('elaf_notif_prefs',JSON.stringify(notifPrefs));}catch(e){}}
+function openNotifPrefs(){
+const rows=[['msg','إشعارات الرسايل','استلم إشعار لما تيجي رسالة'],['sound','نغمة الإشعار','صوت لما تيجي رسالة'],['vibe','اهتزاز','التليفون يهتز مع الإشعار'],['preview','معاينة نص الرسالة','ورّي نص الرسالة في الإشعار']];
+const sh=el('div','sheet');
+let html='<div class="body"><h4>'+tr('إعدادات الإشعارات')+'</h4><div style="background:#F5F5FA;border-radius:16px;overflow:hidden">';
+rows.forEach(function(r,i){
+html+='<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;'+(i?'border-top:1px solid var(--line)':'')+'">'
++'<div style="flex:1"><div style="font-size:15px;font-weight:900;color:var(--ink)">'+tr(r[1])+'</div><div style="font-size:12px;opacity:.7;color:var(--ink)">'+tr(r[2])+'</div></div>'
++'<button data-k="'+r[0]+'" style="border:0;border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:900;font-size:12.5px;background:'+(notifPrefs[r[0]]?'#EC1B6E':'#D8D8E2')+';color:'+(notifPrefs[r[0]]?'#fff':'#5A5A6A')+'">'+tr(notifPrefs[r[0]]?'شغال':'مقفول')+'</button></div>';
+});
+html+='</div><button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+sh.innerHTML=html;
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-k]').forEach(function(b){
+b.onclick=function(){
+const k=b.dataset.k;notifPrefs[k]=!notifPrefs[k];saveNotifPrefs();
+b.textContent=tr(notifPrefs[k]?'شغال':'مقفول');
+b.style.background=notifPrefs[k]?'#EC1B6E':'#D8D8E2';
+b.style.color=notifPrefs[k]?'#fff':'#5A5A6A';
+};
+});
+}
+try{const npb=document.getElementById('notifPrefsBtn');if(npb)npb.onclick=openNotifPrefs;}catch(e){}
+function notify(row,chat){
+if(!notifPrefs.msg)return;
+try{if(notifPrefs.sound)beep('msg');}catch(e){}
+try{if(notifPrefs.vibe&&navigator.vibrate)navigator.vibrate(60);}catch(e){}
+const who=(chat&&chat.peer_name)||'رسالة جديدة';
+const text=row.kind==='text'?row.body:row.kind==='image'?'📷 صورة':row.kind==='voice'?'🎤 فويس':'📎 مرفق';
+toast(who+': '+(notifPrefs.preview?text:tr('رسالة جديدة')),4000);
+try{if('Notification'in window&&Notification.permission==='granted'&&document.hidden){new Notification('إيلاف شات — '+who,{body:notifPrefs.preview?text:tr('رسالة جديدة'),icon:'icon-512.png'});}}catch(e){}
+}
 window.addEventListener('focus',()=>{if(current){markRead().then(renderMessages);}});
 window.addEventListener('online',()=>{$('#offlineBar').classList.add('hidden');loadChats();});
 window.addEventListener('offline',()=>{$('#offlineBar').classList.remove('hidden');});
