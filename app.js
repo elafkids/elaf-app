@@ -786,6 +786,7 @@ await pushMessage({kind:'voice',media_url:'media/'+path,duration_ms:dur});
 };
 recorder.start();
 recBarShow();
+if(!recHold){ setTimeout(function(){ if(recorder&&recorder.state==='recording') recorder.stop(); },150); }
 }catch(e){ toast(tr('محتاج إذن المايك'),3000); }
 }
 $('#micBtn').addEventListener('pointerdown',(e)=>{ e.preventDefault(); recCancel=false; recStartX=e.clientX; recHold=true; startHoldRec(); });
