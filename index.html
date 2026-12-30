@@ -69,6 +69,13 @@ input,textarea{font-family:inherit}
 .msgs.wp-sand{background:linear-gradient(160deg,#FFF3DF,#FFFBF3)}
 .msgs.wp-sky{background:linear-gradient(160deg,#E3F0FF,#F6FBFF)}
 .msgs.wp-rose{background:linear-gradient(160deg,#FFDDE6,#FFEEF4 60%,#FFE9F6)}
+.fbtn{display:inline-flex;align-items:center;gap:4px;border-radius:12px;padding:6px 10px;font-size:12.5px;font-weight:900}
+.fbtn.add{background:var(--pink-soft);color:var(--pink)}
+.fbtn.ok{background:#E7F7EE;color:#118A4B}
+.fbtn.wait{background:#F2F2F7;color:var(--muted)}
+.fbtn.in{background:#FFF3DF;color:#A0690B}
+body.dark .fbtn.wait{background:#1C1C22}
+body.dark .fbtn.ok{background:#10301F;color:#5FE0A0}
 .sys-line{display:block;text-align:center;font-size:12px;color:var(--muted);background:rgba(140,140,160,.14);border-radius:12px;padding:6px 12px;margin:8px auto;max-width:86%}
 .recbar{position:absolute;bottom:calc(80px + var(--safe-b));left:12px;right:12px;height:52px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.16);display:flex;align-items:center;gap:10px;padding:0 12px;z-index:40}
 .recbar.hidden{display:none}
@@ -456,6 +463,7 @@ body.dark .q-item:active{background:#22222C}
 <div class="tabpane hidden" id="tabPeople">
 <div class="list-head"><h3>الناس على إيلاف</h3></div>
 <div class="search"><span>🔎</span><input id="searchPeople" placeholder="اكتب اسم المستخدم"></div>
+<div id="friendReqRow" class="hidden" style="margin:0 14px 10px;display:flex;align-items:center;gap:10px;background:var(--pink-soft);border-radius:16px;padding:12px 14px;cursor:pointer"><span style="font-size:18px">🤝</span><div style="flex:1;font-weight:900;color:var(--pink)" id="friendReqTxt">طلبات الصداقة</div><span style="color:var(--pink)">›</span></div>
 <div id="peopleList"><div class="empty"><span class="big">🙋‍♀️</span>اكتب اسم مستخدم وابدأ كلام</div></div>
 </div>
 <div class="tabpane hidden" id="tabMe">
@@ -579,9 +587,9 @@ body.dark .q-item:active{background:#22222C}
 <div id="toast"></div>
 <div id="lightbox" class="hidden"><button class="x" id="lbClose">✕</button><img id="lbImg" alt=""></div>
 </div>
-<script type="module" src="app.js?v=4945aa20"></script>
+<script type="module" src="app.js?v=1dd7cc60"></script>
 <script>
 </script>
-<script src="i18n.js?v=b5ae8825"></script>
+<script src="i18n.js?v=b452bbf8"></script>
 </body>
 </html>
