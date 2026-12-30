@@ -1189,10 +1189,10 @@ if(callState!=='idle')return toast('فيه مكالمة شغالة دلوقتي'
 if(!current||current.is_group||!current.peer_id)return toast('المكالمات في المحادثات الفردية بس');
 callPeer=current.peer_id;callConv=current.conversation_id;callId=crypto.randomUUID();
 try{
-const fs2=await sb.rpc('friend_state',{p_user:callPeer});
-const st2=fs2&&fs2.data;
-if(st2 && st2!=='friends'){ toast(tr('المكالمات للأصدقاء بس — ابعت طلب صداقة الأول'),3500); return; }
-}catch(e){}
+const sc=await sb.rpc('start_call',{p_callee:callPeer,p_kind:callKind});
+if(sc&&sc.error){ toast(sc.error.message,3500); return; }
+if(sc&&sc.data) callId=sc.data;
+}catch(e){ toast(tr('المكالمة مش متاحة دلوقتي'),3000); return; }
 callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
 callState='calling';drawCall('calling');
 startRingTone();
@@ -1236,6 +1236,7 @@ await makePc();
 await callPc.setRemoteDescription(callOffer);
 const ans=await callPc.createAnswer();await callPc.setLocalDescription(ans);
 await openTx(callPeer);
+try{sb.rpc('answer_call',{p_call:callId,p_accept:true});}catch(e){}
 sendSig('accept',{sdp:callPc.localDescription});
 }
 function toggleMute(btn){
@@ -1311,6 +1312,8 @@ async function onCallSignal(p){
 if(!p||!p.type||p.from===me.id)return;
 if(p.to&&p.to!==me.id)return;
 if(p.type==='ring'){
+if(!p.callId) return;
+try{ const v=await sb.rpc('call_is_valid',{p_call:p.callId}); if(!v||!v.data) return; }catch(e){ return; }
 if(callState!=='idle'){const sP=callPeer,sC=callConv,sI=callId,sK=callKind;callPeer=p.from;callConv=p.conv;callId=p.callId;callKind=p.kind||'audio';await openTx(p.from);sendSig('busy');callPeer=sP;callConv=sC;callId=sI;callKind=sK;return;}
 callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=p.kind||'audio';callPeerInfo=p.info||{name:'إيلاف'};
 callState='incoming';drawCall('incoming');
@@ -1334,7 +1337,7 @@ const acts=$('#callActions');
 if(acts)acts.addEventListener('click',(e)=>{
 const t=e.target.closest('button');if(!t)return;
 if('accept' in t.dataset)acceptCall();
-else if('decline' in t.dataset){sendSig('decline');finishCall('declined-by-me');}
+else if('decline' in t.dataset){try{sb.rpc('answer_call',{p_call:callId,p_accept:false});}catch(e){}sendSig('decline');finishCall('declined-by-me');}
 else if('hang' in t.dataset)finishCall('hangup');
 else if('mute' in t.dataset)toggleMute(t);
 else if('cam' in t.dataset)toggleCam(t);
