@@ -27,7 +27,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -413,6 +413,39 @@ let flaggedConvs=new Set();
 let archivedConvs=new Set();
 let chatFilter='all';
 let wallMap=new Map();
+let requestConvs=new Set(), requestList=[];
+async function loadRequests(){
+try{ const r=await sb.rpc('my_requests'); requestList=r.data||[]; }catch(e){ requestList=[]; }
+requestConvs=new Set(requestList.map(x=>x.conversation_id));
+const row=$('#reqRow');
+if(row){
+row.classList.toggle('hidden', !requestList.length);
+const t=$('#reqTxt');
+if(t) t.textContent=tr('طلبات المراسلة')+' ('+requestList.length+')';
+}
+}
+async function openRequestsSheet(){
+const sh=el('div','sheet');
+const rows=requestList.map(function(r){
+const prev=(r.last_body||'').slice(0,60);
+return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><div style="width:46px;height:46px">'+avaHTML({avatar_emoji:r.avatar_emoji,avatar_color:r.avatar_color},'av')+'</div><div style="flex:1;min-width:0"><div style="font-weight:900">'+esc(r.display_name)+'</div><div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(prev)+'</div></div><button data-acc="'+r.conversation_id+'" style="border:0;border-radius:12px;padding:9px 13px;background:var(--pink);color:#fff;font-family:inherit;font-weight:900">'+tr('قبول')+'</button><button data-del="'+r.conversation_id+'" style="border:0;border-radius:12px;padding:9px 11px;background:#F2F2F7;color:var(--ink);font-family:inherit;font-weight:900">'+tr('حذف')+'</button></div>';
+}).join('');
+sh.innerHTML='<div class="body"><h4>'+tr('طلبات المراسلة')+'</h4><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.8">'+tr('الناس اللي مش أصدقاء بيوصلوا هنا الأول. لما تقبل، المحادثة تروح للقائمة.')+'</div>'+(rows||'<div class="hint">'+tr('مفيش طلبات')+'</div>')+'<button data-a="no" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-acc]').forEach(function(b){ b.onclick=async function(){
+const r=await sb.rpc('respond_request',{p_conv:b.getAttribute('data-acc'),p_accept:true});
+if(r.error) return toast(r.error.message,3000);
+sh.remove(); await loadRequests(); await loadChats(); toast(tr('اتقبلت المحادثة'),1800);
+};});
+sh.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=async function(){
+const r=await sb.rpc('respond_request',{p_conv:b.getAttribute('data-del'),p_accept:false});
+if(r.error) return toast(r.error.message,3000);
+sh.remove(); await loadRequests(); await loadChats(); toast(tr('اتشالت'),1600);
+};});
+}
+document.addEventListener('click',(e)=>{ const r=e.target.closest&&e.target.closest('#reqRow'); if(r) openRequestsSheet(); });
 let selMode=false;
 let selSet=new Set();
 async function loadChats(){const{data,error}=await sb.rpc('list_chats');if(error){console.warn(error);return;}chats=data||[];try{const{data:h}=await sb.from('conversation_members').select('conversation_id').eq('user_id',me.id).not('hidden_at','is',null);hiddenConvs=new Set((h||[]).map(x=>x.conversation_id));try{const{data:st2}=await sb.from('conversation_members').select('conversation_id,muted,flagged_unread,archived_at,wallpaper').eq('user_id',me.id);const rows=st2||[];mutedConvs=new Set(rows.filter(x=>x.muted).map(x=>x.conversation_id));flaggedConvs=new Set(rows.filter(x=>x.flagged_unread).map(x=>x.conversation_id));wallMap=new Map(rows.filter(x=>x.wallpaper).map(x=>[x.conversation_id,x.wallpaper]));archivedConvs=new Set(rows.filter(x=>x.archived_at).map(x=>x.conversation_id));}catch(e){}try{const{data:ga}=await sb.rpc('my_group_avatars');const gm=new Map((ga||[]).map(x=>[x.conversation_id,x]));chats.forEach(c=>{const g=gm.get(c.conversation_id);if(g){if(g.avatar_url)c.avatar_url=g.avatar_url;if(g.title)c.peer_name=g.title;}});}catch(e){}if(hiddenConvs.size)chats=chats.filter(c=>!hiddenConvs.has(c.conversation_id));}catch(e){}renderChats();}
@@ -442,7 +475,7 @@ hiddenConvs.add(c.conversation_id); chats=chats.filter(x=>x.conversation_id!==c.
 };
 }
 function previewOf(c){if(!c.last_kind)return'ابدأ الكلام';if(c.last_kind==='system')return sysText(c.last_body);if(c.last_kind==='sticker')return'ملصق';if(c.last_kind==='file')return'📄 ملف';if(c.last_kind==='contact')return'👤 جهة اتصال';if(c.last_kind==='gif')return'GIF';if(c.last_kind==='image')return'📷 صورة';if(c.last_kind==='voice')return'🎤 رسالة صوتية';return c.last_body||'';}
-function renderChats(){const q=($('#searchChats').value||'').trim().toLowerCase();const box=$('#chatList');box.innerHTML='';const list=chats.filter(c=>(c.last_at||c.is_group)&&(!q||(c.peer_name||'').toLowerCase().includes(q))&&(chatFilter==='archived'?archivedConvs.has(c.conversation_id):(!archivedConvs.has(c.conversation_id)&&(chatFilter==='all'||(chatFilter==='unread'&&(c.unread>0||flaggedConvs.has(c.conversation_id)))||(chatFilter==='pinned'&&c.pinned)||(chatFilter==='groups'&&c.is_group)))));if(!list.length){box.innerHTML=`<div class="empty"><span class="big">💬</span>مفيش محادثات لسه.<br>روح لـ «الأشخاص» ودور على حد وابدأ كلام.</div>`;return;}list.forEach(c=>{const p={avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color};const row=el('div','row');row.innerHTML=`${selMode?`<div class="selchk ${selSet.has(c.conversation_id)?'on':''}">${selSet.has(c.conversation_id)?'✓':''}</div>`:''}${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${c.pinned?'📌 ':''}${esc(c.peer_name||'إيلاف')}${c.is_group?' 👥':''}${mutedConvs.has(c.conversation_id)?' 🔇':''}</div><div class="row-time">${c.last_at?timeShort(c.last_at):''}</div></div><div class="row-top"><div class="row-prev ${(c.unread>0||flaggedConvs.has(c.conversation_id))?'unread':''}">${esc(previewOf(c))}</div>${(c.unread>0||flaggedConvs.has(c.conversation_id))?`<div class="badge">${c.unread>0?c.unread:1}</div>`:''}</div></div>`;row.onclick=()=>{ if(c._lp){ c._lp=false; return; } if(selMode){ toggleSel(c.conversation_id); return; } openChat(c); };
+function renderChats(){const q=($('#searchChats').value||'').trim().toLowerCase();const box=$('#chatList');box.innerHTML='';const list=chats.filter(c=>!requestConvs.has(c.conversation_id)).filter(c=>(c.last_at||c.is_group)&&(!q||(c.peer_name||'').toLowerCase().includes(q))&&(chatFilter==='archived'?archivedConvs.has(c.conversation_id):(!archivedConvs.has(c.conversation_id)&&(chatFilter==='all'||(chatFilter==='unread'&&(c.unread>0||flaggedConvs.has(c.conversation_id)))||(chatFilter==='pinned'&&c.pinned)||(chatFilter==='groups'&&c.is_group)))));if(!list.length){box.innerHTML=`<div class="empty"><span class="big">💬</span>مفيش محادثات لسه.<br>روح لـ «الأشخاص» ودور على حد وابدأ كلام.</div>`;return;}list.forEach(c=>{const p={avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color};const row=el('div','row');row.innerHTML=`${selMode?`<div class="selchk ${selSet.has(c.conversation_id)?'on':''}">${selSet.has(c.conversation_id)?'✓':''}</div>`:''}${avaHTML(p)}<div class="row-main"><div class="row-top"><div class="row-name">${c.pinned?'📌 ':''}${esc(c.peer_name||'إيلاف')}${c.is_group?' 👥':''}${mutedConvs.has(c.conversation_id)?' 🔇':''}</div><div class="row-time">${c.last_at?timeShort(c.last_at):''}</div></div><div class="row-top"><div class="row-prev ${(c.unread>0||flaggedConvs.has(c.conversation_id))?'unread':''}">${esc(previewOf(c))}</div>${(c.unread>0||flaggedConvs.has(c.conversation_id))?`<div class="badge">${c.unread>0?c.unread:1}</div>`:''}</div></div>`;row.onclick=()=>{ if(c._lp){ c._lp=false; return; } if(selMode){ toggleSel(c.conversation_id); return; } openChat(c); };
 let lpT=null;
 row.addEventListener('pointerdown',()=>{ if(selMode) return; lpT=setTimeout(()=>{ lpT=null; c._lp=true; chatSheet(c); },550); });
 row.addEventListener('pointerup',()=>{ if(lpT){ clearTimeout(lpT); lpT=null; } });
@@ -1029,6 +1062,11 @@ callKind=kind==='video'?'video':'audio';
 if(callState!=='idle')return toast('فيه مكالمة شغالة دلوقتي');
 if(!current||current.is_group||!current.peer_id)return toast('المكالمات في المحادثات الفردية بس');
 callPeer=current.peer_id;callConv=current.conversation_id;callId=crypto.randomUUID();
+try{
+const fs2=await sb.rpc('friend_state',{p_user:callPeer});
+const st2=fs2&&fs2.data;
+if(st2 && st2!=='friends'){ toast(tr('المكالمات للأصدقاء بس — ابعت طلب صداقة الأول'),3500); return; }
+}catch(e){}
 callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
 callState='calling';drawCall('calling');
 startRingTone();
