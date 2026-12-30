@@ -177,6 +177,17 @@
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
   var L = {
+    'الأجهزة المتصلة': {g:'الأجهزة المتصلة', e:'Connected devices'},
+    'دي الأجهزة اللي فاتحة حسابك. تقدر تخرج من كل الأجهزة التانية بضغطة.': {g:'هذي الأجهزة اللي فاتحة حسابك. تقدر تطلع من كل الأجهزة الثانية بضغطة.', e:'These are the devices signed in to your account. You can sign out of all the others in one tap.'},
+    'الجهاز ده':       {g:'الجهاز هذا', e:'this device'},
+    'آخر ظهور':        {g:'آخر ظهور', e:'Last seen'},
+    'شيله':            {g:'شله', e:'Remove'},
+    'مفيش أجهزة مسجلة': {g:'ما فيه أجهزة مسجلة', e:'No registered devices'},
+    'اخرج من كل الأجهزة التانية': {g:'اطلع من كل الأجهزة الثانية', e:'Sign out of all other devices'},
+    'ده الجهاز اللي إنت عليه — استخدم «خروج» لو عايز تطلع منه': {g:'هذا الجهاز اللي إنت عليه — استخدم «خروج» لو تبي تطلع منه', e:'This is the device you are on - use Sign out if you want to leave it'},
+    'الجهاز اتشال من القايمة': {g:'الجهاز انشال من القائمة', e:'Device removed from the list'},
+    'خروج من كل الأجهزة التانية ✅': {g:'طلعت من كل الأجهزة الثانية ✅', e:'Signed out of all other devices ✅'},
+    'مش قادر أخرج: ':  {g:'ما أقدر أطلع: ', e:'I cannot sign out: '},
     'تأثير الرسالة':   {g:'تأثير الرسالة', e:'Message effect'},
     'قلوب':            {g:'قلوب', e:'Hearts'},
     'احتفال':          {g:'احتفال', e:'Celebration'},
