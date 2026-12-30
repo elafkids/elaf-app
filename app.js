@@ -54,10 +54,55 @@ function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
 const conv=q.get('callconv'); if(!conv) return;
+const ring=q.get('ring')==='1';
 const c=chats.find(x=>x.conversation_id===conv);
 if(c) openChat(c);
 history.replaceState(null,'',location.pathname);
+if(ring){
+if(c) setTimeout(function(){try{openCallInviteSheet(c);}catch(e){}},500);
+else toast(tr('الرابط ده مش لحسابك'),3500);
+}
 }catch(e){}
+}
+function callLinkSheet(){
+if(!current||current.is_group)return;
+var url='https://elafkids.com/elaf-app/?callconv='+encodeURIComponent(current.conversation_id)+'&ring=1';
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('رابط مكالمة')+'</h4>'
++'<div style="font-size:12.5px;color:var(--muted);margin:2px 0 12px">'+tr('ابعت الرابط ده لأي حد عنده شات معاك، أول ما يفتحه يقدر يكلمك على طول.')+'</div>'
++'<div id="clQr" style="display:grid;place-items:center;background:#fff;border-radius:18px;padding:14px;margin-bottom:12px"></div>'
++'<div style="font-size:11.5px;word-break:break-all;background:#F5F5FA;border-radius:12px;padding:10px;margin-bottom:12px;color:var(--ink)">'+esc(url)+'</div>'
++'<button id="clCopy" style="width:100%;border:0;background:var(--pink);color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('انسخ الرابط')+'</button>'
++'<button id="clClose" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){if(e.target===sh)sh.remove();};
+sh.querySelector('#clClose').onclick=function(){sh.remove();};
+sh.querySelector('#clCopy').onclick=async function(){
+try{await navigator.clipboard.writeText(url);toast(tr('اتنسخ الرابط ✓'),2000);}
+catch(e){toast(url,4500);}
+};
+try{qrDraw(sh.querySelector('#clQr'),url,220);}catch(e){}
+}
+function openCallInviteSheet(c){
+if(!c)return;
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink);text-align:center">'
++'<div style="width:78px;height:78px;margin:8px auto 10px">'+avaHTML({avatar_emoji:c.peer_emoji,avatar_color:c.peer_color},'av')+'</div>'
++'<div style="font-weight:900;font-size:17px">'+esc(c.peer_name||'')+'</div>'
++'<div style="font-size:13px;color:var(--muted);margin:4px 0 16px">'+tr('بيدعوك لمكالمة')+'</div>'
++'<button id="cliAudio" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-size:16px;font-weight:900;background:var(--pink);color:#fff;margin-bottom:8px">📞 '+tr('مكالمة صوت')+'</button>'
++'<button id="cliVideo" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-size:16px;font-weight:900;background:#F5F5FA;color:var(--ink);margin-bottom:8px">📹 '+tr('مكالمة فيديو')+'</button>'
++'<button id="cliClose" style="width:100%;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:800;font-size:14px;padding:10px">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){if(e.target===sh)sh.remove();};
+sh.querySelector('#cliClose').onclick=function(){sh.remove();};
+function go(kind){
+sh.remove();
+if(current&&current.conversation_id===c.conversation_id){startCall(kind);}
+else{openChat(c).then(function(){setTimeout(function(){startCall(kind);},400);});}
+}
+sh.querySelector('#cliAudio').onclick=function(){go('audio');};
+sh.querySelector('#cliVideo').onclick=function(){go('video');};
 }
 try{
 if(navigator.serviceWorker){
@@ -3071,6 +3116,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div id="ciStars" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">⭐</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('الرسائل المميزة')+'</div><div id="ciStarsVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
 +'<div id="ciTtl" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">⏳</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('الرسائل المؤقتة')+'</div><div id="ciTtlVal" style="font-size:12.5px;color:var(--pink);font-weight:900"></div></div>'
 +'<div id="ciNick" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">✏️</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('اسم مخصص')+'</div><div id="ciNickVal" style="font-size:12.5px;color:var(--muted);font-weight:900;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div></div>'
++'<div id="ciCallLink" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-top:1px solid var(--line);cursor:pointer"><span style="font-size:17px">📞</span><div style="flex:1;font-weight:800;font-size:14.5px">'+tr('رابط مكالمة')+'</div><span style="color:var(--muted)">›</span></div>'
 +'<div style="padding:13px 4px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:14.5px;margin-bottom:8px">🔎 '+tr('بحث في المحادثة')+'</div><div class="search" style="margin:0"><span>🔎</span><input id="ciQ" placeholder="'+tr('اكتب كلمة')+'"></div><div id="ciRes" style="margin-top:8px"></div></div>'
 +'<div style="padding:13px 4px;border-top:1px solid var(--line)"><div style="font-weight:800;font-size:14.5px;margin-bottom:8px">🖼 '+tr('الوسائط والملفات')+'</div><div id="ciMedia" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><div id="ciFiles" style="margin-top:8px"></div></div>'
 +'</div>';
@@ -3093,6 +3139,8 @@ var ciN=sh.querySelector('#ciNick');
 var nv=sh.querySelector('#ciNickVal');
 if(nv){ var nk=nickMap.get(current.conversation_id)||''; nv.textContent=nk||tr('بدون'); }
 if(ciN) ciN.onclick=function(){ sh.remove(); openNickSheet(); };
+var ciCL=sh.querySelector('#ciCallLink');
+if(ciCL) ciCL.onclick=function(){ sh.remove(); callLinkSheet(); };
 function paintMute(){
 var on=localStorage.getItem(chatMuteKey())==='1';
 var v=document.getElementById('ciMuteVal'); if(v)v.textContent=on?tr('مكتوم'):tr('شغال');
