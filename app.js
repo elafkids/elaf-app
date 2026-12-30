@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -677,6 +678,7 @@ sh.innerHTML='<div class="body"><h4>'+tr('استعادة كلمة السر')+'</
 +'<input id="fgUser" placeholder="'+tr('اسم المستخدم')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
 +'<button id="fgSend" class="btn">'+tr('ابعت الكود')+'</button>'
 +'<div id="fgStep2" class="hidden" style="margin-top:14px">'
++'<div id="fgMasked" style="font-size:12.5px;font-weight:800;color:var(--pink);margin-bottom:8px"></div>'
 +'<input id="fgCode" inputmode="numeric" maxlength="6" placeholder="'+tr('الكود ٦ أرقام')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
 +'<input id="fgPass" type="password" placeholder="'+tr('كلمة السر الجديدة')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:15px;background:var(--card);color:var(--ink);margin-bottom:10px">'
 +'<button id="fgDone" class="btn">'+tr('غيّر كلمة السر')+'</button></div>'
@@ -692,6 +694,8 @@ var r=await recCall('reset',{username:u});
 this.disabled=false;
 if(r.error) return toast(tr('حصلت مشكلة، جرّب تاني'),3000);
 if(!r.sent) return toast(tr('الحساب ده مفيهوش بريد استرداد موثّق. سجّل دخولك وأضف بريد من الأمان والحساب.'),5500);
+var mtxt=sh.querySelector('#fgMasked');
+if(mtxt) mtxt.textContent = r.masked ? (tr('بعتنالك كود على')+' '+r.masked) : tr('بعتنالك كود على بريد الاسترداد');
 sh.querySelector('#fgStep2').classList.remove('hidden');
 toast(tr('بعتنالك كود على بريد الاسترداد'),3000);
 };
