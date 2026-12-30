@@ -3364,7 +3364,7 @@ try{var r=await sb.from('conversation_members').select('role').eq('conversation_
 var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4>'
 +'<div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:'\ud83d\udce2',avatar_color:'#EC1B6E'},'av')+'</div>'
-+'<div style="flex:1;font-size:12px;color:var(--muted)">'+tr('قناة')+(current.channel_public===false?(' \u00b7 '+tr('خاصة')):(' \u00b7 '+tr('عامة')))+(isAdmin?(' \u00b7 '+tr('إنت المشرف')):'')+'</div></div>'
++'<div style="flex:1;font-size:12px;color:var(--muted)">'+tr('قناة')+(current.channel_public===false?(' \u00b7 '+tr('خاصة')):(' \u00b7 '+tr('عامة')))+(isAdmin?(' \u00b7 '+tr('إنت المشرف')):'')+'</div></div>'+'<div id="chMembers" style="max-height:36vh;overflow:auto;margin:8px 0 2px"></div>'
 +(current.channel_about?('<div style="font-size:13px;margin-bottom:12px">'+esc(current.channel_about)+'</div>'):'')
 +'<button id="chLeave" style="width:100%;border:1px solid #F3C6D6;background:#FDE7EF;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('مغادرة القناة')+'</button>'
 +(isAdmin?('<button id="chInvite" style="width:100%;margin-top:10px;border:1px solid #F3C6D6;background:#fff;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('رابط دعوة')+'</button>'):'')+(isAdmin?('<button id="chDelete" style="width:100%;margin-top:10px;border:1px solid #F3C6D6;background:#fff;color:#C2175B;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('حذف القناة')+'</button>'):'')
@@ -3372,6 +3372,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 document.body.appendChild(sh);
 sh.onclick=function(e){if(e.target===sh)sh.remove();};
 sh.querySelector('#chClose').onclick=function(){sh.remove();};
+try{ var cr=await sb.rpc('group_members',{p_conv:current.conversation_id}); paintMemberList(sh.querySelector('#chMembers'),cr.data||[],isAdmin); }catch(e){}
 sh.querySelector('#chLeave').onclick=async function(){
 var x=await sb.rpc('leave_group',{p_conv:current.conversation_id});
 if(x.error)return toast(x.error.message);
@@ -3438,19 +3439,22 @@ current.avatar_url=url; sh.remove(); await loadChats(); refreshChatHeader(); toa
 };
 inp.click();
 };
-var list=sh.querySelector('#giList');
+paintMemberList(sh.querySelector('#giList'),mem,isAdmin);
+if(isAdmin&&sh.querySelector('#giAdd'))sh.querySelector('#giAdd').onclick=function(){sh.remove();openAddMembers();};
+$('#giLeave').onclick=async function(){var x=await sb.rpc('leave_group',{p_conv:current.conversation_id});if(x.error)return toast(x.error.message);sh.remove();current=null;$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');await loadChats();toast(tr('خروج من المجموعة'));};
+}
+async function paintMemberList(list,mem,isAdmin){
+if(!list) return;
 var mutedSet=new Set();
 try{ var mm2=await sb.from('conversation_members').select('user_id,muted_by_admin').eq('conversation_id',current.conversation_id); (mm2.data||[]).forEach(function(x){ if(x.muted_by_admin) mutedSet.add(x.user_id); }); }catch(e){}
 mem.forEach(function(g){
 var row=el('div','row');row.style.background='transparent';row.style.cursor='pointer';
-var roleTxt=g.is_creator?'👑':(g.role==='admin'?tr('مشرف'):'');
+var roleTxt=g.is_creator?'\ud83d\udc51':(g.role==='admin'?tr('مشرف'):'');
 var muteTxt=mutedSet.has(g.user_id)?(' \u00b7 \ud83d\udd07 '+tr('مكتوم')):'';
 row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})+'<div class="row-main"><div class="row-name">'+esc(g.display_name)+(g.user_id===me.id?' (\u0625\u0646\u062a)':'')+'</div><div class="row-prev"><span dir="ltr" style="unicode-bidi:isolate">@'+esc(g.username||'')+'</span> '+roleTxt+muteTxt+'</div></div><div style="font-size:16px;color:var(--muted);padding:0 4px">\u203a</div>';
 row.onclick=function(){ openMemberSheet(g,isAdmin,mutedSet); };
 list.appendChild(row);
 });
-if(isAdmin&&sh.querySelector('#giAdd'))sh.querySelector('#giAdd').onclick=function(){sh.remove();openAddMembers();};
-$('#giLeave').onclick=async function(){var x=await sb.rpc('leave_group',{p_conv:current.conversation_id});if(x.error)return toast(x.error.message);sh.remove();current=null;$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');await loadChats();toast(tr('خروج من المجموعة'));};
 }
 async function openMemberSheet(g,iAmAdmin,mutedSet){
 if(!current)return;
