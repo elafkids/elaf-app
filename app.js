@@ -768,6 +768,7 @@ let msgSelSet=new Set();
 let ttlSec=0;
 let pendingOnce=false;
 let pinnedMsgId=null;
+let chatAdmin=false;
 let requestConvs=new Set(), requestList=[];
 async function loadRequests(){
 try{ const r=await sb.rpc('my_requests'); requestList=r.data||[]; }catch(e){ requestList=[]; }
@@ -1145,7 +1146,7 @@ sh.remove(); await loadFriends(); toast(tr('اترفض الطلب'),1600);
 document.addEventListener('click',(e)=>{ const r=e.target.closest&&e.target.closest('#friendReqRow'); if(r) openFriendRequests(); });
 async function searchPeople(q){const{data,error}=await sb.rpc('search_users',{q});if(error)return;const box=$('#peopleList');box.innerHTML='';if(!data||!data.length){box.innerHTML=`<div class="empty">مفيش حد بالاسم ده.<br>قول لصاحبك يعمل حساب على إيلاف.</div>`;return;}data.forEach(p=>{const row=el('div','row');row.innerHTML=`${avaHTML(p)}<div class="row-main"><div class="row-name">${esc(p.display_name)}</div><div class="row-prev">@${esc(p.username)}</div></div><span data-fbtn="${p.id}" style="cursor:pointer">${friendBtnHTML(friendSet.has(p.id)?'friends':'none')}</span>`;row.onclick=async()=>{const{data:cid,error:e2}=await sb.rpc('start_direct_chat',{other:p.id});if(e2)return toast(e2.message);await loadChats();const c=chats.find(x=>x.conversation_id===cid)||{conversation_id:cid,peer_id:p.id,peer_name:p.display_name,peer_emoji:p.avatar_emoji,peer_color:p.avatar_color};openChat(c);};box.appendChild(row);});refreshFriendBtns(box,data);}
 function applyWallpaper(id){const m=$('#msgs');if(!m)return;const w=wallMap.get(id),t=themeMap.get(id);m.className='msgs'+(w?' wp-'+w:'')+(t?' th-'+t:'');}
-async function openChat(c){current=c;try{applyChannelMode(c);}catch(e){}try{newDividerAt=localStorage.getItem('elaf_lastread_'+c.conversation_id)||null;localStorage.setItem('elaf_lastread_'+c.conversation_id,new Date().toISOString());}catch(e){newDividerAt=null;}try{applyWallpaper(c.conversation_id);}catch(e){}try{const dr=getDraft(c.conversation_id);inp.value=dr||'';inp.style.height='auto';if(dr)inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('#sendBtn').classList.toggle('hidden',!inp.value.trim());$('#micBtn').classList.toggle('hidden',!!inp.value.trim());}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=nickMap.get(c.conversation_id)||c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}msgs=[];rx=new Map();peerReadAt=null;starSet=new Set();pinnedMsgId=null;try{var pb=document.getElementById('pinBar');if(pb){pb.style.display='none';pb.innerHTML='';}}catch(e){}$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;try{await loadStarsAndPin(c.conversation_id);}catch(e){}await loadMessages();try{mergePending();renderMessages();scrollBottom();}catch(e){}try{renderPinBar();}catch(e){}await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
+async function openChat(c){current=c;try{applyChannelMode(c);}catch(e){}try{newDividerAt=localStorage.getItem('elaf_lastread_'+c.conversation_id)||null;localStorage.setItem('elaf_lastread_'+c.conversation_id,new Date().toISOString());}catch(e){newDividerAt=null;}try{applyWallpaper(c.conversation_id);}catch(e){}try{const dr=getDraft(c.conversation_id);inp.value=dr||'';inp.style.height='auto';if(dr)inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('#sendBtn').classList.toggle('hidden',!inp.value.trim());$('#micBtn').classList.toggle('hidden',!!inp.value.trim());}catch(e){}try{$('#app').classList.remove('nochat');}catch(e){}try{setTimeout(applyBlockUI,80);}catch(e){}$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.remove('hidden');const holder=$('#chatAv');const html=avaHTML({avatar_emoji:c.avatar_url||c.peer_emoji,avatar_color:c.peer_color},'av sm');const tmp=document.createElement('div');tmp.innerHTML=html;const avNew=tmp.firstElementChild;if(avNew){avNew.id='chatAv';holder.replaceWith(avNew);}$('#chatName').textContent=nickMap.get(c.conversation_id)||c.peer_name||'إيلاف';$('#chatStatus').textContent=c.is_group?'محادثة جماعية':'';groupMembers=new Map();if(c.is_group){try{loadGroupMembers(c.conversation_id);}catch(e){}}try{refreshChatAdmin(c.conversation_id);}catch(e){}msgs=[];rx=new Map();peerReadAt=null;starSet=new Set();pinnedMsgId=null;try{var pb=document.getElementById('pinBar');if(pb){pb.style.display='none';pb.innerHTML='';}}catch(e){}$('#msgs').innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>ابدأ الكلام مع ${esc(c.peer_name||'')}</div></div>`;try{await loadStarsAndPin(c.conversation_id);}catch(e){}await loadMessages();try{mergePending();renderMessages();scrollBottom();}catch(e){}try{renderPinBar();}catch(e){}await markRead();joinTyping();setTimeout(()=>$('#msgInput').focus(),80);}
 function closeChat(){current=null;try{$('#app').classList.add('nochat');}catch(e){}if(typingChannel){sb.removeChannel(typingChannel);typingChannel=null;}$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');loadChats();}
 (function(){
 var scr=document.getElementById('chatScreen'); if(!scr)return;
@@ -1449,6 +1450,13 @@ sheet.querySelector('[data-x]').onclick=()=>sheet.remove();
 sheet.onclick=(e)=>{ if(e.target===sheet) sheet.remove(); };
 document.getElementById('app').appendChild(sheet);
 }
+function pinLabel(){ return (current&&current.is_group)?tr('إعلان مثبت'):tr('رسالة مثبتة'); }
+function canPinNow(){ return !(current&&current.is_group)||chatAdmin; }
+async function refreshChatAdmin(cid){
+chatAdmin=false;
+try{ const r=await sb.from('conversation_members').select('role').eq('conversation_id',cid).eq('user_id',me.id).maybeSingle(); chatAdmin=!!(r&&r.data&&r.data.role==='admin'); }catch(e){}
+try{ renderPinBar(); }catch(e){}
+}
 async function loadStarsAndPin(cid){
 try{ const{data}=await sb.from('message_stars').select('message_id').eq('user_id',me.id).eq('conversation_id',cid); starSet=new Set((data||[]).map(x=>x.message_id)); }catch(e){ starSet=new Set(); }
 try{ const{data}=await sb.from('message_pins').select('message_id').eq('conversation_id',cid).maybeSingle(); pinnedMsgId=data?data.message_id:null; }catch(e){ pinnedMsgId=null; }
@@ -1464,7 +1472,7 @@ if(!pinnedMsgId){ bar.style.display='none'; bar.innerHTML=''; return; }
 var m=msgs.find(function(x){return x.id===pinnedMsgId;});
 if(!m){ bar.style.display='none'; bar.innerHTML=''; return; }
 bar.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--card,#fff);border-bottom:1px solid var(--line);cursor:pointer';
-bar.innerHTML='<span style="font-size:15px">📌</span><div style="flex:1;overflow:hidden"><div style="font-size:11px;font-weight:900;color:var(--pink)">'+tr('رسالة مثبتة')+'</div><div style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">'+esc(replyQuote(m))+'</div></div><button id="pinClose" style="border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;padding:4px 6px">✕</button>';
+bar.innerHTML='<span style="font-size:15px">📌</span><div style="flex:1;overflow:hidden"><div style="font-size:11px;font-weight:900;color:var(--pink)">'+(pinLabel())+'</div><div style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">'+esc(replyQuote(m))+'</div></div>'+(canPinNow()?'<button id="pinClose" style="border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer;padding:4px 6px">✕</button>':'');
 bar.onclick=function(e){
 if(e.target && e.target.id==='pinClose'){ unpinMessage(); return; }
 var node=document.querySelector('[data-mid="'+pinnedMsgId+'"]'); if(node) node.scrollIntoView({block:'center',behavior:'smooth'});
@@ -1478,11 +1486,13 @@ renderMessages(); toast(on?tr('النجمة اتشالت'):tr('اتميزت بن
 }
 async function pinMessage(m){
 if(!current) return;
+if(!canPinNow()) return toast(tr('المشرفين بس اللي يثبتوا الرسائل'),2600);
 pinnedMsgId=m.id; renderPinBar();
 try{ await sb.from('message_pins').upsert({conversation_id:current.conversation_id,message_id:m.id,pinned_by:me.id,pinned_at:new Date().toISOString()},{onConflict:'conversation_id'}); }catch(e){}
 toast(tr('اتثبتت في المحادثة 📌'),1500);
 }
 async function unpinMessage(){
+if(!canPinNow()) return toast(tr('المشرفين بس اللي يشيلوا التثبيت'),2600);
 var cid=current&&current.conversation_id;
 pinnedMsgId=null; renderPinBar();
 if(cid){ try{ await sb.from('message_pins').delete().eq('conversation_id',cid); }catch(e){} }
@@ -1652,7 +1662,7 @@ sheet.innerHTML=`<div class="body"><h4>المزيد</h4>
 <div style="background:#fff;border-radius:16px;overflow:hidden;margin-bottom:10px">
 ${canEdit?'<button data-edit style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">تعديل الرسالة</button>':''}
 ${mine?'<button data-del style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#D3163B;border-bottom:1px solid #F0F0F4">حذف الرسالة</button>':''}
-<button data-hide style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#B08900;border-bottom:1px solid #F0F0F4"></button><button data-sel style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button><button data-star style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-pin style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>
+<button data-hide style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#B08900;border-bottom:1px solid #F0F0F4"></button><button data-sel style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button><button data-star style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>${canPinNow()?'<button data-pin style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>':''}
 <button data-info style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700">معلومات الرسالة</button>
 </div>
 <div id="mAInfo" class="hint hidden" style="text-align:center;margin-bottom:10px">${esc(when)}</div>
@@ -3429,16 +3439,74 @@ current.avatar_url=url; sh.remove(); await loadChats(); refreshChatHeader(); toa
 inp.click();
 };
 var list=$('#giList');
+var mutedSet=new Set();
+try{ var mm2=await sb.from('conversation_members').select('user_id,muted_by_admin').eq('conversation_id',current.conversation_id); (mm2.data||[]).forEach(function(x){ if(x.muted_by_admin) mutedSet.add(x.user_id); }); }catch(e){}
 mem.forEach(function(g){
-var row=el('div','row');row.style.background='transparent';
+var row=el('div','row');row.style.background='transparent';row.style.cursor='pointer';
 var roleTxt=g.is_creator?'👑':(g.role==='admin'?tr('مشرف'):'');
-row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})+'<div class="row-main"><div class="row-name">'+esc(g.display_name)+(g.user_id===me.id?' (إنت)':'')+'</div><div class="row-prev">@'+esc(g.username||'')+' '+roleTxt+'</div></div>'+((isAdmin&&!g.is_creator&&g.user_id!==me.id)?'<button style="border:0;background:#FDE7EF;color:#C2175B;border-radius:12px;padding:7px 11px;font-weight:900">✕</button>':'');
-var rm=row.querySelector('button');
-if(rm)rm.onclick=async function(){var x=await sb.rpc('group_remove_member',{p_conv:current.conversation_id,p_user:g.user_id});if(x.error)return toast(x.error.message);row.remove();toast(tr('إزالة'));loadGroupMembers(current.conversation_id);};
+var muteTxt=mutedSet.has(g.user_id)?(' \u00b7 \ud83d\udd07 '+tr('مكتوم')):'';
+row.innerHTML=avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color})+'<div class="row-main"><div class="row-name">'+esc(g.display_name)+(g.user_id===me.id?' (\u0625\u0646\u062a)':'')+'</div><div class="row-prev">@'+esc(g.username||'')+' '+roleTxt+muteTxt+'</div></div><div style="font-size:16px;color:var(--muted);padding:0 4px">\u203a</div>';
+row.onclick=function(){ openMemberSheet(g,isAdmin,mutedSet); };
 list.appendChild(row);
 });
 if(isAdmin&&$('#giAdd'))$('#giAdd').onclick=function(){sh.remove();openAddMembers();};
 $('#giLeave').onclick=async function(){var x=await sb.rpc('leave_group',{p_conv:current.conversation_id});if(x.error)return toast(x.error.message);sh.remove();current=null;$('#chatScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');await loadChats();toast(tr('خروج من المجموعة'));};
+}
+async function openMemberSheet(g,iAmAdmin,mutedSet){
+if(!current)return;
+var isMuted=!!(mutedSet&&mutedSet.has(g.user_id));
+var isAdm=g.role==='admin';
+var sh=el('div','sheet');
+var roleLine=g.is_creator?('\u00b7 \ud83d\udc51 '+tr('المنشئ')):(isAdm?('\u00b7 '+tr('مشرف')):'');
+var muteLine=isMuted?(' \u00b7 \ud83d\udd07 '+tr('مكتوم')):'';
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(g.display_name||'')+'</h4>'
++'<div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px"><div style="width:56px;height:56px">'+avaHTML({avatar_emoji:g.avatar_emoji,avatar_color:g.avatar_color},'av')+'</div>'
++'<div style="flex:1"><div style="font-weight:900;font-size:15px">'+esc(g.display_name||'')+'</div><div style="font-size:12px;color:var(--muted)">@'+esc(g.username||'')+' '+roleLine+muteLine+'</div></div></div>'
++'<div id="gmActs"></div>'
++'<button id="gmClose" style="width:100%;margin-top:4px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
+sh.querySelector('#gmClose').onclick=function(){sh.remove();};
+var acts=sh.querySelector('#gmActs');
+function addBtn(txt,bg,fg,fn){
+var b=el('button','');b.textContent=txt;
+b.style.cssText='width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:'+bg+';color:'+fg;
+b.onclick=fn;acts.appendChild(b);return b;
+}
+function reopen(){ sh.remove(); try{ openGroupInfo(); }catch(e){} }
+if(iAmAdmin&&g.user_id!==me.id&&!g.is_creator){
+addBtn(isAdm?tr('شيله من الإشراف'):tr('خليه مشرف'),'var(--pink-soft)','var(--pink)',async function(){
+var r=await sb.rpc('channel_set_role',{p_conv:current.conversation_id,p_user:g.user_id,p_admin:!isAdm});
+if(r.error) return toast(r.error.message,4000);
+toast(!isAdm?tr('بقى مشرف'):tr('اتشال من الإشراف'),1800);
+try{ await loadGroupMembers(current.conversation_id); }catch(e){}
+reopen();
+});
+addBtn(isMuted?tr('شيل الكتم'):tr('اكتم العضو'),'#F5F5FA','var(--ink)',async function(){
+var r=await sb.rpc('group_set_muted',{p_conv:current.conversation_id,p_user:g.user_id,p_muted:!isMuted});
+if(r.error) return toast(r.error.message,4000);
+toast(!isMuted?tr('العضو اتكتم'):tr('الكتم اتشال'),1800);
+reopen();
+});
+addBtn(tr('شيله من المجموعة'),'#FDE7EF','#C2175B',function(){
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('تشيله من المجموعة؟')+'</h4>'
++'<div style="font-size:13px;color:var(--muted);margin:6px 0 14px">'+esc(g.display_name||'')+' '+tr('هيخرج ومش هيتشال كلامه.')+'</div>'
++'<button id="gmRmYes" style="width:100%;border:0;background:#C2175B;color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('شيله')+'</button>'
++'<button id="gmRmNo" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إلغاء')+'</button></div>';
+sh.querySelector('#gmRmNo').onclick=function(){sh.remove();};
+sh.querySelector('#gmRmYes').onclick=async function(){
+var r=await sb.rpc('group_remove_member',{p_conv:current.conversation_id,p_user:g.user_id});
+if(r.error) return toast(r.error.message,4000);
+toast(tr('اتشال من المجموعة'),1800);
+try{ await loadGroupMembers(current.conversation_id); }catch(e){}
+reopen();
+};
+});
+}
+if(!iAmAdmin||g.user_id===me.id||g.is_creator){
+var n=el('div','');n.style.cssText='font-size:12.5px;color:var(--muted);margin-bottom:10px;text-align:center';
+n.textContent=iAmAdmin?tr('ده حسابك أو حساب المنشئ — مفيش إجراءات هنا.'):tr('إدارة الأعضاء للمشرفين بس.');
+acts.appendChild(n);
+}
 }
 async function gifSearch(){
 if(!GIPHY_KEY)return;
