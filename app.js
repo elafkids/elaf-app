@@ -2342,7 +2342,7 @@ const l=$('#mtLinkBtn'); if(l) l.onclick=function(){ mtCopySheet(); };
 }
 function openMeetSheet(){
 const sh=el('div','sheet');
-sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('غرفة اجتماع')+'</h4>'
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('غرفة الاجتماعات')+'</h4>'
 +'<div style="font-size:12px;color:var(--muted);margin:2px 0 12px">'+tr('اعمل غرفة وابعت الرابط لأي حد ينضم.')+'</div>'
 +'<input id="mtTitleIn" placeholder="'+tr('اسم الاجتماع')+'" style="width:100%;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:14px;padding:13px;font-family:inherit;font-size:14px;margin-bottom:10px;box-sizing:border-box">'
 +'<div style="display:flex;gap:8px;margin-bottom:12px">'
