@@ -2699,7 +2699,6 @@ function joinCallChannel(){
 if(!me)return;
 try{ if(window.AndroidRing&&me.id) window.AndroidRing.start(me.id); }catch(e){}
 try{document.getElementById('diagRow').onclick=openDiag;}catch(e){}
-try{document.getElementById('otpBtn').onclick=openOtpSheet;}catch(e){}
 try{
 if(window.AndroidRing&&window.AndroidRing.fcm){
 var reg=function(){
@@ -4328,6 +4327,7 @@ m.once_opened_at=nowIso; m.media_url=null;
 try{ await sb.rpc('open_once_message',{p_id:m.id}); }catch(e){}
 try{ renderMessages(); }catch(e){}
 }
+try{document.getElementById('otpBtn').onclick=openOtpSheet;}catch(e){}
 function openOtpSheet(){
 var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('دخول بكود على الإيميل')+'</h4>'
