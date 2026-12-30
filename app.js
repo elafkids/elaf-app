@@ -228,7 +228,7 @@ sh.querySelector('[data-a=no]').onclick=function(){ sh.remove(); };
 var q=sh.querySelector('[data-l=q]'), p=sh.querySelector('[data-l=p]'), t=sh.querySelector('[data-l=t]');
 if(q) q.onclick=function(){ sh.remove(); openQuran(); };
 if(p) p.onclick=function(){ sh.remove(); openPodcasts(); };
-if(t) t.onclick=function(){ sh.remove(); try{openTaw();}catch(e){} };
+if(t) t.onclick=function(){ sh.remove(); openTaw(); };
 }
 function openMoreSheet(){
 var sh=el('div','sheet');
