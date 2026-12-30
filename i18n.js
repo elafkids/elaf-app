@@ -138,10 +138,23 @@
     list.innerHTML=SURAHS.map((n,i)=>'<div class="q-item'+(mode==='quran'&&i===idx?' on':'')+'" data-s="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(n)+'<div class="q-sub">'+esc(rec.n)+'</div></div><button class="q-play">'+(mode==='quran'&&i===idx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
     list.querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.s; if(mode==='quran'&&i===idx&&audio&&!audio.paused){ audio.pause(); render(); return; } play(i); });
   }
-  function openQuran(){ const s=$('quranScreen'); if(!s)return; s.classList.remove('hidden'); render(); }
+  function setListenMode(mode){
+    const head=$('qHead');
+    const titles={quran:'القرآن الكريم',taw:'التواشيح والابتهالات',pod:'البودكاست'};
+    if(head)head.textContent=tr(titles[mode]||'القرآن الكريم');
+    let shown=0;
+    document.querySelectorAll('[data-qtab]').forEach(function(b){
+      const on=(mode==='quran')?(b.dataset.qtab==='surah'||b.dataset.qtab==='rec'):(b.dataset.qtab===mode);
+      b.style.display=on?'':'none';
+      if(on)shown++;
+    });
+    const bar=document.querySelector('.q-tabs');
+    if(bar)bar.style.display=(shown>1)?'':'none';
+  }
+  function openQuran(){ qtab='surah'; const s=$('quranScreen'); if(!s)return; setListenMode('quran'); s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); }
   function closeQuran(){ const s=$('quranScreen'); if(s)s.classList.add('hidden'); }
-  function openTaw(){ qtab='taw'; tawCol=null; const s=$('quranScreen'); if(s)s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='taw')); render(); }
-  function openPodcasts(){ qtab='pod'; podShow=null; const s=$('quranScreen'); if(s)s.classList.remove('hidden'); document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='pod')); render(); }
+  function openTaw(){ qtab='taw'; tawCol=null; const s=$('quranScreen'); if(s){ setListenMode('taw'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='taw')); render(); }
+  function openPodcasts(){ qtab='pod'; podShow=null; const s=$('quranScreen'); if(s){ setListenMode('pod'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='pod')); render(); }
   document.addEventListener('DOMContentLoaded',function(){
     const back=$('qBack'); if(back) back.onclick=closeQuran;
     const rep=$('qRepeat'); if(rep) rep.onclick=()=>{ repeatOne=!repeatOne; rep.style.background=repeatOne?'var(--pink)':'#F2F2F7'; rep.style.color=repeatOne?'#fff':''; if(window.toast) toast(repeatOne?'التكرار شغال':'التكرار اتقفل',2000); };
@@ -219,6 +232,10 @@
     'لسه مفيش مستخدمين تانيين': {g:'ما فيه مستخدمين غيرك', e:'No other users yet'},
     'مكالمة جديدة': {g:'مكالمة جديدة', e:'New call'},
     'فايتة': {g:'فايتة', e:'Missed'},
+    'القرآن الكريم': {g:'القرآن الكريم', e:'The Quran'},
+    'التواشيح والابتهالات': {g:'التواشيح والابتهالات', e:'Chants and supplications'},
+    'البودكاست': {g:'البودكاست', e:'Podcasts'},
+    'إغلاق': {g:'إغلاق', e:'Close'},
     'قناة جديدة': {g:'قناة يديدة', e:'New channel'},
     'اسم القناة': {g:'اسم القناة', e:'Channel name'},
     'قناة عامة': {g:'قناة عامة', e:'Public channel'},
