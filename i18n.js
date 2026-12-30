@@ -177,6 +177,15 @@
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
   var L = {
+    'عدّل رسالتك':     {g:'عدّل رسالتك', e:'Edit your message'},
+    'حفظ':             {g:'حفظ', e:'Save'},
+    'إلغاء':           {g:'إلغاء', e:'Cancel'},
+    'الرسالة فاضية':   {g:'الرسالة فاضية', e:'The message is empty'},
+    'تحذف الرسالة للطرفين؟': {g:'تحذف الرسالة للطرفين؟', e:'Delete for everyone?'},
+    'هتتشال عندك وعند الطرف التاني.': {g:'بتنشال عندك وعند الطرف الثاني.', e:'It will be removed for you and for the other person.'},
+    'حذف':             {g:'حذف', e:'Delete'},
+    'مكالمة ملغية':    {g:'مكالمة ملغية', e:'Cancelled call'},
+    'مكالمة مرفوضة':   {g:'مكالمة مرفوضة', e:'Declined call'},
     'إعلان مثبت':        {g:'إعلان مثبّت', e:'Pinned announcement'},
     'مشرف':              {g:'مشرف', e:'Admin'},
     'المنشئ':            {g:'المنشئ', e:'Creator'},
