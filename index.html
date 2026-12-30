@@ -98,6 +98,13 @@ body.dark .selbar button{background:#1C1C22;color:#F4F4F6}
 .list-head h3{margin:0;font-size:19px;font-weight:900}
 .search{margin:6px 14px 10px;display:flex;align-items:center;gap:8px;background:#EFEFF5;border-radius:16px;padding:10px 14px}
 .search input{flex:1;border:0;background:transparent;outline:none;font-size:15px}
+.accSec{margin:0 16px 16px;background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.accSecH{font-size:11.5px;font-weight:900;color:var(--muted);margin:0 22px 7px}
+.accSec>.btn{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);text-align:start;justify-content:flex-start;padding:15px 16px;font-family:inherit;font-weight:800;font-size:14.5px;box-shadow:none}
+.accSec>.btn:first-child{border-top:0}
+.accSec>.btn.accDanger{color:#E23D5B}
+.accLang{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line)}
+.accLang>button{flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer;background:transparent;color:var(--ink)}
 .activeRow{display:flex;gap:16px;overflow-x:auto;padding:12px 14px 10px;scrollbar-width:none;min-height:118px;align-items:flex-start}
 .activeRow::-webkit-scrollbar{display:none}
 .activeRow:empty{display:none}
@@ -486,34 +493,45 @@ body.dark .q-item:active{background:#22222C}
 <div id="peopleList"><div class="empty"><span class="big">🙋‍♀️</span>اكتب اسم مستخدم وابدأ كلام</div></div>
 </div>
 <div class="tabpane hidden" id="tabMe">
-<div style="padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:10px">
+<div style="padding:26px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:10px">
 <div class="av lg" id="meAv">🙂</div>
 <button class="btn ghost" id="avaBtn" style="padding:8px 16px;font-size:14px">📷 غيّر صورتك</button>
 <input type="file" id="avaInput" accept="image/*" class="hidden">
 <div style="font-size:21px;font-weight:900" id="meName">—</div>
 <div style="color:var(--muted)" id="meUser">@—</div>
 </div>
-<div style="padding:0 16px">
-<div id="adminCard" class="hidden" style="margin-bottom:12px;border:1px solid var(--line);border-radius:16px;padding:12px">
+<div class="accSecH">الحساب</div>
+<div class="accSec">
+<button class="btn" id="secBtn">🔐 الأمان والحساب</button>
+<button class="btn accDanger" id="logoutBtn">خروج</button>
+</div>
+<div class="accSecH">استمع</div>
+<div class="accSec">
+<button class="btn" id="quranBtn">🎧 اسمع قرآن</button>
+<button class="btn" id="podBtn">🎙 بودكاست مشهورين</button>
+<button class="btn" id="tawBtn">🎵 تواشيح وابتهالات</button>
+</div>
+<div class="accSecH">الإشعارات والمظهر</div>
+<div class="accSec">
+<button class="btn" id="pushBtn">🔔 تشغيل الإشعارات</button>
+<button class="btn" id="themeBtn">🌙 الوضع الليلي</button>
+<div class="accLang">
+<button data-lang="ar">عربي مصري</button>
+<button data-lang="g">عربي خليجي</button>
+<button data-lang="en">English</button>
+</div>
+</div>
+<div class="accSecH">الخصوصية والأمان</div>
+<div style="padding:0 16px 14px">
+<button class="btn ghost" id="bioBtn" style="margin-bottom:10px">🔐 قفل بالبصمة: مقفول</button>
+<div id="accSafetyHost"></div>
+</div>
+<div id="adminCard" class="hidden" style="margin:0 16px 14px;border:1px solid var(--line);border-radius:18px;padding:14px">
 <div style="font-weight:900;font-size:14px;margin-bottom:8px">👑 المشرف — المسجلين <span id="adminCount" style="color:var(--muted);font-weight:700"></span></div>
 <div id="adminList" style="font-size:13px;color:var(--muted)">دوس تحميل عشان تشوف المسجلين</div>
 <button class="btn ghost" id="adminLoad" style="margin-top:10px">تحميل قائمة المسجلين</button>
 </div>
-<div style="display:flex;gap:8px;margin-bottom:12px">
-<button data-lang="ar" style="flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي مصري</button>
-<button data-lang="g" style="flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">عربي خليجي</button>
-<button data-lang="en" style="flex:1;border:1px solid rgba(140,140,160,.25);border-radius:14px;padding:12px;font-weight:800;font-size:13.5px;font-family:inherit;cursor:pointer">English</button>
-</div>
-<button class="btn ghost" id="quranBtn" style="margin-bottom:10px">🎧 اسمع قرآن</button>
-<button class="btn ghost" id="podBtn" style="margin-bottom:10px">🎙 بودكاست مشهورين</button>
-<button class="btn ghost" id="tawBtn" style="margin-bottom:10px">🎵 تواشيح وابتهالات</button>
-<button class="btn ghost" id="pushBtn" style="margin-bottom:10px">🔔 تشغيل الإشعارات</button>
-<button class="btn ghost" id="themeBtn" style="margin-bottom:10px">🌙 الوضع الليلي</button>
-<button class="btn ghost" id="bioBtn" style="margin-bottom:10px">🔐 قفل بالبصمة: مقفول</button>
-<button class="btn" id="secBtn" style="margin-bottom:10px">🔐 الأمان والحساب</button>
-<button class="btn ghost" id="logoutBtn" style="margin-bottom:10px">خروج</button>
-<div class="hint" style="line-height:2">إيلاف نسخة تجريبية مجانية.<br>محادثاتك خاصة بينك وبين اللي بتكلمه.</div>
-</div>
+<div class="hint" style="line-height:2;padding:0 16px 26px">إيلاف نسخة تجريبية مجانية.<br>محادثاتك خاصة بينك وبين اللي بتكلمه.</div>
 </div>
 <div id="selBar" class="selbar hidden"><div class="selcount" id="selCount">0</div><button data-sa="unread" title="كغير مقروء">🔵</button><button data-sa="arch" title="أرشفة">📥</button><button data-sa="mute" title="كتم">🔇</button><button data-sa="del" title="حذف">🗑</button><button data-sa="x" title="إلغاء">✕</button></div>
 <nav class="bottomnav">
@@ -607,7 +625,7 @@ body.dark .q-item:active{background:#22222C}
 <div id="toast"></div>
 <div id="lightbox" class="hidden"><button class="x" id="lbClose">✕</button><img id="lbImg" alt=""></div>
 </div>
-<script type="module" src="app.js?v=73845635"></script>
+<script type="module" src="app.js?v=cd9b32b7"></script>
 <script>
 </script>
 <script src="i18n.js?v=871d840a"></script>
