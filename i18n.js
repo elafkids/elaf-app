@@ -177,6 +177,7 @@
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
   var L = {
+    'نزّل تطبيق الأندرويد': {g:'نزّل تطبيق الأندرويد', e:'Download the Android app'},
     'الأجهزة المتصلة': {g:'الأجهزة المتصلة', e:'Connected devices'},
     'دي الأجهزة اللي فاتحة حسابك. تقدر تخرج من كل الأجهزة التانية بضغطة.': {g:'هذي الأجهزة اللي فاتحة حسابك. تقدر تطلع من كل الأجهزة الثانية بضغطة.', e:'These are the devices signed in to your account. You can sign out of all the others in one tap.'},
     'الجهاز ده':       {g:'الجهاز هذا', e:'this device'},
