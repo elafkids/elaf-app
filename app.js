@@ -1485,7 +1485,10 @@ const inp=document.getElementById('msgInput'); if(inp) inp.focus();
 }
 function mentionify(html){
 try{
-return String(html).replace(/@([a-z0-9_.]{2,20})(?![a-z0-9_.])/gi,function(all,u){
+var _h=String(html).replace(/@(all|everyone|الجميع|الكل)(?![\w\u0600-\u06FF])/gi,function(all,w){
+return '<span style="background:rgba(236,27,110,.28);color:#C2175B;font-weight:900;border-radius:8px;padding:0 5px">@'+w+'</span>';
+});
+return _h.replace(/@([a-z0-9_.]{2,20})(?![a-z0-9_.])/gi,function(all,u){
 return '<span style="background:rgba(236,27,110,.16);color:#C2175B;font-weight:900;border-radius:8px;padding:0 4px">@'+u+'</span>';
 });
 }catch(e){ return html; }
@@ -2139,7 +2142,13 @@ setTimeout(function(){ try{ sb.removeChannel(ch); }catch(e){} },2000);
 });
 }catch(e){}
 }
-async function pushMessage(fields){if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,once:!!fields.once,effect:(fields.effect||null),client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){if(/muted_by_admin/i.test(error.message||'')){toast(tr('إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة'),4500);return;}const net=!navigator.onLine||/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(error.message||'');if(net){row._pending=true;row.server_created_at=row.client_created_at;pendingQueue.push(row);savePending();msgs.push(row);renderMessages();scrollBottom();toast(tr('مفيش نت — الرسالة هتتبعت لوحدها أول ما يرجع'),3200);return;}toast(tr('مش اتبعتت: ')+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}try{notifyPeers(data);}catch(e){}}
+async function pushMessage(fields){
+try{
+if(fields&&fields.body&&current&&current.is_group&&/@(all|everyone|الجميع|الكل)(?![\w\u0600-\u06FF])/i.test(fields.body)&&!chatAdmin){
+toast(tr('الإشارة للجميع للمشرفين بس'),4000); return;
+}
+}catch(e){}
+if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,once:!!fields.once,effect:(fields.effect||null),client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){if(/muted_by_admin/i.test(error.message||'')){toast(tr('إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة'),4500);return;}const net=!navigator.onLine||/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(error.message||'');if(net){row._pending=true;row.server_created_at=row.client_created_at;pendingQueue.push(row);savePending();msgs.push(row);renderMessages();scrollBottom();toast(tr('مفيش نت — الرسالة هتتبعت لوحدها أول ما يرجع'),3200);return;}toast(tr('مش اتبعتت: ')+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}try{notifyPeers(data);}catch(e){}}
 async function compress(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});const max=1280;const r=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',0.82));}
 async function sendVideo(file){
 if(!current)return;
