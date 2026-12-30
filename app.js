@@ -1239,7 +1239,8 @@ const nx=document.getElementById('chatSearchNext'); if(nx)nx.onclick=function(){
 let csT=null;
 const inp2=document.getElementById('chatSearchInp');
 if(inp2)inp2.oninput=function(){ clearTimeout(csT); const v=inp2.value; csT=setTimeout(function(){csq=v;csIdx=0;applyChatSearch();},220); };
-const mo=new MutationObserver(function(){ if(csq)applyChatSearch(); try{renderNewDivider();}catch(e){} });
+let moT=null;
+const mo=new MutationObserver(function(){ if(csq)applyChatSearch(); clearTimeout(moT); moT=setTimeout(function(){ try{renderNewDivider();}catch(e){} },60); });
 const mb=document.getElementById('msgs'); if(mb)mo.observe(mb,{childList:true});
 }catch(e){}
 function scrollBottom(){const m=$('#msgs');m.scrollTop=m.scrollHeight;}
@@ -1267,19 +1268,24 @@ if(t==='leave'){ return tr('{name} خرج من المجموعة').replace('{name
 if(t==='rename'){ return tr('الاسم اتغير لـ {text}').replace('{text}',o.text||''); }
 return o.text||'';
 }
-let newDividerAt=null;
+let newDividerAt=null; let divBusy=false;
 function renderNewDivider(){
+if(divBusy)return; divBusy=true;
+try{
 const box=$('#msgs'); if(!box||!newDividerAt)return;
-const old=box.querySelector('.newdiv'); if(old)old.remove();
 const first=msgs.find(function(m){ return m.sender_id!==me.id && m.server_created_at && new Date(m.server_created_at)>new Date(newDividerAt); });
-if(!first)return;
+if(!first){ const o0=box.querySelector('.newdiv'); if(o0)o0.remove(); return; }
 const node=box.querySelector('[data-mid="'+first.id+'"]');
 if(!node)return;
 const w=node.closest('.mwrap')||node;
+const old=box.querySelector('.newdiv');
+if(old && old.nextElementSibling===w) return;
+if(old)old.remove();
 const d=el('div','newdiv','<span>'+tr('رسائل جديدة')+'</span>');
 d.style.cssText='display:flex;align-items:center;gap:10px;margin:10px 4px;font-size:11.5px;font-weight:900;color:var(--pink)';
 d.firstChild.style.cssText='flex:0 0 auto;background:rgba(236,27,110,.12);padding:3px 10px;border-radius:999px';
 w.parentNode.insertBefore(d,w);
+}finally{ divBusy=false; }
 }
 function renderMessages(){const box=$('#msgs');box.innerHTML='';if(!msgs.length){box.innerHTML=`<div class="chat-empty"><div><img data-mascot="1"><br>مفيش رسايل لسه.. ابدأ إنت</div></div>`;return;}let lastDay='';msgs.forEach((m,i)=>{const d=new Date(m.server_created_at).toDateString();if(d!==lastDay){lastDay=d;box.appendChild(el('div','day',esc(dayLabel(m.server_created_at))));}const mine=m.sender_id===me.id;const prev=msgs[i-1];const showAv=!mine&&(!prev||prev.sender_id!==m.sender_id);const wrap=el('div','mwrap'+(mine?' me':''));const p=mine?myProfile:(profiles.get(m.sender_id)||{avatar_emoji:'🙂',avatar_color:'#B9B9C7'});wrap.innerHTML=`<div class="mav" style="background:${esc(p.avatar_color)};visibility:${showAv?'visible':'hidden'}${isPhoto(p)?";background-image:url('"+esc(p.avatar_emoji)+"');background-size:cover;background-position:center":""}">${isPhoto(p)?'':esc(p.avatar_emoji)}</div>`;if(m.kind==='system'){box.appendChild(el('div','sys-line',esc(sysText(m.body))));return;}
 if(m.kind==='text'&&m.body&&(m.body.indexOf('📞')===0||m.body.indexOf('📹')===0)){box.appendChild(el('div','call-line',esc(m.body)));return;}const qq=(()=>{ if(!m.reply_to_id) return ''; const q=msgs.find(x=>x.id===m.reply_to_id); if(!q) return ''; return '<div class="quoted" style="border-inline-start:3px solid rgba(255,255,255,.55);padding:4px 8px;margin-bottom:6px;border-radius:8px;background:rgba(0,0,0,.09);font-size:12px;text-align:start"><b style="display:block;font-size:11px;opacity:.85">'+(q.sender_id===me.id?'إنت':esc((current&&current.peer_name)||'إيلاف'))+'</b>'+esc(replyQuote(q))+'</div>'; })();
