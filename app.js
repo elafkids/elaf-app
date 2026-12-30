@@ -2385,7 +2385,7 @@ mtRender(); mtSubscribe();
 function mtShowOverlay(){
 const ov=$('#meetOverlay'); if(!ov) return;
 ov.classList.remove('hidden');
-const t=$('#mtHeadTitle'); if(t) t.textContent=mtTitle||tr('غرفة اجتماع');
+const t=$('#mtHeadTitle'); if(t) t.textContent=mtTitle||tr('غرفة الاجتماعات');
 }
 function mtAvHTML(v,size){
 if(/^https?:\/\//.test(v||'')) return '<img src="'+esc(v)+'" style="width:'+size+'px;height:'+size+'px;border-radius:50%;object-fit:cover;flex:none" alt="" onerror="this.outerHTML=\'<div style=&quot;font-size:'+Math.round(size*0.72)+'px;line-height:1&quot;>🙂</div>\'">';
@@ -2579,7 +2579,7 @@ let title='', kind='audio';
 try{ const r=await sb.from('meet_rooms').select('title,kind').eq('id',id).maybeSingle(); if(r&&r.data){ title=r.data.title||''; kind=r.data.kind||'audio'; } }catch(e){}
 const sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('انضم للاجتماع؟')+'</h4>'
-+'<div style="font-size:13px;color:var(--muted);margin:2px 0 14px">'+esc(title||tr('غرفة اجتماع'))+'</div>'
++'<div style="font-size:13px;color:var(--muted);margin:2px 0 14px">'+esc(title||tr('غرفة الاجتماعات'))+'</div>'
 +'<button id="mtJoinGo" style="width:100%;border:0;border-radius:16px;padding:15px;font-family:inherit;font-weight:900;font-size:15px;background:#EC1B6E;color:#fff">'+tr('دخول الغرفة')+'</button>'
 +'<button id="mtJoinX" style="width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
