@@ -150,6 +150,8 @@
     const bar=$('qBar'); if(bar) bar.onclick=(e)=>{ const a=ensureAudio(); if(!a.duration)return; const r=bar.getBoundingClientRect(); const x=1-((e.clientX-r.left)/r.width); a.currentTime=Math.max(0,Math.min(a.duration,x*a.duration)); };
     document.querySelectorAll('[data-qtab]').forEach(b=>b.onclick=()=>{ qtab=b.dataset.qtab; if(qtab!=='pod')podShow=null; if(qtab!=='taw'){ tawCol=null; } document.querySelectorAll('[data-qtab]').forEach(x=>x.classList.toggle('on',x===b)); render(); });
     const btn=$('quranBtn'); if(btn) btn.onclick=openQuran;
+    const lb=$('listenBtn'); if(lb) lb.onclick=openListenSheet;
+    const mb=$('moreBtn'); if(mb) mb.onclick=openMoreSheet;
     const top=$('quranTopBtn'); if(top) top.onclick=openQuran;
     const pb=$('podBtn'); if(pb) pb.onclick=openPodcasts;
     const tw=$('tawBtn'); if(tw) tw.onclick=openTaw;
@@ -443,6 +445,11 @@
     'اتقبلت المحادثة': {g:'اتقبلت المحادثة', e:'Request accepted'},
     'اتشالت': {g:'اتشالت', e:'Removed'},
     'الناس اللي مش أصدقاء بيوصلوا هنا الأول. لما تقبل، المحادثة تروح للقائمة.': {g:'الناس اللي مش أصدقاء بيوصلوا هنا الأول. لما تقبل، المحادثة تروح للقائمة.', e:'Messages from people who are not your friends arrive here first. Accept to move the chat to your list.'},
+    'استمع': {g:'استمع', e:'Listen'},
+    'المزيد': {g:'المزيد', e:'More'},
+    'تحديد محادثات': {g:'تحديد محادثات', e:'Select chats'},
+    'اسمع قرآن': {g:'اسمع قرآن', e:'Quran'},
+    'بودكاست': {g:'بودكاست', e:'Podcasts'},
     'مسودة': {g:'مسودة', e:'Draft'},
     'الأمان والحساب': {g:'الأمان والحساب', e:'Security & account'},
     'تغيير كلمة المرور': {g:'تغيير كلمة المرور', e:'Change password'},
