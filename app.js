@@ -27,7 +27,7 @@ function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
 async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
-async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
+async function boot(){const{data:{user}}=await sb.auth.getUser();if(!user)return showAuth();if(await mfaRequired()){var _ok=await askMfaCode();if(!_ok){try{await sb.auth.signOut();}catch(e){}return showAuth();}}me=user;try{document.getElementById('app').classList.remove('auth');document.getElementById('app').classList.add('nochat');}catch(e){}try{loadBlocks();}catch(e){}try{loadFriends();}catch(e){}try{loadRequests();}catch(e){}const{data:prof}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();myProfile=prof||{id:user.id,username:(user.email||'').split('@')[0],display_name:(user.email||'').split('@')[0],avatar_emoji:'🙂',avatar_color:'#EC1B6E'};profiles.set(myProfile.id,myProfile);$('#authScreen').classList.add('hidden');$('#mainScreen').classList.remove('hidden');$('#chatScreen').classList.add('hidden');$('#meAv').style.background=myProfile.avatar_color;if(isPhoto(myProfile)){$('#meAv').textContent='';$('#meAv').style.backgroundImage="url('"+myProfile.avatar_emoji+"')";$('#meAv').style.backgroundSize='cover';$('#meAv').style.backgroundPosition='center';}else{$('#meAv').textContent=myProfile.avatar_emoji;}$('#meName').textContent=myProfile.display_name;$('#meUser').textContent='@'+myProfile.username;await loadChats();subscribeAll();try{sb.rpc('touch_seen');loadActive();setInterval(function(){try{sb.rpc('touch_seen');}catch(e){}try{loadActive();}catch(e){}},60000);}catch(e){}if('Notification'in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(e){}}try{joinCallChannel();}catch(e){}try{updateBioBtn();}catch(e){}try{adminGate();}catch(e){}setTimeout(callDeepLink,400);}
 function callDeepLink(){
 try{
 const q=new URLSearchParams(location.search);
@@ -639,6 +639,29 @@ if(pv&&c){ pv.textContent=previewOf(c); pv.style.color=(v&&v.trim())?'var(--pink
 }
 function hasDraft(id){ return !!getDraft(id).trim(); }
 function previewOf(c){const dr=getDraft(c.conversation_id);if(dr&&dr.trim())return tr('مسودة')+': '+dr.slice(0,40);if(!c.last_kind)return'ابدأ الكلام';if(c.last_kind==='system')return sysText(c.last_body);if(c.last_kind==='sticker')return'ملصق';if(c.last_kind==='file')return'📄 ملف';if(c.last_kind==='contact')return'👤 جهة اتصال';if(c.last_kind==='gif')return'GIF';if(c.last_kind==='image')return'📷 صورة';if(c.last_kind==='voice')return'🎤 رسالة صوتية';return c.last_body||'';}
+async function mfaRequired(){
+try{ var r=await sb.auth.mfa.getAuthenticatorAssuranceLevel(); var d=r&&r.data; return !!(d && d.nextLevel==='aal2' && d.currentLevel!=='aal2'); }catch(e){ return false; }
+}
+function askMfaCode(){
+return new Promise(function(resolve){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body"><h4>'+tr('التحقق بخطوتين')+'</h4><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">'+tr('اكتب الكود من تطبيق المصادقة.')+'</div><input id="mfaLoginCode" inputmode="numeric" maxlength="6" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:18px;text-align:center;background:var(--card);color:var(--ink);margin-bottom:10px"><button id="mfaLoginOk" class="btn">'+tr('تأكيد')+'</button></div>';
+document.body.appendChild(sh);
+sh.querySelector('#mfaLoginOk').onclick=async function(){
+var code=(sh.querySelector('#mfaLoginCode').value||'').trim();
+try{
+var lf=await sb.auth.mfa.listFactors();
+var totp=(lf.data&&lf.data.totp)||[];
+if(!totp.length){ sh.remove(); return resolve(true); }
+var ch=await sb.auth.mfa.challenge({factorId:totp[0].id});
+if(ch.error) return toast(ch.error.message,3000);
+var vf=await sb.auth.mfa.verify({factorId:totp[0].id,challengeId:ch.data.id,code:code});
+if(vf.error) return toast(tr('الكود غلط'),2500);
+sh.remove(); resolve(true);
+}catch(e){ toast(tr('حصلت مشكلة، جرّب تاني'),3000); }
+};
+});
+}
 async function recCall(action, payload){
 var tok=SUPABASE_KEY;
 try{ var g=await sb.auth.getSession(); var se=g&&g.data&&g.data.session; if(se&&se.access_token) tok=se.access_token; }catch(e){}
