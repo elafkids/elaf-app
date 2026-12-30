@@ -571,6 +571,8 @@ let themeMap=new Map();
 let nickMap=new Map();
 let starSet=new Set();
 let hiddenSet=new Set();
+let msgSelMode=false;
+let msgSelSet=new Set();
 let pinnedMsgId=null;
 let requestConvs=new Set(), requestList=[];
 async function loadRequests(){
@@ -997,7 +999,8 @@ setTimeout(forcePaint,700);
 }else if(m.kind==='text'&&m.media_url&&/\.(mp4|webm|mov|m4v)$/i.test(m.media_url)){b.innerHTML=gq+qq+`<video class="photo" src="${esc(m.media_url)}" controls playsinline preload="metadata"></video><span class="t">${clockOf(m.server_created_at)}</span>`;}else if(m.kind==='image'){b.innerHTML=gq+qq+`<img class="photo" src="${esc(m.media_url)}" alt=""><span class="t">${clockOf(m.server_created_at)}</span>`;b.querySelector('img').onclick=()=>{$('#lbImg').src=m.media_url;$('#lightbox').classList.remove('hidden');};}else if(m.kind==='voice'){b.innerHTML=gq+qq+`<div class="voice"><button data-play>▶</button><div class="wave">${Array.from({length:18},()=>`<i style="height:${4+Math.round(Math.random()*14)}px"></i>`).join('')}</div><div class="vdur">${fmtDur(m.duration_ms)}</div><button data-spd style="width:auto;padding:0 8px;border-radius:10px;font-size:11px;font-weight:800">${voiceRate}×</button></div><span class="t">${clockOf(m.server_created_at)}</span>`;b.querySelector('[data-play]').onclick=(ev)=>playVoice(ev.currentTarget,m.media_url);const spd=b.querySelector('[data-spd]');if(spd)spd.onclick=(ev)=>{ev.stopPropagation();voiceRate=voiceRate===1?1.5:(voiceRate===1.5?2:1);if(audioEl)audioEl.playbackRate=voiceRate;spd.textContent=voiceRate+'×';toast('سرعة التشغيل '+voiceRate+'×',1500);};}else{b.innerHTML=gq+qq+linkify(m.body||'')+(m.edited_at?'<span style="font-size:10.5px;opacity:.7;margin-inline-end:4px">'+tr('تم التعديل')+'</span>':'')+`<span class="t">${clockOf(m.server_created_at)}</span>`;}b.dataset.mid=m.id;b.ondblclick=()=>react(m.id,'❤️');let holdTimer=null;let sx=0,sy=0,sw=false;
 b.addEventListener('touchstart',(e)=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;sw=false;},{passive:true});
 b.addEventListener('touchmove',(e)=>{const t=e.touches[0];const dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);if(dx>20&&dy<35){sw=true;b.style.transform='translateX('+Math.min(dx*0.6,70)+'px)';}},{passive:true});
-b.addEventListener('touchend',()=>{b.style.transform='';if(sw){setReply(m);sw=false;}});b.addEventListener('touchstart',()=>{holdTimer=setTimeout(()=>reactPicker(m.id),480);},{passive:true});b.addEventListener('touchend',()=>clearTimeout(holdTimer));b.addEventListener('contextmenu',(e)=>{e.preventDefault();reactPicker(m.id);});if(starSet.has(m.id)){var stx=document.createElement('span');stx.textContent='⭐';stx.style.cssText='font-size:10px;margin-inline-start:4px;opacity:.95';var ttx=b.querySelector('.t');if(ttx)ttx.appendChild(stx);else b.appendChild(stx);}
+b.addEventListener('touchend',()=>{b.style.transform='';if(sw){setReply(m);sw=false;}});b.addEventListener('touchstart',()=>{holdTimer=setTimeout(()=>reactPicker(m.id),480);},{passive:true});b.addEventListener('touchend',()=>clearTimeout(holdTimer));b.addEventListener('contextmenu',(e)=>{e.preventDefault();if(msgSelMode){toggleSelMsg(m.id);return;}reactPicker(m.id);});if(starSet.has(m.id)){var stx=document.createElement('span');stx.textContent='⭐';stx.style.cssText='font-size:10px;margin-inline-start:4px;opacity:.95';var ttx=b.querySelector('.t');if(ttx)ttx.appendChild(stx);else b.appendChild(stx);}
+if(msgSelMode){wrap.classList.add('selwrap');b.addEventListener('click',function(ev){if(msgSelMode){ev.preventDefault();ev.stopPropagation();toggleSelMsg(m.id);}},true);var chk=document.createElement('div');chk.className='selchk2'+(msgSelSet.has(m.id)?' on':'');chk.textContent=msgSelSet.has(m.id)?'✓':'';wrap.insertBefore(chk,wrap.firstChild);}
 wrap.appendChild(b);box.appendChild(wrap);const rs=rx.get(m.id);if(rs&&rs.length){const counts={};rs.forEach(r=>counts[r.emoji]=(counts[r.emoji]||0)+1);const line=el('div','rx');line.style.alignSelf=mine?'flex-start':'flex-end';line.innerHTML=Object.entries(counts).map(([e,n])=>`<span>${e}${n>1?' '+n:''}</span>`).join('');box.appendChild(line);}const isLastMine=mine&&!msgs.slice(i+1).some(x=>x.sender_id===me.id);if(isLastMine){const seen=peerReadAt&&new Date(peerReadAt)>=new Date(m.server_created_at);const meta=el('div','meta me');meta.innerHTML=seen?'<span class="seen">'+tr('تم القراءة ✓✓')+'</span>':'<span>'+tr('تم الإرسال ✓')+'</span>';box.appendChild(meta);}});}
 let voiceRate=1;
 function playVoice(btn,url){if(audioEl){audioEl.pause();audioEl=null;}audioEl=new Audio(url);audioEl.playbackRate=voiceRate;btn.textContent='⏸';audioEl.onended=()=>{btn.textContent='▶';};audioEl.play().catch(()=>toast('مش قادر أشغل الرسالة'));}
@@ -1117,6 +1120,66 @@ renderMessages();
 try{ await sb.from('message_hides').insert({user_id:me.id,message_id:m.id,conversation_id:current.conversation_id}); }catch(e){}
 toast(tr('اتشالت من عندك'),1600);
 }
+function renderSelBar(){
+var ms=document.getElementById('msgs'); if(!ms||!ms.parentNode) return;
+var bar=document.getElementById('selBar');
+if(!bar){ bar=document.createElement('div'); bar.id='selBar'; ms.parentNode.insertBefore(bar, ms); }
+if(!msgSelMode){ bar.style.display='none'; bar.innerHTML=''; return; }
+bar.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card,#fff);border-bottom:1px solid var(--line)';
+bar.innerHTML='<div style="flex:1;font-size:13px;font-weight:900;color:var(--ink)">'+msgSelSet.size+' '+tr('محدد')+'</div>'
++'<button data-s="copy" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink)">📋 '+tr('نسخ')+'</button>'
++'<button data-s="star" style="border:0;background:#F5F5FA;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink)">⭐ '+tr('نجمة')+'</button>'
++'<button data-s="del" style="border:0;background:#FFF0F4;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--pink)">🗑 '+tr('حذف من عندي')+'</button>'
++'<button data-s="x" style="border:0;background:transparent;color:var(--muted);font-size:17px;padding:4px 6px">✕</button>';
+bar.querySelector('[data-s="copy"]').onclick=selCopy;
+bar.querySelector('[data-s="star"]').onclick=selStar;
+bar.querySelector('[data-s="del"]').onclick=selDelete;
+bar.querySelector('[data-s="x"]').onclick=endSel;
+}
+function startSel(m){
+msgSelMode=true; msgSelSet=new Set([m.id]);
+renderSelBar(); renderMessages();
+}
+function toggleSelMsg(id){
+if(msgSelSet.has(id)) msgSelSet.delete(id); else msgSelSet.add(id);
+if(!msgSelSet.size){ endSel(); return; }
+renderSelBar();
+var box=document.getElementById('msgs'); var y=box?box.scrollTop:0;
+renderMessages();
+if(box) box.scrollTop=y;
+}
+function endSel(){
+msgSelMode=false; msgSelSet.clear();
+renderSelBar(); renderMessages();
+}
+async function selCopy(){
+var txt=msgs.filter(function(m){return msgSelSet.has(m.id);}).map(function(m){return (m.kind==='text')?(m.body||''):'';}).filter(Boolean).join('\n');
+try{ await navigator.clipboard.writeText(txt); toast(tr('اتنسخوا ✅'),1600); }catch(e){ toast(tr('مش قادر أنسخ')); }
+endSel();
+}
+async function selStar(){
+var ids=[].concat(Array.from(msgSelSet));
+for(var i=0;i<ids.length;i++){
+var id=ids[i];
+if(starSet.has(id)) continue;
+starSet.add(id);
+try{ await sb.from('message_stars').insert({user_id:me.id,message_id:id,conversation_id:current.conversation_id}); }catch(e){}
+}
+toast(tr('اتميزوا بنجمة ⭐'),1600);
+endSel();
+}
+async function selDelete(){
+var ids=[].concat(Array.from(msgSelSet));
+var cid=current&&current.conversation_id;
+for(var i=0;i<ids.length;i++){
+var id=ids[i];
+hiddenSet.add(id);
+try{ await sb.from('message_hides').insert({user_id:me.id,message_id:id,conversation_id:cid}); }catch(e){}
+}
+msgs=msgs.filter(function(m){return !hiddenSet.has(m.id);});
+toast(tr('اتشالوا من عندك'),1600);
+endSel();
+}
 function moreActions(m){
 const when=new Date(m.server_created_at||m.client_created_at||Date.now()).toLocaleString('ar-EG');
 const mine=m.sender_id===me.id;
@@ -1126,7 +1189,7 @@ sheet.innerHTML=`<div class="body"><h4>المزيد</h4>
 <div style="background:#fff;border-radius:16px;overflow:hidden;margin-bottom:10px">
 ${canEdit?'<button data-edit style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">تعديل الرسالة</button>':''}
 ${mine?'<button data-del style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#D3163B;border-bottom:1px solid #F0F0F4">حذف الرسالة</button>':''}
-<button data-hide style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#B08900;border-bottom:1px solid #F0F0F4"></button><button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button><button data-star style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-pin style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>
+<button data-hide style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;color:#B08900;border-bottom:1px solid #F0F0F4"></button><button data-sel style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-copy style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4">نسخ النص</button><button data-star style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button><button data-pin style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700;border-bottom:1px solid #F0F0F4"></button>
 <button data-info style="width:100%;border:0;background:#fff;padding:14px;font-family:inherit;font-size:15px;font-weight:700">معلومات الرسالة</button>
 </div>
 <div id="mAInfo" class="hint hidden" style="text-align:center;margin-bottom:10px">${esc(when)}</div>
@@ -1151,6 +1214,8 @@ if(error) return toast('مش قادر أحذف: '+error.message);
 msgs=msgs.filter(x=>x.id!==m.id); renderMessages();
 toast('اتحذفت',1800);
 };
+var slb=sheet.querySelector('[data-sel]');
+if(slb){ slb.textContent='☑️ '+tr('تحديد رسائل'); slb.onclick=()=>{ sheet.remove(); startSel(m); }; }
 var hb=sheet.querySelector('[data-hide]');
 if(hb){ hb.textContent='🗑 '+tr('حذف من عندي'); hb.onclick=async()=>{ sheet.remove(); await hideForMe(m); }; }
 var stb=sheet.querySelector('[data-star]');
