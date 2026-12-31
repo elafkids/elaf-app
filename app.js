@@ -1204,19 +1204,39 @@ let lpT=null;
 row.addEventListener('pointerdown',()=>{ if(selMode) return; lpT=setTimeout(()=>{ lpT=null; c._lp=true; chatSheet(c); },550); });
 (function(){
 var sx0=0,sy0=0,dx=0,drag=false,pid=null;
+row.style.position='relative';
+var ind=document.createElement('div');
+ind.style.cssText='position:absolute;top:0;bottom:0;display:flex;align-items:center;gap:7px;font-family:inherit;font-size:12.5px;font-weight:900;padding:0 16px;opacity:0;pointer-events:none;border-radius:16px;white-space:nowrap';
+row.appendChild(ind);
 function down(e){ if(selMode)return; sx0=e.clientX;sy0=e.clientY;dx=0;drag=false;pid=e.pointerId; }
 function move(e){
 if(pid===null||e.pointerId!==pid)return;
 var ddx=e.clientX-sx0,ddy=e.clientY-sy0;
 if(!drag){ if(Math.abs(ddx)>14&&Math.abs(ddx)>Math.abs(ddy)*1.6){drag=true;} else return; }
 dx=ddx; row.style.transition='none';
-row.style.transform='translateX('+Math.max(-120,Math.min(120,ddx))+'px)';
+var mx=Math.max(-120,Math.min(120,ddx));
+row.style.transform='translateX('+mx+'px)';
 row.style.background=ddx>0?'rgba(236,27,110,.10)':'rgba(0,0,0,.07)';
+var past=Math.abs(ddx)>90;
+ind.style.transform='translateX('+(-mx)+'px)';
+ind.style.opacity=String(Math.min(1,Math.abs(ddx)/60));
+if(ddx>0){
+ind.style.left='0';ind.style.right='auto';
+ind.textContent=(past?'🔇 ':'🔇 ')+tr('كتم');
+ind.style.background=past?'linear-gradient(95deg,var(--pink),var(--pink2))':'rgba(236,27,110,.16)';
+ind.style.color=past?'#fff':'var(--pink)';
+}else{
+ind.style.right='0';ind.style.left='auto';
+ind.textContent='📦 '+tr('أرشفة');
+ind.style.background=past?'#6B7280':'rgba(0,0,0,.10)';
+ind.style.color=past?'#fff':'var(--ink)';
+}
 }
 function up(e){
 if(pid===null)return; pid=null;
 if(!drag){ return; }
 row._swiped=true;
+ind.style.opacity='0';
 row.style.transition='transform .18s ease';
 row.style.transform='';row.style.background='';
 setTimeout(function(){row.style.transition='';},220);
@@ -1228,7 +1248,7 @@ setTimeout(function(){row._swiped=false;},400);
 row.addEventListener('pointerdown',down);
 row.addEventListener('pointermove',move);
 row.addEventListener('pointerup',up);
-row.addEventListener('pointercancel',function(){pid=null;drag=false;row.style.transform='';row.style.background='';});
+row.addEventListener('pointercancel',function(){pid=null;drag=false;row.style.transform='';row.style.background='';ind.style.opacity='0';});
 })();
 row.addEventListener('pointerup',()=>{ if(lpT){ clearTimeout(lpT); lpT=null; } });
 row.addEventListener('pointermove',()=>{ if(lpT){ clearTimeout(lpT); lpT=null; } });
