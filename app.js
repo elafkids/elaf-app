@@ -47,7 +47,20 @@ function dayLabel(iso){const d=new Date(iso),n=new Date(),y=new Date(n.getTime()
 function isPhoto(p){return !!(p&&/^https?:\/\//.test(p.avatar_emoji||''));}
 function avaHTML(p,cls='av'){if(!p)return `<div class="${cls}" style="background:#B9B9C7">🙂</div>`;if(isPhoto(p))return `<div class="${cls}" style="background-image:url('${esc(p.avatar_emoji)}');background-size:cover;background-position:center"></div>`;return `<div class="${cls}" style="background:${esc(p.avatar_color||'#EC1B6E')}">${esc(p.avatar_emoji||'🙂')}</div>`;}
 async function loadLib(){const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm','https://esm.sh/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2/+esm'];for(const u of urls){try{const m=await import(u);if(m&&m.createClient)return m;}catch(e){console.warn('cdn fail',u,e);}}throw new Error('تعذر تحميل مكتبة الشات. اتأكد من النت وجرب تاني.');}
-async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{await boot();}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
+window.__errs=[];
+try{
+window.addEventListener('error',function(e){try{window.__errs.push(new Date().toTimeString().slice(0,8)+' '+String(e.message||'error')+(e.filename?(' @'+String(e.filename).split('/').pop()):''));if(window.__errs.length>20)window.__errs.shift();}catch(_){}});
+window.addEventListener('unhandledrejection',function(e){try{var r=e.reason;window.__errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String((r&&r.message)||r));if(window.__errs.length>20)window.__errs.shift();}catch(_){}});
+}catch(_){}
+function showBootError(err){
+try{
+var box=document.getElementById('authErr');
+var a=document.getElementById('authScreen');
+if(a){ a.classList.remove('hidden'); }
+if(box){ box.textContent='حصل خطأ في التحميل: '+((err&&err.message)||'')+' — اضغط دخول للمحاولة تاني.'; }
+}catch(e){}
+}
+async function init(){try{const lib=await loadLib();sb=lib.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});}catch(e){$('#authErr').textContent=e.message;return;}const{data}=await sb.auth.getSession();if(data&&data.session){const uid=data.session.user.id;let st=null;try{st=JSON.parse(localStorage.getItem("elaf_bio_"+uid)||"null");}catch(e){}if(st&&st.id){showLock(uid);}else{try{await boot();}catch(err){showBootError(err);}}}else showAuth();sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){me=null;myProfile=null;showAuth();}});}
 function showAuth(){try{$('#app').classList.add('auth');}catch(e){}$('#authScreen').classList.remove('hidden');$('#mainScreen').classList.add('hidden');$('#chatScreen').classList.add('hidden');}
 async function boot(){
 let _u=null;
@@ -4483,6 +4496,15 @@ if(r.error){ msg.textContent=r.error.message; return; }
 sh.remove(); await boot();
 };
 }
+function errBlock(){
+try{
+var e=window.__errs||[];
+if(!e.length) return '';
+var lines=e.slice(-8).map(function(x){return '<div style="font-size:10.5px;font-family:monospace;opacity:.8;word-break:break-all">'+esc(String(x))+'</div>';}).join('');
+return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">'
++'<div style="font-size:12px;font-weight:900;margin-bottom:4px">'+tr('سجل الأخطاء')+'</div>'+lines+'</div>';
+}catch(e){ return ''; }
+}
 function traceBlock(){
 try{
 if(!callTrace||!callTrace.length) return '';
@@ -4525,6 +4547,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +pretty
 +permBlock()
 +traceBlock()
++errBlock()
 +'<button id="diagRing" style="width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font-family:inherit;font-weight:900;font-size:14px;background:var(--pink);color:#fff">'+tr('جرّب رنة على الجهاز')+'</button>'
 +'<button id="diagClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
