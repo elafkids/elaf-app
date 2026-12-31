@@ -2829,7 +2829,7 @@ setTimeout(()=>{ if(callPc&&callPc.connectionState!=='connected'&&callState==='a
 }
 function onConnected(){
 if(callState==='active')return;
-callState='active';clearTimeout(callRingT);clearTimeout(callIncomingT);stopRingTone();callStart=Date.now();
+callState='active';clearTimeout(callRingT);clearTimeout(callIncomingT);stopRingTone();callStart=Date.now();try{startCallPing();}catch(e){}
 drawCall('active');
 clearInterval(callTimerIv);
 callTimerIv=setInterval(()=>{$('#callTimer').textContent=fmtCall(Math.round((Date.now()-callStart)/1000));},1000);
@@ -2878,7 +2878,7 @@ async function acceptCall(){
 if(callState!=='incoming'||!callOffer)return;
 stopRing();
 if(!callOffer){ toast(tr('لسه بيوصل... جرّب تاني بعد لحظة'),2500); return; }
-callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;
+callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;try{startCallPing();}catch(e){}
 try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));}
 catch(e){
 if(callKind==='video'){
@@ -2978,7 +2978,11 @@ const wasActive=callState==='active';
 const prev=callState;
 const conv=callConv;
 const kind=callKind;
+const _byeId=callId;
 try{if(callTx)sendSig('bye');}catch(e){}
+setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},400);
+setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},1100);
+try{ if(_byeId){ sb.rpc('answer_call',{p_call:_byeId,p_accept:false}); } }catch(e){}
 clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
 if(callPc){try{callPc.onicecandidate=null;callPc.ontrack=null;callPc.onconnectionstatechange=null;callPc.close();}catch(e){}callPc=null;}
 if(callLocal){callLocal.getTracks().forEach(t=>t.stop());callLocal=null;}
@@ -2988,7 +2992,7 @@ const lv=$('#localVideo');if(lv){lv.srcObject=null;lv.classList.add('hidden');lv
 $('#callOverlay').classList.remove('video');
 try{restoreCall();}catch(e){}
 try{if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}}catch(e){}
-callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;stopRingTone();stopRing();clearTimeout(callIncomingT);
+callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;stopRingTone();stopRing();clearTimeout(callIncomingT);try{stopCallPing();}catch(e){}
 $('#callOverlay').classList.add('hidden');
 const label=kind==='video'?'📹 مكالمة فيديو':'📞 مكالمة صوتية';
 if(wasActive&&conv)logCall(conv,label+' · '+fmtCall(dur));
@@ -3005,6 +3009,8 @@ async function onCallSignal(p){
 if(!p||!p.type||p.from===me.id)return;
 if(p.to&&p.to!==me.id)return;
 if(p.type==='needring'){ if(callState==='calling'&&callPc){ try{sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});}catch(e){} } return; }
+if(p.type==='ping'){ lastPeerPing=Date.now(); if(callState!=='idle'){ try{sendSig('pong');}catch(e){} } return; }
+if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
 if(p.type==='ring'){
 if(!p.callId) return;
 try{ const v=await sb.rpc('call_is_valid',{p_call:p.callId}); if(!v||!v.data) return; }catch(e){ return; }
@@ -3028,6 +3034,18 @@ if(p.type==='needreoffer'){if(isCaller)callTryReconnect();return;}
 if(p.type==='bye'){if(callState!=='idle')finishCall('peer-bye');return;}
 }
 let screenStream=null, miniIv=null;
+let lastPeerPing=0, callPingIv=null;
+function startCallPing(){
+clearInterval(callPingIv); lastPeerPing=Date.now();
+callPingIv=setInterval(function(){
+try{
+if(callState==='idle'||!callPeer){ clearInterval(callPingIv); callPingIv=null; return; }
+sendSig('ping');
+if(callState==='active'&&lastPeerPing&&(Date.now()-lastPeerPing)>14000){ clearInterval(callPingIv); callPingIv=null; finishCall('peer-gone'); }
+}catch(e){}
+},4000);
+}
+function stopCallPing(){ clearInterval(callPingIv); callPingIv=null; }
 async function toggleScreenShare(btn){
 if(!callPc)return toast(tr('مفيش مكالمة شغالة.'));
 if(screenStream){await stopScreenShare();return;}
