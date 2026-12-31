@@ -2798,7 +2798,8 @@ if(mode==='incoming'){
 $('#callState').textContent=callKind==='video'?'مكالمة فيديو داخلة...':'مكالمة صوتية داخلة...';
 acts.innerHTML='<div class="row" style="gap:38px;justify-content:center">'
 +'<div style="text-align:center"><button class="cbtn ok" data-accept style="width:76px;height:76px;font-size:30px">📞</button><div style="font-size:12.5px;font-weight:900;margin-top:7px">'+tr('رد')+'</div></div>'
-+'<div style="text-align:center"><button class="cbtn no" data-decline style="width:76px;height:76px;font-size:26px">✕</button><div style="font-size:12.5px;font-weight:900;margin-top:7px">'+tr('رفض')+'</div></div></div>';
++'<div style="text-align:center"><button class="cbtn no" data-decline style="width:76px;height:76px;font-size:26px">✕</button><div style="font-size:12.5px;font-weight:900;margin-top:7px">'+tr('رفض')+'</div></div></div>'
++(callKind==='video'?'<div class="row" style="justify-content:center;margin-top:14px"><button data-voiceonly style="border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:10px 16px;font-family:inherit;font-weight:900;font-size:13px">'+tr('رد صوت بس')+'</button></div>':'');
 }else if(mode==='calling'){
 $('#callState').textContent=callKind==='video'?'بيتصل (فيديو)...':'بيتصل...';
 acts.innerHTML=callBtnHTML(callKind);
@@ -3124,8 +3125,9 @@ const b2=$('#callVideoBtn');if(b2)b2.onclick=()=>startCall('video');
 const acts=$('#callActions');
 if(acts)acts.addEventListener('click',(e)=>{
 const t=e.target.closest('button');if(!t)return;
-if('accept' in t.dataset)acceptCall();
-else if('decline' in t.dataset){try{sb.rpc('answer_call',{p_call:callId,p_accept:false});}catch(e){}sendSig('decline');finishCall('declined-by-me');}
+if('voiceonly' in t.dataset){callKind='audio';try{drawCall('connecting');}catch(e){}acceptCall();}
+else if('accept' in t.dataset)acceptCall();
+else if('decline' in t.dataset){try{sb.rpc('answer_call',{p_call:callId,p_accept:false});}catch(e){}sendSig('decline');setTimeout(function(){try{sendSig('decline');}catch(e){}},450);finishCall('declined-by-me');}
 else if('hang' in t.dataset)finishCall('hangup');
 else if('mute' in t.dataset)toggleMute(t);
 else if('cam' in t.dataset)toggleCam(t);
@@ -4441,6 +4443,24 @@ if(r.error){ msg.textContent=r.error.message; return; }
 sh.remove(); await boot();
 };
 }
+function permBlock(){
+try{
+if(!(window.AndroidRing&&window.AndroidRing.perm)) return '';
+var p=JSON.parse(window.AndroidRing.perm()||'{}');
+function row(ok,label,act){
+return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0">'
++'<b style="min-width:150px;color:var(--pink)">'+label+'</b>'
++'<span style="flex:1;opacity:.85">'+(ok?'مسموح ✅':'مقفول ❌')+'</span>'
++(ok?'':'<button data-perm="'+act+'" style="border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-weight:900;font-size:11.5px;background:var(--pink);color:#fff">فتح الإعدادات</button>')
++'</div>';
+}
+return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">'
++'<div style="font-size:12px;font-weight:900;margin-bottom:2px">'+tr('أذونات الشاشة الكاملة')+'</div>'
++row(p.overlay!==false,tr('الظهور فوق التطبيقات'),'overlay')
++row(p.fullscreen!==false,tr('إشعارات ملء الشاشة'),'full')
++'</div>';
+}catch(e){ return ''; }
+}
 function openDiag(){
 var sh=el('div','sheet');
 var raw="", pretty="مفيش جسر أندرويد — ده المتصفح مش التطبيق";
@@ -4455,10 +4475,20 @@ pretty=Object.keys(lbl).map(function(k){ return '<div style="display:flex;gap:8p
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>🩺 تشخيص الإشعارات</h4>'
 +'<div style="font-size:12px;color:var(--muted);margin-bottom:8px">'+tr('صوّر الشاشة دي وابعتها لو الإشعارات مش واصلة')+'</div>'
 +pretty
++permBlock()
 +'<button id="diagRing" style="width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font-family:inherit;font-weight:900;font-size:14px;background:var(--pink);color:#fff">'+tr('جرّب رنة على الجهاز')+'</button>'
 +'<button id="diagClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
 sh.querySelector('#diagClose').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-perm]').forEach(function(b){
+b.onclick=function(){
+var k=b.getAttribute('data-perm');
+try{
+if(k==='overlay'&&window.AndroidRing.openOverlay) window.AndroidRing.openOverlay();
+else if(k==='full'&&window.AndroidRing.openFullScreen) window.AndroidRing.openFullScreen();
+}catch(e){}
+};
+});
 sh.querySelector('#diagRing').onclick=function(){ try{ if(window.AndroidRing&&window.AndroidRing.testRing) window.AndroidRing.testRing(); else toast(tr('ده مش التطبيق')); }catch(e){} };
 }
 function openAttach(){
