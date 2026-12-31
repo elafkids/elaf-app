@@ -2187,7 +2187,7 @@ if(fields&&fields.body&&current&&current.is_group&&/@(all|everyone|الجميع|
 toast(tr('الإشارة للجميع للمشرفين بس'),4000); return;
 }
 }catch(e){}
-if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,once:!!fields.once,effect:(fields.effect||null),client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){if(/muted_by_admin/i.test(error.message||'')){toast(tr('إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة'),4500);return;}const net=!navigator.onLine||/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(error.message||'');if(net){row._pending=true;row.server_created_at=row.client_created_at;pendingQueue.push(row);savePending();msgs.push(row);renderMessages();scrollBottom();toast(tr('مفيش نت — الرسالة هتتبعت لوحدها أول ما يرجع'),3200);return;}toast(tr('مش اتبعتت: ')+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}try{notifyPeers(data);}catch(e){}}
+if(fields&&fields.body){try{var cb=await sb.rpc('check_banned',{p_text:fields.body}); if(cb&&cb.data){toast(tr('الرسالة فيها كلام ممنوع، عدّلها قبل الإرسال'),4500);return;}}catch(e){}}const row={id:crypto.randomUUID(),conversation_id:current.conversation_id,sender_id:me.id,kind:fields.kind,body:fields.body||null,media_url:fields.media_url||null,duration_ms:fields.duration_ms||null,reply_to_id:fields.reply_to_id||null,once:!!fields.once,effect:(fields.effect||null),client_created_at:new Date().toISOString(),transport:'net',device_id:DEVICE_ID,sync_state:'synced'};const{data,error}=await sb.from('messages').insert(row).select().single();if(error){if(/muted_by_admin/i.test(error.message||'')){toast(tr('إنت مكتوم في المجموعة — المشرف وقفك عن الكتابة'),4500);return;}const net=!navigator.onLine||/Failed to fetch|NetworkError|network|timeout|Load failed/i.test(error.message||'');if(net){row._pending=true;row.server_created_at=row.client_created_at;pendingQueue.push(row);savePending();msgs.push(row);renderMessages();scrollBottom();toast(tr('مفيش نت — الرسالة هتتبعت لوحدها أول ما يرجع'),3200);return;}toast(tr('مش اتبعتت: ')+error.message);return;}if(data.media_url)data.media_url=await signMedia(data.media_url);if(!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}try{beep('send');}catch(e){}try{notifyPeers(data);}catch(e){}}
 async function compress(file){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});const max=1280;const r=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',0.82));}
 async function sendVideo(file){
 if(!current)return;
@@ -2321,15 +2321,18 @@ try{
 if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
 if(AC.state==='suspended')AC.resume();
 const t0=AC.currentTime+0.01;
-const notes=kind==='call'?[880,1180,880]:[880,1320];
+if(kind==='send'&&notifPrefs&&notifPrefs.sound===false)return;
+const notes=kind==='call'?[880,1180,880]:(kind==='send'?[1180,880]:[880,1320]);
 notes.forEach((f,i)=>{
 const o=AC.createOscillator(),g=AC.createGain();
 o.type='sine';o.frequency.value=f;
 const at=t0+i*0.15;
 g.gain.setValueAtTime(0.0001,at);
-g.gain.exponentialRampToValueAtTime(0.16,at+0.02);
-g.gain.exponentialRampToValueAtTime(0.0001,at+0.14);
-o.connect(g);g.connect(AC.destination);o.start(at);o.stop(at+0.16);
+const pk=kind==='send'?0.10:0.16, ln=kind==='send'?0.09:0.14;
+g.gain.setValueAtTime(0.0001,at);
+g.gain.exponentialRampToValueAtTime(pk,at+0.02);
+g.gain.exponentialRampToValueAtTime(0.0001,at+ln);
+o.connect(g);g.connect(AC.destination);o.start(at);o.stop(at+ln+0.02);
 });
 }catch(e){}
 try{if(navigator.vibrate)navigator.vibrate(kind==='call'?[200,120,200]:90);}catch(e){}
