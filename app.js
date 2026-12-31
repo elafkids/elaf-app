@@ -2882,6 +2882,7 @@ if(callState!=='calling'){clearInterval(callReRingIv);callReRingIv=null;return;}
 try{sendSig('ring',{sdp:callPc?callPc.localDescription:null,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});}catch(e){}
 },3500);
 await openTx(callPeer);
+try{sendSig('ring',{sdp:null,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});}catch(e){}
 try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));}
 catch(e){
 if(callKind==='video'){
@@ -3034,6 +3035,7 @@ if(p.type==='ping'){ lastPeerPing=Date.now(); if(callState!=='idle'){ try{sendSi
 if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
 if(p.type==='ring'){
 if(!p.callId) return;
+if(callState==='incoming'&&callId&&p.callId===callId){ callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo; try{drawCall('incoming');}catch(e){} return; }
 try{ const v=await sb.rpc('call_is_valid',{p_call:p.callId}); if(!v||!v.data) return; }catch(e){ return; }
 if(callState!=='idle'){const sP=callPeer,sC=callConv,sI=callId,sK=callKind;callPeer=p.from;callConv=p.conv;callId=p.callId;callKind=p.kind||'audio';await openTx(p.from);sendSig('busy');callPeer=sP;callConv=sC;callId=sI;callKind=sK;return;}
 callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=p.kind||'audio';callPeerInfo=p.info||{name:'إيلاف'};
