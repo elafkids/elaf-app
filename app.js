@@ -2404,6 +2404,14 @@ window.addEventListener('online',()=>{$('#offlineBar').classList.add('hidden');l
 window.addEventListener('offline',()=>{$('#offlineBar').classList.remove('hidden');});
 const RTC_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 let callIncomingT=null;
+let callTrace=[];
+function ctrace(k,v){
+try{
+var d=new Date(); var hh=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);
+callTrace.push(hh+' '+k+(v?(' · '+v):''));
+if(callTrace.length>40)callTrace.shift();
+}catch(e){}
+}
 let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null,isCaller=false,callDropT=null,callRetryDone=false,callChRetryT=null;
 let walkieOn=false, walkieQ=[], walkiePlaying=false, walkieAudio=null;
 function walkieKey(cid){ return 'elaf_walkie_'+cid; }
@@ -2768,7 +2776,8 @@ setTimeout(fin,4000);
 });
 }
 function sendSig(type,extra){
-if(!callTx||!callPeer)return;
+if(!callTx||!callPeer){ctrace('sig-skip',type);return;}
+ctrace('send',type);
 const payload=Object.assign({type:type,from:me.id,to:callPeer,callId:callId,conv:callConv,kind:callKind},extra||{});
 try{callTx.send({type:'broadcast',event:'call',payload:payload});}catch(e){console.warn('sig',e);}
 }
@@ -2856,6 +2865,7 @@ setTimeout(()=>{ if(callPc&&callPc.connectionState!=='connected'&&callState==='a
 }
 function onConnected(){
 if(callState==='active')return;
+ctrace('connected');
 callState='active';clearTimeout(callRingT);clearTimeout(callIncomingT);stopRingTone();callStart=Date.now();try{startCallPing();}catch(e){}
 drawCall('active');
 clearInterval(callTimerIv);
@@ -2879,7 +2889,7 @@ if(sc&&sc.error){ toast(sc.error.message,3500); return; }
 if(sc&&sc.data) callId=sc.data;
 }catch(e){ toast(tr('المكالمة مش متاحة دلوقتي'),3000); return; }
 callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
-callState='calling';drawCall('calling');isCaller=true;callRetryDone=false;
+callState='calling';drawCall('calling');isCaller=true;callRetryDone=false;ctrace('start',callKind+' '+String(callId||'').slice(0,8));
 startRingTone();
 ringPush();
 clearInterval(callReRingIv);
@@ -3001,6 +3011,7 @@ if(error)return;
 if(current&&current.conversation_id===convId&&!msgs.some(m=>m.id===data.id)){msgs.push(data);renderMessages();scrollBottom();}
 }
 function finishCall(reason){
+ctrace('end',reason);
 const dur=callStart?Math.round((Date.now()-callStart)/1000):0;
 const wasActive=callState==='active';
 const prev=callState;
@@ -3036,6 +3047,7 @@ function stopRing(){clearInterval(callRingIv);callRingIv=null;try{if(navigator.v
 async function onCallSignal(p){
 if(!p||!p.type||p.from===me.id)return;
 if(p.to&&p.to!==me.id)return;
+ctrace('recv',p.type);
 if(p.type==='needring'){ if(callState==='calling'&&callPc){ try{sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});}catch(e){} } return; }
 if(p.type==='ping'){ lastPeerPing=Date.now(); if(callState!=='idle'){ try{sendSig('pong');}catch(e){} } return; }
 if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
@@ -4451,6 +4463,14 @@ if(r.error){ msg.textContent=r.error.message; return; }
 sh.remove(); await boot();
 };
 }
+function traceBlock(){
+try{
+if(!callTrace||!callTrace.length) return '';
+var lines=callTrace.slice(-14).map(function(x){return '<div style="font-size:11px;font-family:monospace;opacity:.85">'+esc(x)+'</div>';}).join('');
+return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">'
++'<div style="font-size:12px;font-weight:900;margin-bottom:4px">'+tr('سجل المكالمات')+'</div>'+lines+'</div>';
+}catch(e){ return ''; }
+}
 function permBlock(){
 try{
 if(!(window.AndroidRing&&window.AndroidRing.perm)) return '';
@@ -4484,6 +4504,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<div style="font-size:12px;color:var(--muted);margin-bottom:8px">'+tr('صوّر الشاشة دي وابعتها لو الإشعارات مش واصلة')+'</div>'
 +pretty
 +permBlock()
++traceBlock()
 +'<button id="diagRing" style="width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font-family:inherit;font-weight:900;font-size:14px;background:var(--pink);color:#fff">'+tr('جرّب رنة على الجهاز')+'</button>'
 +'<button id="diagClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
