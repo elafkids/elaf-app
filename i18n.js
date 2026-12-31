@@ -959,7 +959,19 @@
     'elaf_2026': {g:'elaf_2026', e:'elaf_2026'},
     'رد': {g:'رد', e:'Reply'},
     'رقم الموبايل بيشتغل كاسم دخول بس، من غير تأكيد SMS — للاستعادة والكود استخدم بريد': {g:'رقم الجوال يشتغل كاسم دخول فقط، بدون تأكيد SMS — للاستعادة والكود استخدم بريد', e:'A phone number works as a sign-in name only, with no SMS verification - use an email for recovery and codes'},
-    'الحساب اتعمل — رقم الموبايل مش متأكد إنه بتاعك. ضيف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.': {g:'الحساب انشأ — رقم الجوال ما هو متأكد إنه لك. ضف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.', e:'Account created - the phone number is not verified as yours. Add an email from Security & account for recovery and codes.'}
+    'الحساب اتعمل — رقم الموبايل مش متأكد إنه بتاعك. ضيف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.': {g:'الحساب انشأ — رقم الجوال ما هو متأكد إنه لك. ضف بريد من «الأمان والحساب» عشان استعادة الحساب والكود.', e:'Account created - the phone number is not verified as yours. Add an email from Security & account for recovery and codes.'},
+    'صلاحية الرابط': {g:'صلاحية الرابط', e:'Link validity'},
+    'عدد الاستخدامات': {g:'عدد الاستخدامات', e:'Number of uses'},
+    'يوم واحد': {g:'يوم واحد', e:'1 day'},
+    '٧ أيام': {g:'٧ أيام', e:'7 days'},
+    '٣٠ يوم': {g:'٣٠ يوم', e:'30 days'},
+    'بلا حد': {g:'بلا حد', e:'Unlimited'},
+    'استخدام واحد': {g:'استخدام واحد', e:'Single use'},
+    '٥ استخدامات': {g:'٥ استخدامات', e:'5 uses'},
+    '١٠ استخدامات': {g:'١٠ استخدامات', e:'10 uses'},
+    'اعمل رابط جديد بالاختيارات دي': {g:'اعمل رابط جديد بالاختيارات دي', e:'Create a new link with these choices'},
+    'أي حد يفتح الرابط ده يقدر ينضم.': {g:'أي حد يفتح الرابط هذا يقدر ينضم.', e:'Anyone with this link can join.'},
+    'رابط جديد جاهز ✓': {g:'رابط جديد جاهز ✓', e:'New link ready ✓'}
   };
   var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1, NOSCRIPT:1};
   var lang = 'ar';
