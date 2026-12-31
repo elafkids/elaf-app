@@ -55,13 +55,17 @@ try{
 const q=new URLSearchParams(location.search);
 const conv=q.get('callconv'); if(!conv) return;
 const ring=q.get('ring')==='1';
+const from=q.get('from')||'', kind=q.get('kind')||'audio', cid=q.get('callId')||'';
 const c=chats.find(x=>x.conversation_id===conv);
-if(c) openChat(c);
 history.replaceState(null,'',location.pathname);
-if(ring){
-if(c) setTimeout(function(){try{openCallInviteSheet(c);}catch(e){}},500);
-else toast(tr('الرابط ده مش لحسابك'),3500);
-}
+if(!ring||!from){ if(c) openChat(c); return; }
+if(callState!=='idle') return;
+callPeer=from; callConv=conv; callId=cid||null; callKind=kind; callOffer=null; isCaller=false;
+callPeerInfo=c?{name:c.peer_name,emoji:c.peer_emoji,color:c.peer_color}:{name:'إيلاف'};
+callState='incoming'; drawCall('incoming'); startRingTone();
+clearTimeout(callIncomingT);
+callIncomingT=setTimeout(function(){ if(callState==='incoming'){ try{stopRingTone();stopRing();}catch(e){} finishCall('missed'); } },60000);
+openTx(from).then(function(){ sendSig('needring'); });
 }catch(e){}
 }
 function callLinkSheet(){
@@ -2769,8 +2773,9 @@ const acts=$('#callActions');
 acts.classList.toggle('multi',mode==='incoming');
 if(mode==='incoming'){
 $('#callState').textContent=callKind==='video'?'مكالمة فيديو داخلة...':'مكالمة صوتية داخلة...';
-acts.innerHTML='<div class="row"><button class="cbtn ok" data-accept>📞</button><button class="cbtn no" data-decline>✕</button></div>'
-+'<div class="row">'+callBtnHTML(callKind,true)+'</div>';
+acts.innerHTML='<div class="row" style="gap:38px;justify-content:center">'
++'<div style="text-align:center"><button class="cbtn ok" data-accept style="width:76px;height:76px;font-size:30px">📞</button><div style="font-size:12.5px;font-weight:900;margin-top:7px">'+tr('رد')+'</div></div>'
++'<div style="text-align:center"><button class="cbtn no" data-decline style="width:76px;height:76px;font-size:26px">✕</button><div style="font-size:12.5px;font-weight:900;margin-top:7px">'+tr('رفض')+'</div></div></div>';
 }else if(mode==='calling'){
 $('#callState').textContent=callKind==='video'?'بيتصل (فيديو)...':'بيتصل...';
 acts.innerHTML=callBtnHTML(callKind);
@@ -2869,6 +2874,7 @@ callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},600
 async function acceptCall(){
 if(callState!=='incoming'||!callOffer)return;
 stopRing();
+if(!callOffer){ toast(tr('لسه بيوصل... جرّب تاني بعد لحظة'),2500); return; }
 callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;
 try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));}
 catch(e){
@@ -2995,6 +3001,7 @@ function stopRing(){clearInterval(callRingIv);callRingIv=null;try{if(navigator.v
 async function onCallSignal(p){
 if(!p||!p.type||p.from===me.id)return;
 if(p.to&&p.to!==me.id)return;
+if(p.type==='needring'){ if(callState==='calling'&&callPc){ try{sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});}catch(e){} } return; }
 if(p.type==='ring'){
 if(!p.callId) return;
 try{ const v=await sb.rpc('call_is_valid',{p_call:p.callId}); if(!v||!v.data) return; }catch(e){ return; }
