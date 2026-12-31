@@ -3998,27 +3998,58 @@ box.appendChild(c);
 }
 async function inviteSheet(conv){
 if(!conv)return;
-var tok=null;
+var days=7, maxU=null, tok=null;
+function urlOf(t){ return 'https://elafkids.com/elaf-app/?inv='+encodeURIComponent(t); }
 try{ var cached=localStorage.getItem('elaf_inv_'+conv.conversation_id); if(cached){ var inf=await sb.rpc('invite_info',{p_token:cached}); var ii=(inf.data&&inf.data[0])||null; if(ii&&ii.valid) tok=cached; } }catch(e){}
-if(!tok){ var r=await sb.rpc('create_invite',{p_conv:conv.conversation_id,p_days:7});
-if(r.error)return toast(invErr(r.error.message),3500);
-tok=r.data; try{localStorage.setItem('elaf_inv_'+conv.conversation_id,tok);}catch(e){} }
-var url='https://elafkids.com/elaf-app/?inv='+encodeURIComponent(tok);
+async function make(){
+var r=await sb.rpc('create_invite',{p_conv:conv.conversation_id,p_days:days,p_max:maxU});
+if(r.error){ toast(invErr(r.error.message),3500); return null; }
+tok=r.data; try{localStorage.setItem('elaf_inv_'+conv.conversation_id,tok);}catch(e){}
+return tok;
+}
+if(!tok) await make();
+if(!tok) return;
 var sh=el('div','sheet');
+function chip(kind,val,label,on){
+return '<button class="invChip" data-k="'+kind+'" data-v="'+(val===null?'':val)+'" style="border:1px solid var(--line);background:'+(on?'linear-gradient(95deg,var(--pink),var(--pink2))':'#F5F5FA')+';color:'+(on?'#fff':'var(--ink)')+';border-radius:12px;padding:8px 12px;font-family:inherit;font-size:12.5px;font-weight:800">'+label+'</button>';
+}
+function chipsHtml(){
+var h='<div style="font-size:12px;font-weight:900;margin:10px 0 6px">'+tr('صلاحية الرابط')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">';
+h+=chip('d',1,tr('يوم واحد'),days===1)+chip('d',7,tr('٧ أيام'),days===7)+chip('d',30,tr('٣٠ يوم'),days===30);
+h+='</div><div style="font-size:12px;font-weight:900;margin:12px 0 6px">'+tr('عدد الاستخدامات')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">';
+h+=chip('u',null,tr('بلا حد'),maxU===null)+chip('u',1,tr('استخدام واحد'),maxU===1)+chip('u',5,tr('٥ استخدامات'),maxU===5)+chip('u',10,tr('١٠ استخدامات'),maxU===10);
+return h+'</div>';
+}
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('رابط دعوة')+'</h4>'
-+'<div style="font-size:12.5px;color:var(--muted);margin:2px 0 12px">'+tr('أي حد يفتح الرابط ده يقدر ينضم. الرابط شغال 7 أيام.')+'</div>'
-+'<div id="invQr" style="display:grid;place-items:center;background:#fff;border-radius:18px;padding:14px;margin-bottom:12px"></div>'
-+'<div style="font-size:11.5px;word-break:break-all;background:#F5F5FA;border-radius:12px;padding:10px;margin-bottom:12px;color:var(--ink)">'+esc(url)+'</div>'
++'<div style="font-size:12.5px;color:var(--muted);margin:2px 0 6px">'+tr('أي حد يفتح الرابط ده يقدر ينضم.')+'</div>'
++'<div id="invChips">'+chipsHtml()+'</div>'
++'<button id="invNew" style="width:100%;margin-top:12px;border:0;background:#F5F5FA;color:var(--ink);border-radius:14px;padding:12px;font-family:inherit;font-size:13.5px;font-weight:900">'+tr('اعمل رابط جديد بالاختيارات دي')+'</button>'
++'<div id="invQr" style="display:grid;place-items:center;background:#fff;border-radius:18px;padding:14px;margin:12px 0"></div>'
++'<div id="invUrl" style="font-size:11.5px;word-break:break-all;background:#F5F5FA;border-radius:12px;padding:10px;margin-bottom:12px;color:var(--ink)">'+esc(urlOf(tok))+'</div>'
 +'<button id="invCopy" style="width:100%;border:0;background:var(--pink);color:#fff;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:900">'+tr('انسخ الرابط')+'</button>'
 +'<button id="invClose" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
 sh.onclick=function(e){if(e.target===sh)sh.remove();};
 sh.querySelector('#invClose').onclick=function(){sh.remove();};
 sh.querySelector('#invCopy').onclick=async function(){
-try{await navigator.clipboard.writeText(url);toast(tr('اتنسخ الرابط ✓'),2000);}
-catch(e){toast(url,4500);}
+try{await navigator.clipboard.writeText(urlOf(tok));toast(tr('اتنسخ الرابط ✓'),2000);}
+catch(e){toast(urlOf(tok),4500);}
 };
-qrDraw(sh.querySelector('#invQr'),url,220);
+sh.querySelector('#invChips').onclick=function(e){
+var b=e.target.closest('.invChip'); if(!b)return;
+var k=b.getAttribute('data-k'), v=b.getAttribute('data-v');
+if(k==='d') days=parseInt(v||'7',10)||7;
+else maxU=(v===''?null:parseInt(v,10));
+sh.querySelector('#invChips').innerHTML=chipsHtml();
+};
+sh.querySelector('#invNew').onclick=async function(){
+var t2=await make(); if(!t2)return;
+var u=urlOf(t2);
+sh.querySelector('#invUrl').textContent=u;
+var q=sh.querySelector('#invQr'); if(q){ q.innerHTML=''; qrDraw(q,u,220); }
+toast(tr('رابط جديد جاهز ✓'),2000);
+};
+qrDraw(sh.querySelector('#invQr'),urlOf(tok),220);
 }
 async function handleInviteParam(){
 var t=null;
