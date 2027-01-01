@@ -3000,7 +3000,7 @@ const PUSH_FN = 'https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/push-send
 function ringPush(){
 try{
 fetch(PUSH_FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
-body:JSON.stringify({type:'call',to:callPeer,from:me&&me.id,name:(myProfile&&myProfile.display_name)||'إيلاف شات',conv:callConv,kind:callKind})}).catch(()=>{});
+body:JSON.stringify({type:'call',to:callPeer,from:me&&me.id,name:(myProfile&&myProfile.display_name)||'إيلاف شات',conv:callConv,kind:callKind,callId:callId})}).catch(()=>{});
 }catch(e){}
 }
 async function startCall(kind){
