@@ -2491,7 +2491,7 @@ if(callTrace.length>40)callTrace.shift();
 try{ if(sb&&me) sb.rpc('call_trace',{p_call:(callId||window.__urlCallId||null),p_line:line}).then(function(){}).catch(function(){}); }catch(_){}
 }catch(e){}
 }
-let callOfferIv=null,callOfferTries=0,pendingAccept=false;
+let callOfferIv=null,callOfferTries=0,pendingAccept=false,remoteLive=false;
 let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null,isCaller=false,callDropT=null,callRetryDone=false,callChRetryT=null;
 let walkieOn=false, walkieQ=[], walkiePlaying=false, walkieAudio=null;
 function walkieKey(cid){ return 'elaf_walkie_'+cid; }
@@ -2922,7 +2922,7 @@ return mute+cam+scr+spk+mini+(noHang?'':hang);
 }
 function drawCall(mode){
 const ov=$('#callOverlay');ov.classList.remove('hidden');
-const vid=(callKind==='video'&&(mode==='active'||mode==='connecting'));
+const vid=(callKind==='video'&&(mode==='active'||mode==='connecting')&&remoteLive);
 ov.classList.toggle('video',vid);
 $('#remoteVideo').classList.toggle('hidden',!vid);
 $('#localVideo').classList.toggle('hidden',!(vid&&mode==='active'));
@@ -2959,7 +2959,7 @@ callPc.onicecandidate=(e)=>{if(e.candidate)sendSig('ice',{candidate:e.candidate}
 callPc.ontrack=(e)=>{
 if(!e.streams||!e.streams[0])return;
 const st=e.streams[0];
-if(callKind==='video'){const v=$('#remoteVideo');if(v){v.srcObject=st;v.play().catch(()=>{});}const a=$('#remoteAudio');if(a)a.srcObject=null;}
+if(callKind==='video'){const v=$('#remoteVideo');if(v){v.srcObject=st;v.play().catch(()=>{});}const a=$('#remoteAudio');if(a)a.srcObject=null;remoteLive=true;try{drawCall(callState==='active'?'active':'connecting');}catch(e){}}
 else{const a=$('#remoteAudio');if(a){a.srcObject=st;a.play().catch(()=>{});}}
 };
 callPc.onconnectionstatechange=()=>{
@@ -3037,6 +3037,22 @@ const offer=await callPc.createOffer();await callPc.setLocalDescription(offer);
 sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});
 callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},60000);
 }
+function micPermSheet(){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('المايك مرفوض')+'</h4>'
++'<div style="font-size:13px;color:var(--muted);margin:4px 0 12px">'+tr('عشان ترد على المكالمة، اسمح للميكروفون من إعدادات التطبيق وبعدين ارجع ودوس رد.')+'</div>'
++'<button id="mpOpen" style="width:100%;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink);color:#fff">'+tr('افتح إعدادات التطبيق')+'</button>'
++'<button id="mpClose" style="width:100%;margin-top:8px;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('بعدين')+'</button></div>';
+document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#mpClose').onclick=function(){ sh.remove(); };
+sh.querySelector('#mpOpen').onclick=function(){
+try{
+if(window.AndroidRing&&window.AndroidRing.openAppSettings) window.AndroidRing.openAppSettings();
+else if(window.AndroidRing&&window.AndroidRing.askMic) window.AndroidRing.askMic();
+}catch(e){}
+sh.remove();
+};
+}
 async function getCallMedia(){
 try{ callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind)); ctrace('mic-ok'); return true; }
 catch(e){ ctrace('mic-fail',(e&&e.name)||'err'); }
@@ -3067,8 +3083,8 @@ if(got){ toast(tr('الكاميرا مش متاحة، هترد صوت بس.'),35
 }
 if(!got){
 ctrace('no-mic');
-toast(tr('محتاج إذن المايك عشان ترد. اسمح للمايك من إعدادات التطبيق وبعدين دوس رد.'),5000);
-try{ if(window.AndroidRing&&window.AndroidRing.askMic) window.AndroidRing.askMic(); }catch(e){}
+callState='incoming'; try{drawCall('incoming');}catch(e){}
+try{ micPermSheet(); }catch(e){ toast(tr('محتاج إذن المايك عشان ترد. اسمح للمايك من إعدادات التطبيق وبعدين دوس رد.'),5000); }
 return;
 }
 if(preMuted&&callLocal)callLocal.getAudioTracks().forEach(t=>{t.enabled=false;});
@@ -3179,7 +3195,7 @@ const lv=$('#localVideo');if(lv){lv.srcObject=null;lv.classList.add('hidden');lv
 $('#callOverlay').classList.remove('video');
 try{restoreCall();}catch(e){}
 try{if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;}}catch(e){}
-callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;stopRingTone();stopRing();clearTimeout(callIncomingT);try{stopCallPing();}catch(e){}
+callState='idle';callStart=0;callOffer=null;callId=null;preMuted=false;remoteLive=false;stopRingTone();stopRing();clearTimeout(callIncomingT);try{stopCallPing();}catch(e){}
 $('#callOverlay').classList.add('hidden');
 const label=kind==='video'?'📹 مكالمة فيديو':'📞 مكالمة صوتية';
 if(wasActive&&conv)logCall(conv,label+' · '+fmtCall(dur));
