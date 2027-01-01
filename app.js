@@ -4311,7 +4311,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 document.body.appendChild(sh);
 sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
 sh.querySelector('#evClose').onclick=function(){ sh.remove(); };
-sh.querySelector('#evNew').onclick=function(){ openEventComposer(cid); };
+sh.querySelector('#evNew').onclick=function(){ openEventComposer(cid, function(){ sh.remove(); openGroupEvents(cid); }); };
 var box=sh.querySelector('#evBody');
 try{
 var r=await sb.rpc('group_event_list',{p_conv:cid});
@@ -4347,7 +4347,7 @@ sh.remove(); openGroupEvents(cid);
 });
 }catch(e){ box.innerHTML='<div style="color:#C2175B">'+esc(String(e.message||e))+'</div>'; }
 }
-function openEventComposer(cid){
+function openEventComposer(cid,onDone){
 var sh=el('div','sheet');
 var d0=new Date(); d0.setMinutes(0,0,0); d0.setHours(d0.getHours()+1);
 var def=d0.getFullYear()+'-'+('0'+(d0.getMonth()+1)).slice(-2)+'-'+('0'+d0.getDate()).slice(-2)+'T'+('0'+d0.getHours()).slice(-2)+':00';
@@ -4370,6 +4370,7 @@ sh.remove();
 var r=await sb.rpc('group_event_create',{p_conv:cid,p_title:title,p_note:note,p_starts_at:dd.toISOString()});
 if(r.error){ toast(r.error.message,3500); return; }
 toast(tr('المناسبة اتضافت'),2200);
+if(onDone) onDone();
 };
 }
 async function openGroupInfo(){
