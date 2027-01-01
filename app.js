@@ -3110,8 +3110,16 @@ callState='calling';drawCall('calling');isCaller=true;callRetryDone=false;applie
 startRingTone();
 ringPush();
 clearInterval(callReRingIv);
-callReRingIv=setInterval(()=>{
+callReRingIv=setInterval(async ()=>{
 if(callState!=='calling'){clearInterval(callReRingIv);callReRingIv=null;return;}
+try{ const r=await sb.rpc('call_get',{p_call:callId}); const c=r&&r.data;
+if(c&&(c.ended_at||(c.state&&c.state!=='ringing'&&c.state!=='accepted'))){
+ctrace('rering-end',c.state||'ended');
+clearInterval(callReRingIv);callReRingIv=null;
+finishCall(c.state==='declined'?'declined':'peer-ended');
+return;
+}
+}catch(e){}
 try{sendSig('ring',{sdp:callPc?callPc.localDescription:null,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});}catch(e){}
 },3500);
 await openTx(callPeer);
