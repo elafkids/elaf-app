@@ -4758,6 +4758,7 @@ return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top
 +'<div style="font-size:12px;font-weight:900;margin-bottom:2px">'+tr('أذونات الرنين والشاشة الكاملة')+'</div>'
 +row(p.notif!==false,tr('إشعارات التطبيق'),'notif')
 +row(p.mic!==false,tr('المايك والكاميرا'),'mic')
++row(p.battery!==false,tr('الشغل في الخلفية'),'battery')
 +row(p.overlay!==false,tr('الظهور فوق التطبيقات'),'overlay')
 +row(p.fullscreen!==false,tr('إشعارات ملء الشاشة'),'full')
 +'</div>';
@@ -4772,6 +4773,7 @@ var need=[];
 if(p.notif===false) need.push(['notif',tr('إشعارات التطبيق')]);
 if(p.fullscreen===false) need.push(['full',tr('إشعارات ملء الشاشة')]);
 if(p.overlay===false) need.push(['overlay',tr('الظهور فوق التطبيقات')]);
+if(p.battery===false) need.push(['battery',tr('الشغل في الخلفية')]);
 if(!need.length) return;
 window.__permSheetShown=1;
 var sh=el('div','sheet');
@@ -4788,6 +4790,7 @@ try{
 if(k==='notif'&&window.AndroidRing.openNotif) window.AndroidRing.openNotif();
 else if(k==='full'&&window.AndroidRing.openFullScreen) window.AndroidRing.openFullScreen();
 else if(k==='overlay'&&window.AndroidRing.openOverlay) window.AndroidRing.openOverlay();
+else if(k==='battery'&&window.AndroidRing.askBattery) window.AndroidRing.askBattery();
 }catch(e){}
 };
 });
@@ -4822,6 +4825,7 @@ if(k==='overlay'&&window.AndroidRing.openOverlay) window.AndroidRing.openOverlay
 else if(k==='full'&&window.AndroidRing.openFullScreen) window.AndroidRing.openFullScreen();
 else if(k==='notif'&&window.AndroidRing.openNotif) window.AndroidRing.openNotif();
 else if(k==='mic'&&window.AndroidRing.askMic) window.AndroidRing.askMic();
+else if(k==='battery'&&window.AndroidRing.askBattery) window.AndroidRing.askBattery();
 }catch(e){}
 };
 });
