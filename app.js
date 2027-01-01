@@ -23,6 +23,7 @@ try{ seen=localStorage.getItem('elaf_ver_seen'); }catch(e){}
 if(!seen){ try{ localStorage.setItem('elaf_ver_seen',v); }catch(e){} return; }
 if(v===seen)return;
 if(sessionStorage.getItem('elaf_upd')===v)return;
+try{ if(typeof callState!=='undefined' && callState!=='idle'){ return; } }catch(_){}
 sessionStorage.setItem('elaf_upd',v);
 try{ localStorage.setItem('elaf_ver_seen',v); }catch(e){}
 var u=new URL(location.href); u.searchParams.set('u',Date.now());
