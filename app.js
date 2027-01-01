@@ -3037,6 +3037,15 @@ const offer=await callPc.createOffer();await callPc.setLocalDescription(offer);
 sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});
 callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},60000);
 }
+async function getCallMedia(){
+try{ callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind)); ctrace('mic-ok'); return true; }
+catch(e){ ctrace('mic-fail',(e&&e.name)||'err'); }
+try{ if(window.AndroidRing&&window.AndroidRing.askMic) window.AndroidRing.askMic(); }catch(e){}
+await new Promise(function(r){ setTimeout(r,1800); });
+try{ callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind)); ctrace('mic-ok-retry'); return true; }
+catch(e2){ ctrace('mic-fail2',(e2&&e2.name)||'err'); }
+return false;
+}
 async function acceptCall(){
 ctrace('tap-accept','state='+callState+' offer='+(callOffer?'yes':'no'));
 if(callState!=='incoming')return;
@@ -3050,13 +3059,17 @@ return;
 }
 callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;try{startCallPing();}catch(e){}
 ctrace('accept-go','ch='+(callCh&&callCh.state)+' tx='+(callTx&&callTx.state));
-try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));ctrace('mic-ok');}
-catch(e){
-ctrace('mic-fail',(e&&e.name)||'err');
-if(callKind==='video'){
-try{callKind='audio';callLocal=await navigator.mediaDevices.getUserMedia(mediaFor('audio'));toast(tr('الكاميرا مش متاحة، هترد صوت بس.'),3500);try{sendSig('voiceonly');}catch(e){}}
-catch(e2){sendSig('decline');return finishCall('no-mic');}
-}else{sendSig('decline');return finishCall('no-mic');}
+var got=await getCallMedia();
+if(!got&&callKind==='video'){
+callKind='audio';
+got=await getCallMedia();
+if(got){ toast(tr('الكاميرا مش متاحة، هترد صوت بس.'),3500); try{sendSig('voiceonly');}catch(e){} }
+}
+if(!got){
+ctrace('no-mic');
+toast(tr('محتاج إذن المايك عشان ترد. اسمح للمايك من إعدادات التطبيق وبعدين دوس رد.'),5000);
+try{ if(window.AndroidRing&&window.AndroidRing.askMic) window.AndroidRing.askMic(); }catch(e){}
+return;
 }
 if(preMuted&&callLocal)callLocal.getAudioTracks().forEach(t=>{t.enabled=false;});
 if(callConv&&(!current||current.conversation_id!==callConv)){
@@ -3195,11 +3208,23 @@ if(p.type==='needring'){ if(callState==='calling'&&callPc){ try{sendSig('ring',{
 if(p.type==='ping'){ lastPeerPing=Date.now(); if(callState!=='idle'){ try{sendSig('pong');}catch(e){} } return; }
 if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
 if(p.type==='ring'){
-ctrace('ring-in','sdp='+(p.sdp?'yes':'no')+' kind='+p.kind+' state='+callState);
+ctrace('ring-in','sdp='+(p.sdp?'yes':'no')+' kind='+p.kind+' cid='+String(p.callId||'').slice(0,8)+' my='+String(callId||'').slice(0,8)+' state='+callState);
 if(!p.callId) return;
-if(callState==='incoming'&&(!callId||p.callId===callId)){ callId=callId||p.callId; callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo; try{drawCall('incoming');}catch(e){} if(callOffer&&pendingAccept){ pendingAccept=false; setTimeout(function(){try{acceptCall();}catch(e){}},30); } return; }
+if(callId&&p.callId===callId){
+callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo;
+if(callState==='incoming'){
+try{drawCall('incoming');}catch(e){}
+if(callOffer&&pendingAccept){ pendingAccept=false; setTimeout(function(){try{acceptCall();}catch(e){}},30); }
+}
+return;
+}
+if(callState==='incoming'&&!callId){ callId=p.callId; callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo; try{drawCall('incoming');}catch(e){} return; }
+if(callState!=='idle'){
+if(callState==='active'||callState==='connecting'){const sP=callPeer,sC=callConv,sI=callId,sK=callKind;callPeer=p.from;callConv=p.conv;callId=p.callId;callKind=p.kind||'audio';try{await openTx(p.from);sendSig('busy');}catch(e){}callPeer=sP;callConv=sC;callId=sI;callKind=sK;}
+ctrace('ring-ignored','state='+callState);
+return;
+}
 try{ const v=await sb.rpc('call_is_valid',{p_call:p.callId}); if(!v||!v.data) return; }catch(e){ return; }
-if(callState!=='idle'){const sP=callPeer,sC=callConv,sI=callId,sK=callKind;callPeer=p.from;callConv=p.conv;callId=p.callId;callKind=p.kind||'audio';await openTx(p.from);sendSig('busy');callPeer=sP;callConv=sC;callId=sI;callKind=sK;return;}
 callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=(p.kind==='video'?'video':'audio');callPeerInfo=p.info||{name:'إيلاف'};
 callState='incoming';drawCall('incoming');
 startRing();
@@ -4732,6 +4757,7 @@ return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margi
 return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">'
 +'<div style="font-size:12px;font-weight:900;margin-bottom:2px">'+tr('أذونات الرنين والشاشة الكاملة')+'</div>'
 +row(p.notif!==false,tr('إشعارات التطبيق'),'notif')
++row(p.mic!==false,tr('المايك والكاميرا'),'mic')
 +row(p.overlay!==false,tr('الظهور فوق التطبيقات'),'overlay')
 +row(p.fullscreen!==false,tr('إشعارات ملء الشاشة'),'full')
 +'</div>';
@@ -4795,6 +4821,7 @@ try{
 if(k==='overlay'&&window.AndroidRing.openOverlay) window.AndroidRing.openOverlay();
 else if(k==='full'&&window.AndroidRing.openFullScreen) window.AndroidRing.openFullScreen();
 else if(k==='notif'&&window.AndroidRing.openNotif) window.AndroidRing.openNotif();
+else if(k==='mic'&&window.AndroidRing.askMic) window.AndroidRing.askMic();
 }catch(e){}
 };
 });
