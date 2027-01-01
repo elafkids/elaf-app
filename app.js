@@ -3435,6 +3435,7 @@ try{if(callTx)sendSig('bye');}catch(e){}
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},400);
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},1100);
 try{ if(_byeId){ sb.rpc('answer_call',{p_call:_byeId,p_accept:false}); } }catch(e){}
+try{ if(callPeer){ fetch('https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/push-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'cancel',to:callPeer,from:me.id,callId:_byeId||'',conv:conv||''})}).catch(function(){}); } }catch(e){}
 clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
 if(callPc){try{callPc.onicecandidate=null;callPc.ontrack=null;callPc.onconnectionstatechange=null;callPc.close();}catch(e){}callPc=null;}
 if(callLocal){callLocal.getTracks().forEach(t=>t.stop());callLocal=null;}
