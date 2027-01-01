@@ -82,13 +82,23 @@ window.__urlCallId=cid||null;
 ctrace('url','ring='+ring+' kind='+kindRaw+' from='+(from||'').slice(0,8)+' cid='+(cid||'').slice(0,8)+' state='+callState);
 if(!ring||!from){ if(c) openChat(c); return; }
 if(callState!=='idle'){ ctrace('url-skip','state='+callState); return; }
+if(cid){ sb.rpc('call_is_valid',{p_call:cid}).then(function(v){ if(!v||!v.data){ ctrace('url-invalid','cid='+String(cid).slice(0,8)); return; } startDeepRing(conv,from,kind,cid,c); }).catch(function(){ startDeepRing(conv,from,kind,cid,c); }); return; }
+startDeepRing(conv,from,kind,cid,c,q.get('answer')==='1');
+}catch(e){}
+}
+function startDeepRing(conv,from,kind,cid,c,wantAnswer){
+try{
+if(callState!=='idle') return;
 callPeer=from; callConv=conv; callId=cid||null; callKind=kind; callOffer=null; isCaller=false;
 callPeerInfo=c?{name:c.peer_name,emoji:c.peer_emoji,color:c.peer_color}:{name:'إيلاف'};
 callState='incoming'; drawCall('incoming'); startRingTone();
-pendingAccept=(q.get('answer')==='1');
+pendingAccept=!!wantAnswer;
 clearTimeout(callIncomingT);
 callIncomingT=setTimeout(function(){ if(callState==='incoming'){ try{stopRingTone();stopRing();}catch(e){} finishCall('missed'); } },60000);
-ensureCallCh().then(function(){ return openTx(from); }).then(function(){ sendSig('needring'); startOfferPoll(); });
+ensureCallCh().then(function(){ return openTx(from); }).then(function(){
+try{ sb.rpc('call_get_offer',{p_call:cid}).then(function(o){ if(o&&o.data&&o.data.sdp){ callOffer=o.data; ctrace('offer-pre','ok'); if(callState==='incoming'&&pendingAccept){pendingAccept=false;acceptCall();} } }); }catch(e){}
+sendSig('needring'); startOfferPoll();
+});
 }catch(e){}
 }
 function callLinkSheet(){
@@ -2936,7 +2946,8 @@ callOfferIv=setInterval(function(){
 try{
 if(callState!=='incoming'){ clearInterval(callOfferIv); callOfferIv=null; return; }
 if(callOffer){ clearInterval(callOfferIv); callOfferIv=null; if(pendingAccept){ pendingAccept=false; acceptCall(); } return; }
-if(++callOfferTries>8){ clearInterval(callOfferIv); callOfferIv=null; return; }
+if(++callOfferTries>8){ clearInterval(callOfferIv); callOfferIv=null; try{finishCall('no-offer');}catch(e){} return; }
+try{ sb.rpc('call_get_offer',{p_call:callId}).then(function(o){ if(o&&o.data&&o.data.sdp&&callState==='incoming'&&!callOffer){ callOffer=o.data; ctrace('offer-poll','ok'); clearInterval(callOfferIv); callOfferIv=null; if(pendingAccept){pendingAccept=false;acceptCall();} else { try{drawCall('incoming');}catch(e){} } } }); }catch(e){}
 sendSig('needring');
 }catch(e){}
 },1500);
@@ -3084,6 +3095,7 @@ catch(e2){callState='idle';$('#callOverlay').classList.add('hidden');return toas
 if(preMuted&&callLocal)callLocal.getAudioTracks().forEach(t=>{t.enabled=false;});
 await makePc();
 const offer=await callPc.createOffer();await callPc.setLocalDescription(offer);
+try{await sb.rpc('call_set_offer',{p_call:callId,p_sdp:callPc.localDescription});}catch(e){ctrace('offer-store-fail',(e&&e.message)||'err');}
 sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});
 callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},60000);
 }
@@ -3302,9 +3314,12 @@ stopRing(); try{stopRingTone();}catch(e){}
 if(!callOffer){
 pendingAccept=true;
 try{ toast(tr('بيوصل... لحظة'),2200); }catch(e){}
+try{ const o=await sb.rpc('call_get_offer',{p_call:callId}); if(o&&o.data&&o.data.sdp){ callOffer=o.data; ctrace('offer-fetch','ok'); } else { ctrace('offer-fetch','empty'); } }catch(e){ ctrace('offer-fetch-fail',(e&&e.message)||'err'); }
+if(!callOffer){
 try{ if(callPeer){ await openTx(callPeer); } sendSig('needring'); }catch(e){}
 startOfferPoll();
 return;
+}
 }
 callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;try{startCallPing();}catch(e){}
 ctrace('accept-go','ch='+(callCh&&callCh.state)+' tx='+(callTx&&callTx.state));
