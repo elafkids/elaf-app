@@ -3128,6 +3128,7 @@ return '<div class="row" style="display:flex;align-items:center;gap:10px;padding
 +'<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(r.name)+'</div>'
 +'<div style="font-size:11.5px;color:var(--muted)">'+fmtSize(r.size_bytes)+(r.folder?(' · 📁 '+esc(r.folder)):'')+' · '+timeShort(r.created_at)+'</div></div>'
 +'<button data-cfmove="'+esc(r.id)+'" style="border:0;background:transparent;font-size:15px">📁</button>'
++'<button data-cfshare="'+esc(r.id)+'" style="border:0;background:transparent;font-size:15px">🔗</button>'
 +'<button data-cfopen="'+esc(r.id)+'" style="border:0;background:transparent;font-size:17px">⬇️</button>'
 +'<button data-cfdel="'+esc(r.id)+'" style="border:0;background:transparent;font-size:16px;color:#C2175B">✕</button></div>';
 }).join('') : ('<div class="empty"><span class="big">☁️</span>'+(cfFolder?tr('مفيش ملفات في المجلد ده'):tr('مفيش ملفات لسه. ارفع أول ملف.'))+'</div>');
@@ -3221,6 +3222,42 @@ toast(tr('اتنقل'),1600);
 }catch(e){ toast(tr('مش قادر أنقل الملف'),3000); }
 renderCloud(sh);
 };
+};
+});
+box.querySelectorAll('[data-cfshare]').forEach(function(b){
+b.onclick=function(){
+var id=b.getAttribute('data-cfshare'); var r=rows.find(function(x){return x.id===id;}); if(!r) return;
+var sh2=el('div','sheet');
+var opts=[['ساعة',3600],['٢٤ ساعة',86400],['٧ أيام',604800]];
+sh2.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>🔗 '+tr('رابط مشاركة')+'</h4>'
++'<div style="font-size:12px;color:var(--muted);margin:0 0 10px">'+esc(r.name)+' · '+tr('الرابط بيقف لوحده بعد المدة اللي تختارها')+'</div>'
++'<div id="cfShareBox" style="background:var(--card);border-radius:16px;overflow:hidden">'
++opts.map(function(o){return '<button data-cfexp="'+o[1]+'" style="width:100%;border:0;background:transparent;padding:14px;font-family:inherit;font-size:14.5px;font-weight:800;color:var(--ink);text-align:right;border-top:1px solid var(--line)">⏱ '+tr(o[0])+'</button>';}).join('')
++'</div>'
++'<div id="cfShareOut" style="margin-top:10px"></div>'
++'<button id="cfShareNo" style="width:100%;margin-top:8px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:14.5px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh2); sh2.onclick=function(e){ if(e.target===sh2) sh2.remove(); };
+sh2.querySelector('#cfShareNo').onclick=function(){ sh2.remove(); };
+sh2.querySelectorAll('[data-cfexp]').forEach(function(o){
+o.onclick=async function(){
+var secs=Number(o.getAttribute('data-cfexp'))||3600;
+var out=sh2.querySelector('#cfShareOut');
+out.innerHTML='<div style="font-size:12px;color:var(--muted);padding:6px">'+tr('بنجهّز الرابط...')+'</div>';
+try{
+var s3=await sb.storage.from('cloud').createSignedUrl(r.path,secs);
+if(!s3.data||!s3.data.signedUrl) throw (s3.error||new Error('no url'));
+var url=s3.data.signedUrl;
+out.innerHTML='<input id="cfShareUrl" readonly value="'+esc(url)+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:11px;font-family:inherit;font-size:12px;background:var(--card);color:var(--ink);direction:ltr">'
++'<button id="cfShareCopy" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:14.5px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff">'+tr('انسخ الرابط')+'</button>';
+out.querySelector('#cfShareCopy').onclick=function(){
+var inp2=out.querySelector('#cfShareUrl');
+try{ inp2.select(); document.execCommand('copy'); }catch(e){}
+try{ if(navigator.clipboard) navigator.clipboard.writeText(url); }catch(e){}
+toast(tr('اتنسخ ✅'),1600);
+};
+}catch(err){ out.innerHTML='<div style="font-size:12.5px;color:#C2175B;padding:6px">'+tr('مش قادر أعمل الرابط')+'</div>'; }
+};
+});
 };
 });
 box.querySelectorAll('[data-cfdel]').forEach(function(b){
