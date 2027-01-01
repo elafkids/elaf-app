@@ -1580,6 +1580,7 @@ var t=o.t||'text', by=o.by||'', name=o.name||'';
 if(t==='join'){ return by&&by!==name ? tr('{by} ضاف {name}').replace('{by}',by).replace('{name}',name) : tr('{name} انضم للمجموعة').replace('{name}',name); }
 if(t==='leave'){ return tr('{name} خرج من المجموعة').replace('{name}',name); }
 if(t==='rename'){ return tr('الاسم اتغير لـ {text}').replace('{text}',o.text||''); }
+if(t==='event'){ return '📅 '+tr('مناسبة جديدة: {text}').replace('{text}',o.text||''); }
 return o.text||'';
 }
 let newDividerAt=null; let divBusy=false;
@@ -4302,18 +4303,88 @@ return '<div style="padding:9px 0;border-bottom:1px solid var(--line);color:var(
 }).join('');
 }catch(e){ box.innerHTML='<div style="color:#C2175B">'+esc(String(e.message||e))+'</div>'; }
 }
+async function openGroupEvents(cid){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>📅 '+tr('مناسبات المجموعة')+'</h4><div id="evBody" style="font-size:13px;color:var(--muted)">'+tr('بنحمّل...')+'</div>'
++'<button id="evNew" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('مناسبة جديدة')+'</button>'
++'<button id="evClose" style="width:100%;margin-top:8px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#evClose').onclick=function(){ sh.remove(); };
+sh.querySelector('#evNew').onclick=function(){ openEventComposer(cid); };
+var box=sh.querySelector('#evBody');
+try{
+var r=await sb.rpc('group_event_list',{p_conv:cid});
+if(r.error){ box.innerHTML='<div style="color:#C2175B">'+esc(r.error.message)+'</div>'; return; }
+var rows=r.data||[];
+if(!rows.length){ box.innerHTML='<div style="padding:10px 0">'+tr('مفيش مناسبات لسه')+'</div>'; return; }
+box.innerHTML=rows.map(function(x){
+var when=''; try{ when=new Date(x.starts_at).toLocaleString('ar-EG',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){}
+return '<div data-ev="'+esc(String(x.id))+'" style="padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink)">'
++'<div style="font-weight:900;font-size:14px">'+esc(x.title||'')+'</div>'
++'<div style="font-size:12px;color:var(--pink);font-weight:800;margin-top:2px">'+esc(when)+'</div>'
++(x.note?'<div style="font-size:12px;opacity:.75;margin-top:3px">'+esc(x.note)+'</div>':'')
++'<div style="font-size:11px;opacity:.6;margin-top:3px">'+esc(String(x.creator||'—'))+'</div></div>';
+}).join('');
+box.querySelectorAll('[data-ev]').forEach(function(row){
+row.onclick=function(){
+var id=row.getAttribute('data-ev');
+var d=el('div','sheet');
+d.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>📅 '+tr('حذف المناسبة')+'</h4><div style="font-size:13px;color:var(--muted);margin-bottom:10px">'+tr('تحب تمسح المناسبة دي؟')+'</div>'
++'<button id="evDel" style="width:100%;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('حذف المناسبة')+'</button>'
++'<button id="evNo" style="width:100%;margin-top:8px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(d);
+d.onclick=function(e){ if(e.target===d) d.remove(); };
+d.querySelector('#evNo').onclick=function(){ d.remove(); };
+d.querySelector('#evDel').onclick=async function(){
+var rr=await sb.rpc('group_event_delete',{p_event:id});
+d.remove();
+if(rr.error){ toast(tr('مش مسموح تحذف المناسبة دي'),3500); return; }
+toast(tr('المناسبة اتمسحت'),2000);
+sh.remove(); openGroupEvents(cid);
+};
+};
+});
+}catch(e){ box.innerHTML='<div style="color:#C2175B">'+esc(String(e.message||e))+'</div>'; }
+}
+function openEventComposer(cid){
+var sh=el('div','sheet');
+var d0=new Date(); d0.setMinutes(0,0,0); d0.setHours(d0.getHours()+1);
+var def=d0.getFullYear()+'-'+('0'+(d0.getMonth()+1)).slice(-2)+'-'+('0'+d0.getDate()).slice(-2)+'T'+('0'+d0.getHours()).slice(-2)+':00';
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>📅 '+tr('مناسبة جديدة')+'</h4>'
++'<input id="evTitle" maxlength="120" placeholder="'+tr('اسم المناسبة')+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:transparent;color:var(--ink)">'
++'<input id="evWhen" type="datetime-local" value="'+def+'" style="width:100%;margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:15px;background:transparent;color:var(--ink)">'
++'<input id="evNote" maxlength="200" placeholder="'+tr('تفاصيل (اختياري)')+'" style="width:100%;margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:12px;font-family:inherit;font-size:14px;background:transparent;color:var(--ink)">'
++'<button id="evGo" style="width:100%;margin-top:12px;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:16px;background:var(--pink);color:#fff">'+tr('حفظ المناسبة')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#evGo').onclick=async function(){
+var title=(sh.querySelector('#evTitle').value||'').trim();
+if(!title) return toast(tr('اكتب اسم المناسبة'),3000);
+var when=sh.querySelector('#evWhen').value;
+if(!when) return toast(tr('اختار التاريخ والوقت'),3000);
+var note=(sh.querySelector('#evNote').value||'').trim();
+var dd=new Date(when);
+if(isNaN(dd.getTime())) return toast(tr('اختار التاريخ والوقت'),3000);
+sh.remove();
+var r=await sb.rpc('group_event_create',{p_conv:cid,p_title:title,p_note:note,p_starts_at:dd.toISOString()});
+if(r.error){ toast(r.error.message,3500); return; }
+toast(tr('المناسبة اتضافت'),2200);
+};
+}
 async function openGroupInfo(){
 if(!current||!current.is_group)return;
 var r=await sb.rpc('group_members',{p_conv:current.conversation_id});
 var mem=r.data||[];var mineRow=mem.filter(function(x){return x.user_id===me.id;})[0]||{};var isAdmin=mineRow.role==='admin';
 var sh=el('div','sheet');
-sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+(isAdmin?'<button id="giWelcome" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">👋 '+tr('رسالة الترحيب')+'</button><button id="giAdminsOnly" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔒 '+tr('المشرفين فقط')+'</button>':'')+'<button id="giAlbum" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🖼 '+tr('ألبوم الصور')+'</button>'+(isAdmin?'<button id="giLog" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">📜 '+tr('سجل الإجراءات')+'</button>':'')+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+(isAdmin?'<button id="giWelcome" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">👋 '+tr('رسالة الترحيب')+'</button><button id="giAdminsOnly" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔒 '+tr('المشرفين فقط')+'</button>':'')+'<button id="giAlbum" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🖼 '+tr('ألبوم الصور')+'</button>'+'<button id="giEvents" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">📅 '+tr('مناسبات المجموعة')+'</button>'+(isAdmin?'<button id="giLog" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">📜 '+tr('سجل الإجراءات')+'</button>':'')+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
 (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
 (isAdmin?'<button id="giInvite" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔗 '+tr('رابط دعوة')+'</button>':'')+'<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 var giW=sh.querySelector('#giWall'); if(giW) giW.onclick=function(){ sh.remove(); openWallpaperPicker(); };
 var giA=sh.querySelector('#giAlbum'); if(giA) giA.onclick=function(){ sh.remove(); openAlbum(current.conversation_id); };
 var giL=sh.querySelector('#giLog'); if(giL) giL.onclick=function(){ openModLog(current.conversation_id); };
+var giEv=sh.querySelector('#giEvents'); if(giEv) giEv.onclick=function(){ sh.remove(); openGroupEvents(current.conversation_id); };
 var giWl=sh.querySelector('#giWelcome'); if(giWl) giWl.onclick=async function(){
 var cid=current.conversation_id;
 var v=await askText(tr('رسالة الترحيب'), '', tr('حفظ'));
