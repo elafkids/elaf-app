@@ -77,8 +77,10 @@ const ring=q.get('ring')==='1';
 const from=q.get('from')||'', kind=q.get('kind')||'audio', cid=q.get('callId')||'';
 const c=chats.find(x=>x.conversation_id===conv);
 history.replaceState(null,'',location.pathname);
+window.__urlCallId=cid||null;
+ctrace('url','ring='+ring+' from='+(from||'').slice(0,8)+' cid='+(cid||'').slice(0,8)+' state='+callState);
 if(!ring||!from){ if(c) openChat(c); return; }
-if(callState!=='idle') return;
+if(callState!=='idle'){ ctrace('url-skip','state='+callState); return; }
 callPeer=from; callConv=conv; callId=cid||null; callKind=kind; callOffer=null; isCaller=false;
 callPeerInfo=c?{name:c.peer_name,emoji:c.peer_emoji,color:c.peer_color}:{name:'إيلاف'};
 callState='incoming'; drawCall('incoming'); startRingTone();
@@ -2482,8 +2484,10 @@ let callTrace=[];
 function ctrace(k,v){
 try{
 var d=new Date(); var hh=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);
-callTrace.push(hh+' '+k+(v?(' · '+v):''));
+var line=hh+' '+k+(v?(' · '+v):'');
+callTrace.push(line);
 if(callTrace.length>40)callTrace.shift();
+try{ if(sb&&me) sb.rpc('call_trace',{p_call:(callId||window.__urlCallId||null),p_line:line}).then(function(){}).catch(function(){}); }catch(_){}
 }catch(e){}
 }
 let callOfferIv=null,callOfferTries=0,pendingAccept=false;
@@ -3033,6 +3037,7 @@ sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.displ
 callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},60000);
 }
 async function acceptCall(){
+ctrace('tap-accept','state='+callState+' offer='+(callOffer?'yes':'no'));
 if(callState!=='incoming')return;
 stopRing(); try{stopRingTone();}catch(e){}
 if(!callOffer){
@@ -3043,8 +3048,10 @@ startOfferPoll();
 return;
 }
 callState='connecting';drawCall('connecting');isCaller=false;callRetryDone=false;try{startCallPing();}catch(e){}
-try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));}
+ctrace('accept-go','ch='+(callCh&&callCh.state)+' tx='+(callTx&&callTx.state));
+try{callLocal=await navigator.mediaDevices.getUserMedia(mediaFor(callKind));ctrace('mic-ok');}
 catch(e){
+ctrace('mic-fail',(e&&e.name)||'err');
 if(callKind==='video'){
 try{callKind='audio';callLocal=await navigator.mediaDevices.getUserMedia(mediaFor('audio'));toast(tr('الكاميرا مش متاحة، هترد صوت بس.'),3500);}
 catch(e2){sendSig('decline');return finishCall('no-mic');}
@@ -3059,7 +3066,8 @@ await makePc();
 await callPc.setRemoteDescription(callOffer);
 const ans=await callPc.createAnswer();await callPc.setLocalDescription(ans);
 await openTx(callPeer);
-try{sb.rpc('answer_call',{p_call:callId,p_accept:true});}catch(e){}
+ctrace('answer-rpc','tx='+(callTx&&callTx.state));
+try{sb.rpc('answer_call',{p_call:callId,p_accept:true}).then(function(r){ctrace('answer-rpc-res',(r&&r.error)?r.error.message:'ok');});}catch(e){}
 sendSig('accept',{sdp:callPc.localDescription});
 }
 function toggleMute(btn){
@@ -3170,6 +3178,14 @@ clearInterval(callRingIv);
 callRingIv=setInterval(()=>{ if(callState!=='incoming'){clearInterval(callRingIv);callRingIv=null;} },2200);
 }
 function stopRing(){clearInterval(callRingIv);callRingIv=null;try{if(navigator.vibrate)navigator.vibrate(0);}catch(e){}}
+window.__nativeRing=function(j){
+try{
+var p=(typeof j==='string')?JSON.parse(j):j;
+if(!p) return;
+ctrace('native-ring',(p.type||'?')+' '+(p.callId||'').slice(0,8));
+if(p.type==='ring'){ try{ onCallSignal(p); }catch(e){} }
+}catch(e){}
+};
 async function onCallSignal(p){
 if(!p||!p.type||p.from===me.id)return;
 if(p.to&&p.to!==me.id)return;
@@ -3178,6 +3194,7 @@ if(p.type==='needring'){ if(callState==='calling'&&callPc){ try{sendSig('ring',{
 if(p.type==='ping'){ lastPeerPing=Date.now(); if(callState!=='idle'){ try{sendSig('pong');}catch(e){} } return; }
 if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
 if(p.type==='ring'){
+ctrace('ring-in','sdp='+(p.sdp?'yes':'no')+' state='+callState);
 if(!p.callId) return;
 if(callState==='incoming'&&(!callId||p.callId===callId)){ callId=callId||p.callId; callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo; try{drawCall('incoming');}catch(e){} if(callOffer&&pendingAccept){ pendingAccept=false; setTimeout(function(){try{acceptCall();}catch(e){}},30); } return; }
 try{ const v=await sb.rpc('call_is_valid',{p_call:p.callId}); if(!v||!v.data) return; }catch(e){ return; }
@@ -3192,8 +3209,8 @@ return;
 }
 if(p.callId&&callId&&p.callId!==callId)return;
 if(p.type==='busy'){if(callState==='calling')finishCall('busy');return;}
-if(p.type==='decline'){if(callState==='calling')finishCall('declined');return;}
-if(p.type==='accept'){if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);callState='connecting';drawCall('connecting');}catch(e){}return;}
+if(p.type==='decline'){ctrace('decline-in','state='+callState);if(callState==='calling')finishCall('declined');return;}
+if(p.type==='accept'){ctrace('accept-in','pc='+(callPc?'yes':'no'));if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);callState='connecting';drawCall('connecting');}catch(e){ctrace('accept-in-fail',(e&&e.name)||'err');}return;}
 if(p.type==='ice'){if(callPc&&p.candidate){try{await callPc.addIceCandidate(p.candidate);}catch(e){}}return;}
 if(p.type==='reoffer'){if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);const a=await callPc.createAnswer();await callPc.setLocalDescription(a);sendSig('reanswer',{sdp:callPc.localDescription});}catch(e){}return;}
 if(p.type==='reanswer'){if(!callPc)return;try{await callPc.setRemoteDescription(p.sdp);}catch(e){}return;}
