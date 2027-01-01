@@ -826,10 +826,10 @@ const STATUS_BUCKET='status_media';
 async function stSignedUrl(path,secs){ try{ const{data}=await sb.storage.from(STATUS_BUCKET).createSignedUrl(path,secs||3600); return (data&&data.signedUrl)||null; }catch(e){ return null; } }
 let stCamStream=null, stCamFacing='user';
 function stStopCam(){ try{ if(stCamStream){ stCamStream.getTracks().forEach(function(t){t.stop();}); stCamStream=null; } }catch(e){} }
-async function stStartCam(video,facing){
+async function stStartCam(video,facing,withAudio){
 stStopCam();
 try{
-var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing||'user'},audio:false});
+var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing||'user'},audio:!!withAudio});
 stCamStream=st; video.srcObject=st; video.play().catch(function(){});
 return true;
 }catch(e){
@@ -842,6 +842,10 @@ var sh=el('div','sheet');
 sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('صورة الحالة')+'</h4>'
 +'<div style="border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center;min-height:170px">'
 +'<video id="stCam" autoplay playsinline muted style="width:100%;max-height:50vh;object-fit:cover"></video></div>'
++'<div style="display:flex;gap:8px;margin:10px 0 0">'
++'<button id="camModePhoto" style="flex:1;border:0;border-radius:14px;padding:10px;font-family:inherit;font-weight:900;font-size:13.5px;background:var(--pink);color:#fff">'+tr('📷 صورة')+'</button>'
++'<button id="camModeVideo" style="flex:1;border:1px solid var(--line);border-radius:14px;padding:10px;font-family:inherit;font-weight:900;font-size:13.5px;background:var(--card,#fff);color:var(--ink)">'+tr('🎬 فيديو')+'</button>'
++'<span id="camTimer" style="display:none;align-self:center;font-weight:900;color:#E00050;font-size:13px">0:00</span></div>'
 +'<div style="display:flex;gap:8px;margin-top:10px">'
 +'<button id="camShot" style="flex:1;border:0;border-radius:16px;padding:14px;font-family:inherit;font-weight:900;font-size:16px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff">'+tr('صوّر')+'</button>'
 +'<button id="camFlip" style="border:1px solid var(--line);background:var(--card,#fff);border-radius:16px;padding:14px 16px;font-family:inherit;font-weight:800;font-size:16px;color:var(--ink)">\ud83d\udd04</button>'
@@ -850,7 +854,7 @@ sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink
 +'<button id="camClose" style="width:100%;margin-top:8px;border:0;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;font-size:14px;padding:10px">'+tr('إغلاق')+'</button></div>';
 document.body.appendChild(sh);
 var video=sh.querySelector('#stCam');
-function closeIt(){ stStopCam(); sh.remove(); }
+function closeIt(){ try{ if(rec && rec.state!=='inactive'){ rec.onstop=null; rec.stop(); } }catch(e){} clearInterval(recIv); clearTimeout(recMax); stStopCam(); sh.remove(); }
 sh.onclick=function(e){ if(e.target===sh) closeIt(); };
 sh.querySelector('#camClose').onclick=closeIt;
 sh.querySelector('#camFile').onclick=function(){ closeIt(); var i=document.getElementById('stPhotoInput'); if(i) i.click(); };
@@ -859,10 +863,55 @@ stCamFacing = (stCamFacing==='user')?'environment':'user';
 var ok=await stStartCam(video,stCamFacing);
 if(!ok) toast(tr('الكاميرا التانية مش متاحة'));
 };
-var ok=await stStartCam(video,stCamFacing);
+var ok=await stStartCam(video,stCamFacing,false);
 if(!ok){ toast(tr('الكاميرا مش متاحة — اختار صورة من معرضك'),3200); }
+var camMode='photo', rec=null, recChunks=[], recT0=0, recIv=null, recMax=null;
+var bP=sh.querySelector('#camModePhoto'), bV=sh.querySelector('#camModeVideo'), bS=sh.querySelector('#camShot'), tmr=sh.querySelector('#camTimer');
+function setMode(m){
+if(rec) return;
+camMode=m;
+bP.style.background = m==='photo' ? 'var(--pink)' : 'var(--card,#fff)';
+bP.style.color = m==='photo' ? '#fff' : 'var(--ink)';
+bP.style.border = m==='photo' ? '0' : '1px solid var(--line)';
+bV.style.background = m==='video' ? 'var(--pink)' : 'var(--card,#fff)';
+bV.style.color = m==='video' ? '#fff' : 'var(--ink)';
+bV.style.border = m==='video' ? '0' : '1px solid var(--line)';
+bS.textContent = m==='video' ? tr('سجّل') : tr('صوّر');
+stStartCam(video,stCamFacing,m==='video');
+}
+bP.onclick=function(){ setMode('photo'); };
+bV.onclick=function(){ setMode('video'); };
+function stopRec(){
+try{ if(rec && rec.state!=='inactive') rec.stop(); }catch(e){}
+clearInterval(recIv); recIv=null; clearTimeout(recMax); recMax=null;
+tmr.style.display='none'; bS.textContent=tr('سجّل'); bS.style.background='linear-gradient(95deg,var(--pink),var(--pink2))';
+}
+function startRec(){
+if(!stCamStream) return;
+var types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+var mt=''; for(var i=0;i<types.length;i++){ try{ if(window.MediaRecorder&&MediaRecorder.isTypeSupported(types[i])){ mt=types[i]; break; } }catch(e){} }
+try{ rec=new MediaRecorder(stCamStream, mt?{mimeType:mt}:undefined); }
+catch(e){ toast(tr('التسجيل مش متاح على الجهاز ده'),3000); return; }
+recChunks=[];
+rec.ondataavailable=function(e){ if(e.data&&e.data.size) recChunks.push(e.data); };
+rec.onstop=async function(){
+var type=(rec&&rec.mimeType)||mt||'video/webm';
+var blob=new Blob(recChunks,{type:type});
+rec=null;
+if(!blob.size){ toast(tr('التسجيل فاضي، جرّب تاني'),3000); return; }
+var ext=type.indexOf('mp4')>=0?'.mp4':'.webm';
+closeIt();
+await stPickVideo(new File([blob],'rec-'+Date.now()+ext,{type:type}));
+};
+rec.start();
+recT0=Date.now(); tmr.style.display='inline';
+bS.textContent=tr('إيقاف'); bS.style.background='#E00050';
+recIv=setInterval(function(){ var s2=Math.floor((Date.now()-recT0)/1000); tmr.textContent=Math.floor(s2/60)+':'+('0'+(s2%60)).slice(-2); },500);
+recMax=setTimeout(function(){ if(rec) stopRec(); },30000);
+}
 sh.querySelector('#camShot').onclick=async function(){
 if(!stCamStream){ closeIt(); var i2=document.getElementById('stPhotoInput'); if(i2) i2.click(); return; }
+if(camMode==='video'){ if(rec) stopRec(); else startRec(); return; }
 try{
 var vw=video.videoWidth||720, vh=video.videoHeight||1280;
 var maxw=1280, sc=Math.min(1,maxw/Math.max(vw,vh));
