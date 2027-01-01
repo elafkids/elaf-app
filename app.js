@@ -2389,6 +2389,7 @@ function audioUnlock(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudi
 let ringAC=null, ringTimer=null, ringOn=false;
 function startRingTone(){
 if(ringOn) return; ringOn=true;
+try{ if(window.AndroidRing&&window.AndroidRing.ring){ window.AndroidRing.ring(); return; } }catch(e){}
 try{ if(!ringAC) ringAC=new (window.AudioContext||window.webkitAudioContext)(); if(ringAC.state==='suspended') ringAC.resume(); }catch(e){ return; }
 const burst=()=>{
 try{
@@ -2410,6 +2411,7 @@ ringTimer=setInterval(function(){ if(ringOn) burst(); }, 3200);
 }
 function stopRingTone(){
 ringOn=false;
+try{ if(window.AndroidRing&&window.AndroidRing.stopRing) window.AndroidRing.stopRing(); }catch(e){}
 if(ringTimer){ clearInterval(ringTimer); ringTimer=null; }
 try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
 }
@@ -2811,6 +2813,18 @@ sh.querySelector('#mtJoinGo').onclick=function(){ sh.remove(); mtStart(id,title,
 function joinCallChannel(){
 if(!me)return;
 try{ if(window.AndroidRing&&me.id) window.AndroidRing.start(me.id); }catch(e){}
+try{
+if(window.AndroidRing&&window.AndroidRing.perm){
+var _p=JSON.parse(window.AndroidRing.perm()||'{}');
+if(_p.notif===false){
+try{ if(window.AndroidRing.askNotif) window.AndroidRing.askNotif(); }catch(e){}
+if(!window.__notifNudged){ window.__notifNudged=1;
+setTimeout(function(){ try{ toast('فعّل الإشعارات عشان المكالمات ترن على الجهاز',5000); }catch(e){} },2500);
+}
+}
+setTimeout(callPermSheet,4000);
+}
+}catch(e){}
 try{document.getElementById('diagRow').onclick=openDiag;}catch(e){}
 try{
 if(window.AndroidRing&&window.AndroidRing.fcm){
@@ -4656,11 +4670,42 @@ return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;margi
 +'</div>';
 }
 return '<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">'
-+'<div style="font-size:12px;font-weight:900;margin-bottom:2px">'+tr('أذونات الشاشة الكاملة')+'</div>'
++'<div style="font-size:12px;font-weight:900;margin-bottom:2px">'+tr('أذونات الرنين والشاشة الكاملة')+'</div>'
++row(p.notif!==false,tr('إشعارات التطبيق'),'notif')
 +row(p.overlay!==false,tr('الظهور فوق التطبيقات'),'overlay')
 +row(p.fullscreen!==false,tr('إشعارات ملء الشاشة'),'full')
 +'</div>';
 }catch(e){ return ''; }
+}
+function callPermSheet(){
+try{
+if(!(window.AndroidRing&&window.AndroidRing.perm)) return;
+if(window.__permSheetShown) return;
+var p=JSON.parse(window.AndroidRing.perm()||'{}');
+var need=[];
+if(p.notif===false) need.push(['notif',tr('إشعارات التطبيق')]);
+if(p.fullscreen===false) need.push(['full',tr('إشعارات ملء الشاشة')]);
+if(p.overlay===false) need.push(['overlay',tr('الظهور فوق التطبيقات')]);
+if(!need.length) return;
+window.__permSheetShown=1;
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+tr('عشان المكالمة ترن وتفتح شاشة كاملة')+'</h4>'
++'<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">'+tr('محتاجين إذن مرة واحدة بس من إعدادات الجهاز')+'</div>'
++need.map(function(n){return '<button data-p="'+n[0]+'" style="width:100%;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:14px;padding:13px;margin-bottom:8px;font-family:inherit;font-weight:900;font-size:13.5px;background:var(--pink-soft,#FFE6F0);color:var(--ink)"><span>'+esc(n[1])+'</span><span style="color:var(--pink)">'+tr('فتح الإعدادات')+'</span></button>';}).join('')
++'<button id="cpClose" style="width:100%;border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)">'+tr('بعدين')+'</button></div>';
+document.body.appendChild(sh); sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#cpClose').onclick=function(){ sh.remove(); };
+sh.querySelectorAll('[data-p]').forEach(function(b){
+b.onclick=function(){
+var k=b.getAttribute('data-p');
+try{
+if(k==='notif'&&window.AndroidRing.openNotif) window.AndroidRing.openNotif();
+else if(k==='full'&&window.AndroidRing.openFullScreen) window.AndroidRing.openFullScreen();
+else if(k==='overlay'&&window.AndroidRing.openOverlay) window.AndroidRing.openOverlay();
+}catch(e){}
+};
+});
+}catch(e){}
 }
 function openDiag(){
 var sh=el('div','sheet');
@@ -4669,7 +4714,7 @@ try{
 if(window.AndroidRing&&window.AndroidRing.diag){
 raw=window.AndroidRing.diag()||"";
 var o=JSON.parse(raw);
-var lbl={v:'نسخة التطبيق',svc:'حالة الخدمة',join:'الانضمام للقناة',reply:'رد السيرفر',events:'عدد الإشارات المستلمة',last:'آخر رسالة من السيرفر',callch:'قناة إشعار المكالمات',fcm:'طول توكن فايربيز'};
+var lbl={v:'نسخة التطبيق',svc:'حالة الخدمة',join:'الانضمام للقناة',reply:'رد السيرفر',events:'عدد الإشارات المستلمة',last:'آخر رسالة من السيرفر',callch:'قناة إشعار المكالمات',rvol:'صوت جرس المنبه',fcm:'طول توكن فايربيز'};
 pretty=Object.keys(lbl).map(function(k){ return '<div style="display:flex;gap:8px;font-size:12px;margin:3px 0"><b style="min-width:120px;color:var(--pink)">'+lbl[k]+'</b><span style="word-break:break-all;opacity:.85">'+esc(String(o[k]===undefined?'—':o[k]))+'</span></div>'; }).join('');
 }
 }catch(e){ pretty="خطأ في القراءة: "+e.message; }
@@ -4689,6 +4734,7 @@ var k=b.getAttribute('data-perm');
 try{
 if(k==='overlay'&&window.AndroidRing.openOverlay) window.AndroidRing.openOverlay();
 else if(k==='full'&&window.AndroidRing.openFullScreen) window.AndroidRing.openFullScreen();
+else if(k==='notif'&&window.AndroidRing.openNotif) window.AndroidRing.openNotif();
 }catch(e){}
 };
 });
