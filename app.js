@@ -90,7 +90,7 @@ startDeepRing(conv,from,kind,cid,c,q.get('answer')==='1');
 function startDeepRing(conv,from,kind,cid,c,wantAnswer){
 try{
 if(callState!=='idle') return;
-callPeer=from; callConv=conv; callId=cid||null; callKind=kind; callOffer=null; isCaller=false;
+callPeer=from; callConv=conv; callId=cid||null; callKind=kind; callOffer=null; isCaller=false; appliedAnswer=false; iceSeen=0; iceQueue=[];
 callPeerInfo=c?{name:c.peer_name,emoji:c.peer_emoji,color:c.peer_color}:{name:'إيلاف'};
 callState='incoming'; drawCall('incoming'); startRingTone(); startCallPoll();
 pendingAccept=!!wantAnswer;
@@ -2551,7 +2551,7 @@ if(callTrace.length>40)callTrace.shift();
 try{ if(sb&&me) sb.rpc('call_trace',{p_call:(callId||window.__urlCallId||null),p_line:line}).then(function(){}).catch(function(){}); }catch(_){}
 }catch(e){}
 }
-let callOfferIv=null,callOfferTries=0,pendingAccept=false,remoteLive=false,callPollIv=null,appliedAnswer=false;
+let callOfferIv=null,callOfferTries=0,pendingAccept=false,remoteLive=false,callPollIv=null,appliedAnswer=false,iceSeen=0,iceQueue=[];
 let callCh=null,callTx=null,callTxPeer=null,callTxState='none',callPc=null,callLocal=null,callPeer=null,callConv=null,callId=null,callState='idle',callKind='audio',callStart=0,callTimerIv=null,callRingT=null,callOffer=null,callPeerInfo=null,spkOn=true,preMuted=false,callReRingIv=null,callRingIv=null,isCaller=false,callDropT=null,callRetryDone=false,callChRetryT=null;
 let walkieOn=false, walkieQ=[], walkiePlaying=false, walkieAudio=null;
 function walkieKey(cid){ return 'elaf_walkie_'+cid; }
@@ -2951,8 +2951,17 @@ const c=r&&r.data; if(!c) return;
 if(!isCaller&&callState==='incoming'&&!callOffer&&c.offer&&c.offer.sdp){ callOffer=c.offer; ctrace('poll-offer','ok'); try{drawCall('incoming');}catch(e){} if(pendingAccept){pendingAccept=false;acceptCall();} }
 if(isCaller&&c.answer&&c.answer.sdp&&!appliedAnswer&&callPc){
 appliedAnswer=true; ctrace('poll-answer','got');
-try{ await callPc.setRemoteDescription(c.answer); if(callState==='calling'||callState==='connecting'){callState='connecting';drawCall('connecting');} }catch(e){ ctrace('poll-answer-fail',(e&&e.name)||'err'); }
+try{ await callPc.setRemoteDescription(c.answer); if(callState==='calling'||callState==='connecting'){callState='connecting';drawCall('connecting');} while(iceQueue.length){ try{ await callPc.addIceCandidate(iceQueue.shift()); }catch(e){} } }catch(e){ ctrace('poll-answer-fail',(e&&e.name)||'err'); }
 }
+try{
+const ir=await sb.rpc('call_ice_get',{p_call:callId,p_after:iceSeen});
+if(ir&&ir.data&&ir.data.length){
+for(const it of ir.data){ iceSeen=it.id;
+if(callPc&&callPc.remoteDescription){ try{ await callPc.addIceCandidate(it.c); }catch(e){} }
+else { iceQueue.push(it.c); }
+}
+}
+}catch(e){}
 if(c.state&&c.state!=='ringing'&&c.state!=='accepted'&&callState!=='idle'){
 ctrace('poll-end',c.state);
 finishCall(c.state==='declined'?'declined':'peer-ended');
@@ -3038,7 +3047,7 @@ acts.innerHTML=callBtnHTML(callKind);
 async function makePc(){
 callPc=new RTCPeerConnection(RTC_CFG);
 if(callLocal)callLocal.getTracks().forEach(t=>callPc.addTrack(t,callLocal));
-callPc.onicecandidate=(e)=>{if(e.candidate)sendSig('ice',{candidate:e.candidate});};
+callPc.onicecandidate=(e)=>{ if(!e.candidate) return; try{sendSig('ice',{candidate:e.candidate});}catch(_){} try{ if(callId) sb.rpc('call_ice_add',{p_call:callId,p_candidate:e.candidate}); }catch(_){} };
 callPc.ontrack=(e)=>{
 if(!e.streams||!e.streams[0])return;
 const st=e.streams[0];
@@ -3097,7 +3106,7 @@ if(sc&&sc.error){ toast(sc.error.message,3500); return; }
 if(sc&&sc.data) callId=sc.data;
 }catch(e){ toast(tr('المكالمة مش متاحة دلوقتي'),3000); return; }
 callPeerInfo={name:current.peer_name,emoji:current.peer_emoji,color:current.peer_color};
-callState='calling';drawCall('calling');isCaller=true;callRetryDone=false;appliedAnswer=false;startCallPoll();ctrace('start',callKind+' '+String(callId||'').slice(0,8));
+callState='calling';drawCall('calling');isCaller=true;callRetryDone=false;appliedAnswer=false;iceSeen=0;iceQueue=[];startCallPoll();ctrace('start',callKind+' '+String(callId||'').slice(0,8));
 startRingTone();
 ringPush();
 clearInterval(callReRingIv);
@@ -3364,6 +3373,7 @@ openChat(c);
 }
 await makePc();
 await callPc.setRemoteDescription(callOffer);
+while(iceQueue.length){ try{ await callPc.addIceCandidate(iceQueue.shift()); }catch(e){} }
 const ans=await callPc.createAnswer();await callPc.setLocalDescription(ans);
 await openTx(callPeer);
 ctrace('answer-rpc','tx='+(callTx&&callTx.state));
