@@ -4281,17 +4281,39 @@ d.appendChild(img); g.appendChild(d);
 });
 }catch(e){ toast(String(e.message||e),3500); }
 }
+async function openModLog(cid){
+var sh=el('div','sheet');
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>📜 '+tr('سجل الإجراءات')+'</h4><div id="mlBody" style="font-size:13px;color:var(--muted)">'+tr('بنحمّل...')+'</div>'
++'<button id="mlClose" style="width:100%;margin-top:10px;border:0;background:#F5F5FA;border-radius:16px;padding:14px;font-family:inherit;font-size:15px;font-weight:800;color:var(--ink)">'+tr('إغلاق')+'</button></div>';
+document.body.appendChild(sh);
+sh.onclick=function(e){ if(e.target===sh) sh.remove(); };
+sh.querySelector('#mlClose').onclick=function(){ sh.remove(); };
+var box=sh.querySelector('#mlBody');
+try{
+var r=await sb.rpc('mod_log_list',{p_conv:cid});
+if(r.error){ box.innerHTML='<div style="color:#C2175B">'+esc(r.error.message)+'</div>'; return; }
+var rows=r.data||[];
+if(!rows.length){ box.innerHTML='<div style="padding:10px 0">'+tr('مفيش إجراءات لسه')+'</div>'; return; }
+box.innerHTML=rows.map(function(x){
+var lbl=x.action==='welcome'?tr('غيّر رسالة الترحيب'):(x.action==='admins_only'?(x.detail==='on'?tr('فعّل المشرفين فقط'):tr('قفّل المشرفين فقط')):(x.action==='member_removed'?tr('عضو خرج أو اتشال'):x.action));
+var when=''; try{ when=new Date(x.created_at).toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){}
+return '<div style="padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink)"><div style="font-weight:800;font-size:13px">'+esc(lbl)+'</div>'
++'<div style="font-size:11.5px;opacity:.7">'+esc(String(x.actor_name||'—'))+' · '+esc(when)+'</div></div>';
+}).join('');
+}catch(e){ box.innerHTML='<div style="color:#C2175B">'+esc(String(e.message||e))+'</div>'; }
+}
 async function openGroupInfo(){
 if(!current||!current.is_group)return;
 var r=await sb.rpc('group_members',{p_conv:current.conversation_id});
 var mem=r.data||[];var mineRow=mem.filter(function(x){return x.user_id===me.id;})[0]||{};var isAdmin=mineRow.role==='admin';
 var sh=el('div','sheet');
-sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+(isAdmin?'<button id="giWelcome" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">👋 '+tr('رسالة الترحيب')+'</button><button id="giAdminsOnly" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔒 '+tr('المشرفين فقط')+'</button>':'')+'<button id="giAlbum" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🖼 '+tr('ألبوم الصور')+'</button>'+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
+sh.innerHTML='<div class="body" style="background:var(--bg,#fff);color:var(--ink)"><h4>'+esc(current.peer_name||'')+'</h4><div style="display:flex;align-items:center;gap:10px;margin:2px 0 10px"><div style="width:58px;height:58px">'+avaHTML({avatar_emoji:current.avatar_url||'👥',avatar_color:'#EC1B6E'},'av')+'</div><div style="flex:1;font-size:12px;color:var(--muted)">'+mem.length+' '+tr('أعضاء')+'</div></div>'+(isAdmin?'<button id="giPhoto" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">🖼 '+tr('تغيير صورة المجموعة')+'</button><button id="giRename" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">✏️ '+tr('تغيير اسم المجموعة')+'</button>':'')+'<button id="giWall" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🎨 '+tr('خلفية المحادثة')+'</button>'+(isAdmin?'<button id="giWelcome" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">👋 '+tr('رسالة الترحيب')+'</button><button id="giAdminsOnly" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔒 '+tr('المشرفين فقط')+'</button>':'')+'<button id="giAlbum" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🖼 '+tr('ألبوم الصور')+'</button>'+(isAdmin?'<button id="giLog" style="width:100%;margin-bottom:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">📜 '+tr('سجل الإجراءات')+'</button>':'')+ '<div id="giList" style="max-height:42vh;overflow:auto;background:transparent"></div>'+
 (isAdmin?'<button id="giAdd" style="width:100%;margin-top:10px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:var(--pink-soft);color:var(--pink)">＋ '+tr('إضافة أعضاء')+'</button>':'')+
 (isAdmin?'<button id="giInvite" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#F5F5FA;color:var(--ink)">🔗 '+tr('رابط دعوة')+'</button>':'')+'<button id="giLeave" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:15px;background:#FDE7EF;color:#C2175B">'+tr('خروج من المجموعة')+'</button></div>';
 document.body.appendChild(sh);sh.onclick=function(e){if(e.target===sh)sh.remove();};
 var giW=sh.querySelector('#giWall'); if(giW) giW.onclick=function(){ sh.remove(); openWallpaperPicker(); };
 var giA=sh.querySelector('#giAlbum'); if(giA) giA.onclick=function(){ sh.remove(); openAlbum(current.conversation_id); };
+var giL=sh.querySelector('#giLog'); if(giL) giL.onclick=function(){ openModLog(current.conversation_id); };
 var giWl=sh.querySelector('#giWelcome'); if(giWl) giWl.onclick=async function(){
 var cid=current.conversation_id;
 var v=await askText(tr('رسالة الترحيب'), '', tr('حفظ'));
