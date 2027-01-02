@@ -451,6 +451,11 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <button class="subitem" data-subk="charity">➕ ابعت للإدارة</button>
     </div>
     <div class="card">
+      <div class="section-title">⚠️ بلّغ عن مشكلة</div>
+      <div class="hint" style="margin:-2px 0 8px">كسر ماسورة، عمود نور، قمامة، طريق بايظ — ابعت صورة ومكان المشكلة، والبلاغ يوصل للإدارة.</div>
+      <button class="subitem" data-subk="report">➕ ابعت بلاغ للإدارة</button>
+    </div>
+    <div class="card">
       <div class="section-title">شارك مع البلد</div>
       <div class="svc" id="subOpen" style="cursor:pointer"><svg class="ic3d" viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="9" fill="url(#gGold)"/><path d="M11 15l9 6 9-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="13" width="18" height="14" rx="3" stroke="#fff" stroke-width="2.6" fill="none"/></svg><div class="num">ابعت خبر للإدارة<small>يوصل للمراجعة قبل النشر</small></div></div>
     </div>
@@ -664,10 +669,17 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <button class="chip" data-k="agri">زراعة</button>
       <button class="chip" data-k="sport">رياضة</button>
       <button class="chip" data-k="charity">أهل الخير</button>
+      <button class="chip" data-k="report">⚠️ بلاغ</button>
     </div>
     <input id="subTitle" class="fld" placeholder="العنوان" maxlength="120">
     <textarea id="subBody" class="fld" rows="4" placeholder="التفاصيل (اختياري)"></textarea>
     <input id="subContact" class="fld" placeholder="اسمك أو رقمك (اختياري)">
+    <div id="subReportBox" hidden>
+      <label class="fld imgpick" for="subPhoto">📷 صورة للمشكلة (اختياري)<input type="file" id="subPhoto" accept="image/*" hidden></label>
+      <div id="subPhotoPrev" class="pimg" style="margin:6px 0"></div>
+      <button class="btn btn-ghost" id="subGeo" style="margin:0 0 8px">📍 حدد موقعي</button>
+      <div class="hint" id="subGeoNote">لو حددت موقعك هيتبعت مع البلاغ.</div>
+    </div>
     <button class="btn btn-green" id="subSend">ابعت للإدارة</button>
     <div class="hint">الخبر ما بينشرش على طول — الإدارة بتراجعه الأول.</div>
   </div>
@@ -1569,13 +1581,53 @@ if(el('subMask')) el('subMask').onclick=subHide;
 document.querySelectorAll('#subKinds .chip').forEach(function(b){
   b.onclick=function(){ subKind=b.dataset.k; document.querySelectorAll('#subKinds .chip').forEach(function(x){ x.classList.toggle('on',x===b); }); };
 });
+
+/* ===== البلاغات: صورة + موقع ===== */
+let subPhotoData='', subLat=null, subLng=null;
+function subReportUI(){
+  const box=el('subReportBox');
+  if(box) box.hidden = (subKind!=='report');
+}
+const _subChipHandler=function(b){
+  b.onclick=function(){
+    subKind=b.dataset.k;
+    document.querySelectorAll('#subKinds .chip').forEach(function(x){ x.classList.toggle('on',x===b); });
+    subReportUI();
+    const t=el('subTitle');
+    if(t) t.placeholder = subKind==='report' ? 'عنوان المشكلة (مثال: كسر ماسورة مياه)' : (['market','lost','job'].indexOf(subKind)>=0 ? 'عنوان الإعلان' : 'العنوان');
+  };
+};
+document.querySelectorAll('#subKinds .chip').forEach(_subChipHandler);
+if(el('subPhoto')) el('subPhoto').addEventListener('change', async function(){
+  const f=(this.files||[])[0]; this.value='';
+  if(!f) return;
+  try{
+    const bmp=await createImageBitmap(f);
+    const max=900, r=Math.min(1, max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bmp.width*r); c.height=Math.round(bmp.height*r);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    subPhotoData=c.toDataURL('image/jpeg',0.7);
+    const prev=el('subPhotoPrev');
+    if(prev) prev.innerHTML='<img src="'+subPhotoData+'" alt="">';
+  }catch(e){ toast('الصورة ما اتقريتش'); }
+});
+if(el('subGeo')) el('subGeo').onclick=function(){
+  const note=el('subGeoNote');
+  if(!navigator.geolocation){ if(note) note.textContent='الجهاز ده مش بيدعم تحديد الموقع.'; return; }
+  if(note) note.textContent='بحدد الموقع…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    subLat=pos.coords.latitude; subLng=pos.coords.longitude;
+    if(note) note.textContent='تم تحديد الموقع ✅ (دقة ~'+Math.round(pos.coords.accuracy)+' م)';
+  }, function(){ if(note) note.textContent='مش قادر أحدد الموقع — اكتب وصف المكان في التفاصيل.'; }, {enableHighAccuracy:true, timeout:12000});
+};
+
 async function subSendFn(){
   const t=(el('subTitle').value||'').trim(), b=(el('subBody').value||'').trim(), c=(el('subContact').value||'').trim();
   if(t.length<4){ toast('اكتب عنوان الخبر'); return; }
   const btn=el('subSend'); btn.disabled=true; btn.textContent='بيبعت…';
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/vb_subs',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,Prefer:'return=minimal'},body:JSON.stringify({kind:subKind,title:t,body:b,contact:c})});
-    if(r.ok){ subHide(); el('subTitle').value=''; el('subBody').value=''; el('subContact').value=''; toast('وصل للإدارة، شكرًا ✅'); }
+    const r=await fetch(SUPABASE_URL+'/rest/v1/vb_subs',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,Prefer:'return=minimal'},body:JSON.stringify({kind:subKind,title:t,body:b,contact:c,photo:(subKind==='report'&&subPhotoData)?subPhotoData:null,lat:(subKind==='report')?subLat:null,lng:(subKind==='report')?subLng:null})});
+    if(r.ok){ subHide(); el('subTitle').value=''; el('subBody').value=''; el('subContact').value=''; subPhotoData=''; subLat=null; subLng=null; const pv=el('subPhotoPrev'); if(pv) pv.innerHTML=''; const gn=el('subGeoNote'); if(gn) gn.textContent='لو حددت موقعك هيتبعت مع البلاغ.'; toast('وصل للإدارة، شكرًا ✅'); }
     else toast('مش قادر أبعت دلوقتي، جرب تاني');
   }catch(e){ toast('مش قادر أبعت دلوقتي، جرب تاني'); }
   btn.disabled=false; btn.textContent='ابعت للإدارة';
@@ -1592,11 +1644,13 @@ async function loadSubs(){
     if(!Array.isArray(j)){ box.innerHTML='<p class="hint">مش قادر أجيب الطلبات.</p>'; return; }
     if(!j.length){ box.innerHTML='<p class="hint">مفيش طلبات جديدة.</p>'; return; }
     box.innerHTML=j.map(function(s){
-      const ITL={market:['سوق','b-news'],lost:['مفقودات','b-alert'],job:['وظيفة','b-event'],edu:['تعليم','b-news'],agri:['زراعة','b-alert'],sport:['رياضة','b-event'],charity:['أهل الخير','b-news']};
+      const ITL={market:['سوق','b-news'],lost:['مفقودات','b-alert'],job:['وظيفة','b-event'],edu:['تعليم','b-news'],agri:['زراعة','b-alert'],sport:['رياضة','b-event'],charity:['أهل الخير','b-news'],report:['بلاغ','b-urgent']};
       const k=KIND[s.kind]||ITL[s.kind]||KIND.news;
       return '<div class="card" style="margin:8px 0"><span class="badge '+k[1]+'">'+k[0]+'</span><h3>'+esc(s.title)+'</h3>'
         +(s.body?'<p>'+esc(s.body).replace(/\n/g,'<br>')+'</p>':'')
+        +(s.photo?'<div class="pimg"><img src="'+esc(s.photo)+'" alt=""></div>':'')
         +(s.contact?'<div class="meta"><span>📞 '+esc(s.contact)+'</span></div>':'')
+        +((s.lat&&s.lng)?'<div class="meta"><a href="https://www.google.com/maps?q='+s.lat+','+s.lng+'" target="_blank" rel="noopener">📍 موقع المشكلة على الخريطة</a></div>':'')
         +'<div class="acts"><button data-subpub="'+esc(s.id)+'">انشر</button><button data-subdel="'+esc(s.id)+'">رفض</button></div></div>';
     }).join('');
     box.querySelectorAll('[data-subpub]').forEach(function(b){ b.onclick=function(){ subAct(b.dataset.subpub,'publish',j); }; });
