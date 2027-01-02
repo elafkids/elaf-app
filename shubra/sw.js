@@ -13,7 +13,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   let url; try { url = new URL(req.url); } catch (_) { return; }
   if (url.origin !== location.origin) return;
-  if (!url.pathname.startsWith('/shubra/')) return;
+  const BASE = new URL('./', self.location).pathname;
+  if (!url.pathname.startsWith(BASE)) return;
   if (/\.apk$/i.test(url.pathname)) return;
   e.respondWith(
     fetch(req).then((res) => {
