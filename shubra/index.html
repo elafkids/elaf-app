@@ -1011,7 +1011,7 @@ if(el('swWebPush')) el('swWebPush').onclick=async function(){
   toast(r.msg);
   wpState();
 };
-if('serviceWorker' in navigator && 'Notification' in window && Notification.permission==='granted'){ wpState(); }
+try{ wpState(); }catch(e){}
 
 
 
