@@ -1200,15 +1200,17 @@ if(el('codeSave')) el('codeSave').onclick=async function(){
 };
 
 /* ===== ربط أزرار لوحة الإدارة ===== */
-el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); renderDirAdmin(); renderItemsAdmin(); if(el('adminStep2') && !el('adminStep2').hidden) admGo('home'); };
-el('adminClose').onclick=adminClose;
-el('adminMask').onclick=adminClose;
-el('adminGo').onclick=adminCheck;
-el('adminPublish').onclick=adminPublish;
-el('adminCancelEdit').onclick=cancelEdit;
-el('adminOut').onclick=function(){ adminCode=''; adminToken=''; try{sessionStorage.removeItem('vb_admin');sessionStorage.removeItem('vb_dev');}catch(e){} adminClose(); };
-if(el('adminOut2')) el('adminOut2').onclick=el('adminOut').onclick;
-el('adminCode').addEventListener('keydown',function(e){ if(e.key==='Enter') adminCheck(); });
+function on(id,ev,fn){ const n=el(id); if(n) n.addEventListener(ev,fn); else console.warn('missing #'+id); }
+function click(id,fn){ const n=el(id); if(n) n.onclick=fn; else console.warn('missing #'+id); }
+click('adminBtn',function(){ adminOpen(); renderAdminList(); renderDirAdmin(); renderItemsAdmin(); if(el('adminStep2') && !el('adminStep2').hidden) admGo('home'); });
+click('adminClose',adminClose);
+click('adminMask',adminClose);
+click('adminGo',adminCheck);
+click('adminPublish',adminPublish);
+click('adminCancelEdit',cancelEdit);
+click('adminOut',function(){ adminCode=''; adminToken=''; try{sessionStorage.removeItem('vb_admin');sessionStorage.removeItem('vb_dev');}catch(e){} adminClose(); });
+click('adminOut2',function(){ adminCode=''; adminToken=''; try{sessionStorage.removeItem('vb_admin');sessionStorage.removeItem('vb_dev');}catch(e){} adminClose(); });
+on('adminCode','keydown',function(e){ if(e.key==='Enter') adminCheck(); });
 document.querySelectorAll('#adminKinds .chip').forEach(function(c){ c.onclick=function(){ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(function(x){ x.classList.toggle('on',x===c); }); }; });
 
 /* ===== بحث ومفضلة ===== */
