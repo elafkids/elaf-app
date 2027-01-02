@@ -221,6 +221,19 @@ html[data-theme="dark"] .fsbtns button{background:#16261F;border-color:#233830;c
 .hero img{display:block;width:100%;height:auto;max-height:230px;object-fit:cover}
 .view-anim{animation:fadein .22s ease-out}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== بحث + مفضلة + مشاركة ===== */
+.searchbar{display:flex;gap:8px;margin:0 0 10px}
+.searchbar input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-family:inherit;font-size:14px;color:var(--ink)}
+.searchbar .fav-toggle{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:0 14px;font-family:inherit;font-weight:900;font-size:12.5px;white-space:nowrap}
+.searchbar .fav-toggle.on{background:var(--green);color:#fff;border-color:var(--green)}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.acts button{border:0;background:#EEF3F0;color:var(--green2);border-radius:10px;padding:7px 11px;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+.acts button.on{background:var(--gold);color:#3A2C00}
+html[data-theme="dark"] .acts button{background:#1B2E27;color:#9FE3C9}
+html[data-theme="dark"] .acts button.on{background:var(--gold);color:#3A2C00}
+html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav-toggle{background:#12211C;border-color:#233830;color:#E8F1EC}
+.post-hl{outline:3px solid var(--gold);outline-offset:2px;transition:outline .3s}
 </style>
 </head>
 <body>
@@ -263,6 +276,10 @@ html[data-theme="dark"] .fsbtns button{background:#16261F;border-color:#233830;c
         <svg viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="24" rx="6" fill="#0E7C5A"/><rect x="10" y="13" width="12" height="3.4" rx="1.7" fill="#fff"/><rect x="10" y="19" width="20" height="3.4" rx="1.7" fill="#DCEAE4"/><rect x="10" y="25" width="16" height="3.4" rx="1.7" fill="#DCEAE4"/><circle cx="30" cy="14" r="3" fill="#C9A227"/></svg>
         أخبار أجا والدقهلية
       </button>
+    </div>
+    <div class="searchbar" id="searchBar">
+      <input id="q" type="search" placeholder="دوّر في أخبار البلد…" autocomplete="off">
+      <button class="fav-toggle" id="favBtn" aria-label="المحفوظات">⭐ محفوظاتي</button>
     </div>
     <div id="feed"><div class="skel"></div><div class="skel" style="margin-top:10px"></div></div>
     <div class="ext" id="extBox" hidden style="margin-top:0">
@@ -458,6 +475,16 @@ const SUPABASE_URL='https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const FB_GROUP='https://www.facebook.com/share/g/1CqXD1i83u/?mibextid=wwXIfr';
 let posts=[], filter='all', loadFailed=false;
+let q='', favOnly=false;
+let favs=[];
+try{ favs=JSON.parse(localStorage.getItem('vb_favs')||'[]'); if(!Array.isArray(favs)) favs=[]; }catch(e){ favs=[]; }
+function isFav(id){ return favs.indexOf(String(id))>=0; }
+function toggleFav(id){
+  id=String(id);
+  if(isFav(id)) favs=favs.filter(x=>String(x)!==id); else favs.push(id);
+  try{ localStorage.setItem('vb_favs',JSON.stringify(favs)); }catch(e){}
+  render();
+}
 
 const el=(id)=>document.getElementById(id);
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -484,7 +511,13 @@ async function load(){
 }
 function render(){
   const box=el('feed');
-  const list=posts.filter(p=>filter==='all'||p.kind===filter);
+  const qq=q.trim().toLowerCase();
+  const list=posts.filter(p=>{
+    if(filter!=='all' && p.kind!==filter) return false;
+    if(favOnly && !isFav(p.id)) return false;
+    if(qq && ((p.title||'')+' '+(p.body||'')).toLowerCase().indexOf(qq)<0) return false;
+    return true;
+  });
   if(!list.length && loadFailed && !posts.length){
     box.innerHTML='<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:34px;margin-bottom:8px">📡</div><h3 style="font-size:16px">مش قادر أجيب الأخبار دلوقتي</h3><p style="color:#6B7C74">اتأكد من النت وجرب تاني.</p><div style="margin-top:12px"><button class="btn" id="retryBtn">جرب تاني</button></div></div>';
     const rb=el('retryBtn'); if(rb) rb.onclick=function(){ loadFailed=false; box.innerHTML='<div class="card" style="text-align:center;padding:22px"><p style="color:#6B7C74">بنجيب الأخبار…</p></div>'; load(); };
@@ -502,15 +535,60 @@ function render(){
   }
   box.innerHTML=list.map(p=>{
     const k=KIND[p.kind]||KIND.news;
-    return '<article class="card">'
+    return '<article class="card" id="p-'+esc(p.id)+'">'
       +(p.pinned?'<span class="pin">📌 مثبّت</span> ':'')
       +'<span class="badge '+k[1]+'">'+k[0]+'</span>'
       +'<h3>'+esc(p.title)+'</h3>'
       +(p.body?'<p>'+esc(p.body).replace(/\n/g,'<br>')+'</p>':'')
       +'<div class="meta"><span>🕒 '+when(p.created_at)+'</span></div>'
+      +'<div class="acts">'
+        +'<button data-act="wa" data-id="'+esc(p.id)+'">واتساب</button>'
+        +'<button data-act="fb" data-id="'+esc(p.id)+'">فيسبوك</button>'
+        +'<button data-act="copy" data-id="'+esc(p.id)+'">نسخ الرابط</button>'
+        +'<button data-act="fav" data-id="'+esc(p.id)+'" class="'+(isFav(p.id)?'on':'')+'">'+(isFav(p.id)?'⭐ محفوظ':'☆ حفظ')+'</button>'
+      +'</div>'
       +'</article>';
   }).join('');
+  bindPostActions();
 }
+function postLink(id){ return 'https://shubra-bahw.pages.dev/?post='+encodeURIComponent(id); }
+function postById(id){ return posts.find(p=>String(p.id)===String(id)); }
+function bindPostActions(){
+  const box=el('feed');
+  if(!box) return;
+  box.querySelectorAll('[data-act]').forEach(function(btn){
+    btn.onclick=function(){
+      const id=btn.dataset.id, p=postById(id), act=btn.dataset.act;
+      if(act==='fav'){ toggleFav(id); return; }
+      const link=postLink(id);
+      const text=(p?(p.title||''):'')+'\n'+link;
+      if(act==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank'); return; }
+      if(act==='fb'){ window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link),'_blank'); return; }
+      if(act==='copy'){
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(link); }
+          else { const t=document.createElement('textarea'); t.value=link; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+          toast('الرابط اتنسخ ✅');
+        }catch(e){ toast(link); }
+      }
+    };
+  });
+}
+/* رابط مباشر لخبر: ?post=<id> */
+function openFromLink(){
+  try{
+    const m=/[?&]post=([^&]+)/.exec(location.search);
+    if(!m) return;
+    const id=decodeURIComponent(m[1]);
+    filter='all'; q=''; favOnly=false;
+    document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));
+    render();
+    const card=el('p-'+id);
+    if(card){ card.scrollIntoView({block:'center'}); card.classList.add('post-hl'); }
+    else { toast('الخبر ده مش موجود أو اتمسح'); }
+  }catch(e){}
+}
+
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   filter=b.dataset.f;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
@@ -672,8 +750,13 @@ el('adminOut').onclick=function(){ adminCode=''; try{sessionStorage.removeItem('
 el('adminCode').addEventListener('keydown',function(e){ if(e.key==='Enter') adminCheck(); });
 document.querySelectorAll('#adminKinds .chip').forEach(function(c){ c.onclick=function(){ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(function(x){ x.classList.toggle('on',x===c); }); }; });
 
+/* ===== بحث ومفضلة ===== */
+el('q').addEventListener('input',function(){ q=this.value||''; render(); });
+el('favBtn').onclick=function(){ favOnly=!favOnly; el('favBtn').classList.toggle('on',favOnly); render(); };
+
 /* ===== تحميل المنشورات أول ما الصفحة تفتح + تحديث دوري ===== */
 load();
+setTimeout(openFromLink, 600);
 setInterval(function(){ try{ if(!document.hidden) load(); }catch(e){} }, 60000);
 document.addEventListener('visibilitychange', function(){ try{ if(!document.hidden) load(); }catch(e){} });
 window.addEventListener('focus', function(){ try{ load(); }catch(e){} });
@@ -774,6 +857,8 @@ let currentView='home';
 function updateChrome(){
   const tabs=el('tabs');
   if(tabs) tabs.style.display = (currentView==='home' && homeSec==='village') ? '' : 'none';
+  const sb=el('searchBar');
+  if(sb) sb.style.display = (currentView==='home' && homeSec==='village') ? '' : 'none';
   renderTicker();
 }
 applySet();
