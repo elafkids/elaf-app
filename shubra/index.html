@@ -991,8 +991,11 @@ el('notifyBtn').onclick=async function(){
   st.textContent = p==='granted' ? 'الإشعارات اتفعّلت ✅' : 'الإشعارات متقفلة — تقدر تفتحها من إعدادات المتصفح.';
 };
 /* ===== لوحة الإدارة ===== */
-let adminCode='';
+let adminCode='', adminToken='';
 try{ adminCode=sessionStorage.getItem('vb_admin')||''; }catch(e){}
+try{ adminToken=sessionStorage.getItem('vb_dev')||''; }catch(e){}
+function ah(){ const h={'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}; if(adminToken) h['x-vb-device']=adminToken; return h; }
+function adminReset(msg){ adminCode=''; adminToken=''; try{sessionStorage.removeItem('vb_admin');sessionStorage.removeItem('vb_dev');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; if(el('adminErr1')) el('adminErr1').textContent=msg||'الكود مش مقبول — ادخل تاني.'; }
 let adminKind='news';
 let editId=null;
 function toast(msg){
@@ -1011,9 +1014,10 @@ async function adminCheck(){
   if(!c){ el('adminErr1').textContent='اكتب الكود.'; return; }
   const b=el('adminGo'); b.disabled=true; b.textContent='بيتحقق…';
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_admin_check',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:c})});
-    const ok=await r.json();
-    if(ok===true){ adminCode=c; try{sessionStorage.setItem('vb_admin',c);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; admGo('home'); renderAdminList(); }
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_login',{method:'POST',headers:ah(),body:JSON.stringify({p_code:c})});
+    const j=await r.json();
+    if(j&&j.ok&&j.token){ adminCode=c; adminToken=j.token; try{sessionStorage.setItem('vb_admin',c);sessionStorage.setItem('vb_dev',j.token);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; admGo('home'); renderAdminList(); }
+    else if(j&&j.error==='locked'){ el('adminErr1').textContent='محاولات كتير — استنى ربع ساعة وجرب تاني.'; }
     else { el('adminErr1').textContent='الكود غلط.'; }
   }catch(e){ el('adminErr1').textContent='مش قادر أتحقق دلوقتي. جرّب تاني.'; }
   b.disabled=false; b.textContent='دخول';
@@ -1023,7 +1027,7 @@ async function adminCheck(){
 async function pushVillage(title, body, kind){
   try{
     const t = (kind==='urgent') ? ('عاجل: '+title) : title;
-    await fetch(SUPABASE_URL+'/functions/v1/vb-push',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({code:adminCode,title:t,body:body||(kind==='urgent'?'خبر عاجل من شبرا البهو':'خبر جديد من شبرا البهو')})});
+    await fetch(SUPABASE_URL+'/functions/v1/vb-push',{method:'POST',headers:ah(),body:JSON.stringify({code:adminCode,title:t,body:body||(kind==='urgent'?'خبر عاجل من شبرا البهو':'خبر جديد من شبرا البهو')})});
   }catch(e){}
 }
 
@@ -1073,7 +1077,7 @@ async function compressImg(file){
 }
 async function uploadImg(file){
   const b64=await compressImg(file); if(!b64) return null;
-  const r=await fetch(SUPABASE_URL+'/functions/v1/vb-upload',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({code:adminCode,filename:file.name||'img.jpg',ctype:'image/jpeg',data:b64})});
+  const r=await fetch(SUPABASE_URL+'/functions/v1/vb-upload',{method:'POST',headers:ah(),body:JSON.stringify({code:adminCode,filename:file.name||'img.jpg',ctype:'image/jpeg',data:b64})});
   const j=await r.json().catch(function(){ return null; });
   return (j&&j.ok)?j.url:null;
 }
@@ -1104,10 +1108,11 @@ function askDelete(id,row){
 }
 async function doDelete(id){
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_delete',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_id:id})});
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_delete',{method:'POST',headers:ah(),body:JSON.stringify({p_code:adminCode,p_id:id})});
     const j=await r.json();
     if(j&&j.ok){ toast('اتحذف ✅'); await load(); if(editId===id) cancelEdit(); renderAdminList(); }
-    else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
+    else if(j&&j.error==='bad_code'){ adminReset('الكود مش مقبول — ادخل تاني.'); }
+    else if(j&&j.error==='locked'){ el('adminErr2').textContent='محاولات كتير — استنى ربع ساعة وجرب تاني.'; }
     else { toast('مش قادر أحذف دلوقتي'); }
   }catch(e){ toast('مش قادر أحذف دلوقتي'); }
 }
@@ -1122,10 +1127,11 @@ async function adminPublish(){
   const base={p_code:adminCode,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked,p_source:(src||null),p_images:imgs};
   const payload=editId?Object.assign({p_id:editId},base):base;
   try{
-    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(payload)});
+    const r=await fetch(url,{method:'POST',headers:ah(),body:JSON.stringify(payload)});
     const j=await r.json();
     if(j&&j.ok){ const wasEdit=!!editId; cancelEdit(); toast(wasEdit?'اتحفظ التعديل ✅':'اتنشر ✅'); await load(); renderAdminList(); if(!wasEdit){ adminClose(); pushVillage(t,bd,adminKind); } }
-    else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
+    else if(j&&j.error==='bad_code'){ adminReset('الكود مش مقبول — ادخل تاني.'); }
+    else if(j&&j.error==='locked'){ el('adminErr2').textContent='محاولات كتير — استنى ربع ساعة وجرب تاني.'; }
     else { el('adminErr2').textContent='مش متاح دلوقتي.'; }
   }catch(e){ el('adminErr2').textContent='مش قادر أحفظ دلوقتي.'; }
   btn.disabled=false; btn.textContent=editId?'حفظ التعديل':(lbl||'نشر');
@@ -1171,7 +1177,7 @@ el('adminMask').onclick=adminClose;
 el('adminGo').onclick=adminCheck;
 el('adminPublish').onclick=adminPublish;
 el('adminCancelEdit').onclick=cancelEdit;
-el('adminOut').onclick=function(){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} adminClose(); };
+el('adminOut').onclick=function(){ adminCode=''; adminToken=''; try{sessionStorage.removeItem('vb_admin');sessionStorage.removeItem('vb_dev');}catch(e){} adminClose(); };
 if(el('adminOut2')) el('adminOut2').onclick=el('adminOut').onclick;
 el('adminCode').addEventListener('keydown',function(e){ if(e.key==='Enter') adminCheck(); });
 document.querySelectorAll('#adminKinds .chip').forEach(function(c){ c.onclick=function(){ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(function(x){ x.classList.toggle('on',x===c); }); }; });
@@ -1387,7 +1393,7 @@ async function dirAddFn(){
   if(nm.length<2){ el('dirErr').textContent='اكتب الاسم.'; return; }
   const b=el('dirAdd'); b.disabled=true; b.textContent='بيضيف…';
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_dir_add',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_cat:dirCat,p_name:nm,p_phone:(el('dirPhone').value||'').trim(),p_address:(el('dirAddr').value||'').trim()})});
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_dir_add',{method:'POST',headers:ah(),body:JSON.stringify({p_code:adminCode,p_cat:dirCat,p_name:nm,p_phone:(el('dirPhone').value||'').trim(),p_address:(el('dirAddr').value||'').trim()})});
     const j=await r.json();
     if(j&&j.ok){ el('dirErr').textContent=''; el('dirName').value=''; el('dirPhone').value=''; el('dirAddr').value=''; toast('اتضاف ✅'); await loadDir(); renderDirAdmin(); }
     else el('dirErr').textContent=(j&&j.error==='bad_code')?'الكود مش مقبول.':'مش قادر أضيف دلوقتي.';
@@ -1405,7 +1411,7 @@ function renderDirAdmin(){
   box.querySelectorAll('[data-deldir]').forEach(function(b){
     b.onclick=async function(){
       try{
-        await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_dir_del',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_id:b.dataset.deldir})});
+        await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_dir_del',{method:'POST',headers:ah(),body:JSON.stringify({p_code:adminCode,p_id:b.dataset.deldir})});
         toast('اتحذف'); await loadDir(); renderDirAdmin();
       }catch(e){ toast('حصلت مشكلة'); }
     };
@@ -1513,7 +1519,7 @@ async function itAddFn(){
   if(t.length<2){ el('itErr').textContent='اكتب العنوان.'; return; }
   const b=el('itAdd'); b.disabled=true; b.textContent='بيضيف…';
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_item_add',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_cat:itCat,p_title:t,p_body:(el('itBody').value||'').trim(),p_price:(el('itPrice').value||'').trim(),p_phone:(el('itPhone').value||'').trim()})});
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_item_add',{method:'POST',headers:ah(),body:JSON.stringify({p_code:adminCode,p_cat:itCat,p_title:t,p_body:(el('itBody').value||'').trim(),p_price:(el('itPrice').value||'').trim(),p_phone:(el('itPhone').value||'').trim()})});
     const j=await r.json();
     if(j&&j.ok){ el('itErr').textContent=''; el('itTitle').value=''; el('itBody').value=''; el('itPrice').value=''; el('itPhone').value=''; toast('اتضاف ✅'); await loadItems(); renderItemsAdmin(); }
     else el('itErr').textContent=(j&&j.error==='bad_code')?'الكود مش مقبول.':'مش قادر أضيف دلوقتي.';
@@ -1531,7 +1537,7 @@ function renderItemsAdmin(){
   box.querySelectorAll('[data-delit]').forEach(function(b){
     b.onclick=async function(){
       try{
-        await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_item_del',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_id:b.dataset.delit})});
+        await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_item_del',{method:'POST',headers:ah(),body:JSON.stringify({p_code:adminCode,p_id:b.dataset.delit})});
         toast('اتحذف'); await loadItems(); renderItemsAdmin();
       }catch(e){ toast('حصلت مشكلة'); }
     };
@@ -1768,7 +1774,7 @@ async function loadSubs(){
   const box=el('admSubsBox'); if(!box) return;
   box.innerHTML='<p class="hint">بنجيب الطلبات…</p>';
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_subs_list',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode})});
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_subs_list',{method:'POST',headers:ah(),body:JSON.stringify({p_code:adminCode})});
     const j=await r.json();
     if(!Array.isArray(j)){ box.innerHTML='<p class="hint">مش قادر أجيب الطلبات.</p>'; return; }
     if(!j.length){ box.innerHTML='<p class="hint">مفيش طلبات جديدة.</p>'; return; }
