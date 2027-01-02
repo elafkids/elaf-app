@@ -437,6 +437,17 @@ function setHomeSec(v){
 }
 document.querySelectorAll('#segHome button').forEach(b=>b.onclick=()=>setHomeSec(b.dataset.s));
 
+/* ===== ربط أزرار لوحة الإدارة ===== */
+el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); };
+el('adminClose').onclick=adminClose;
+el('adminMask').onclick=adminClose;
+el('adminGo').onclick=adminCheck;
+el('adminPublish').onclick=adminPublish;
+el('adminCancelEdit').onclick=cancelEdit;
+el('adminOut').onclick=function(){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} adminClose(); };
+el('adminCode').addEventListener('keydown',function(e){ if(e.key==='Enter') adminCheck(); });
+document.querySelectorAll('#adminKinds .chip').forEach(function(c){ c.onclick=function(){ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(function(x){ x.classList.toggle('on',x===c); }); }; });
+
 /* ===== أخبار عامة ===== */
 async function loadExtNews(){
   const box=el('extBox'), list=el('extList');
