@@ -983,8 +983,8 @@ async function wpSubscribe(){
 async function wpState(){
   const sw=el('swWebPush'), sub=el('wpSub'), row=el('webPushRow');
   if(!row) return;
-  if(!wpSupported()){ row.hidden=true; return; }
-  row.hidden=false;
+  if(!wpSupported()){ row.style.display='none'; return; }
+  row.style.display='';
   let on=false;
   try{
     if('serviceWorker' in navigator){
