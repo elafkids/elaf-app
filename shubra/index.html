@@ -171,6 +171,56 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 .sb-window{aspect-ratio:2.35}
 .sb-window::after{content:"";position:absolute;top:50%;left:51.5%;width:28%;height:22%;border:2px solid #9c3b22;border-radius:50%;transform:translate(-50%,-50%) rotate(-3deg);box-shadow:0 0 0 1px #fffb}
 .sb-story .sb-events p,.sb-story .sb-memory{font-size:14px;line-height:1.95;text-wrap:pretty}
+
+/* ===== الوضع الليلي / حجم الخط / شريط العاجل / انتقالات ===== */
+html[data-theme="dark"]{--ink:#E8F1EC;--muted:#9AAFA6;--line:#233830;--bg:#0A1411;--card:#12211C}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] header{background:linear-gradient(135deg,#0E6B50,#07392B)}
+html[data-theme="dark"] .card{background:var(--card);border-color:var(--line)}
+html[data-theme="dark"] .card p{color:#C6D6CE}
+html[data-theme="dark"] nav{background:#0E1B17;border-top-color:#1E312A}
+html[data-theme="dark"] .sheet{background:#12211C;color:#E8F1EC}
+html[data-theme="dark"] .sheet .x{background:#1C2F28;color:#E8F1EC}
+html[data-theme="dark"] .fld{background:#0E1B17;border-color:#233830;color:#E8F1EC}
+html[data-theme="dark"] .chip{background:#16261F;border-color:#233830;color:#E8F1EC}
+html[data-theme="dark"] .btn-ghost{background:#1B2E27;color:#E8F1EC}
+html[data-theme="dark"] .notice{background:#241F0E;border-color:#4A3F16;color:#E8D9A0}
+html[data-theme="dark"] .skel{background:linear-gradient(90deg,#16261F,#1E312A,#16261F)}
+html[data-theme="dark"] .mini.e{background:#1B2E27;color:#9FE3C9}
+html[data-theme="dark"] .sb-coda{background:#14261F;color:#BFE6D6}
+html[data-theme="dark"] .ext-item{background:var(--card);border-color:var(--line)}
+html[data-theme="dark"] .adm-row{border-bottom-color:#1E312A}
+html[data-theme="dark"] .svc{border-bottom-color:#1E312A}
+html[data-theme="dark"] .seg button{background:#16261F;color:#C6D6CE}
+html[data-theme="dark"] .seg button.on{background:var(--green);color:#fff}
+html[data-theme="dark"] .group-hero{background:linear-gradient(140deg,#123C6B,#0B2A4D)}
+html[data-fs="lg"] body{zoom:1.1}
+html[data-fs="xl"] body{zoom:1.2}
+.gear{border:0;background:rgba(255,255,255,.16);color:#fff;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 38px;margin-inline-start:auto}
+.gear svg{width:22px;height:22px}
+.ticker{display:flex;align-items:center;gap:8px;margin-top:11px;background:rgba(255,255,255,.15);border-radius:12px;padding:7px 10px;overflow:hidden}
+.ticker[hidden]{display:none!important}
+.ticker .lbl{background:#fff;color:var(--green2);font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:999px;flex:0 0 auto}
+.ticker .track{flex:1;overflow:hidden;white-space:nowrap;direction:rtl}
+.ticker .track span{display:inline-block;padding-inline-start:12%;animation:mq 20s linear infinite;font-size:12.5px;font-weight:800}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 2px;border-bottom:1px solid var(--line)}
+.settings-row:last-of-type{border-bottom:0}
+.settings-row .lbl2{font-size:14px;font-weight:800}
+.settings-row .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.switch{position:relative;width:52px;height:30px;border-radius:999px;background:#D6E1DB;border:0;cursor:pointer;flex:0 0 52px;transition:background .18s}
+.switch.on{background:var(--green)}
+.switch:after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.switch.on:after{transform:translateX(-22px)}
+html[data-theme="dark"] .switch{background:#2A3F36}
+.fsbtns{display:flex;gap:6px}
+.fsbtns button{border:1px solid var(--line);background:#F8FAF9;color:var(--ink);border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer}
+.fsbtns button.on{background:var(--green);color:#fff;border-color:var(--green)}
+html[data-theme="dark"] .fsbtns button{background:#16261F;border-color:#233830;color:#E8F1EC}
+.hero{border-radius:18px;overflow:hidden;margin:0 0 12px;border:1px solid var(--line);background:#E9F2EE}
+.hero img{display:block;width:100%;height:auto;max-height:230px;object-fit:cover}
+.view-anim{animation:fadein .22s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -190,6 +240,7 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
       <h1>شبرا البهو</h1>
       <p>مركز أجا · محافظة الدقهلية</p>
     </div>
+    <button class="gear" id="setBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="tabs" id="tabs">
     <button class="tab on" data-f="all">الكل</button>
@@ -197,10 +248,12 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
     <button class="tab" data-f="alert">تنبيهات</button>
     <button class="tab" data-f="event">مناسبات</button>
   </div>
+  <div class="ticker" id="ticker" hidden><span class="lbl">عاجل</span><div class="track"><span id="tickText"></span></div></div>
 </header>
 
 <main>
   <section id="view-home">
+    <div class="hero" id="heroWrap" hidden><img id="heroImg" alt="شبرا البهو" loading="lazy"></div>
     <div class="seg" id="segHome">
       <button class="on" data-s="village">
         <svg viewBox="0 0 40 40"><path d="M6 19.5 20 8l14 11.5" fill="none" stroke="#C9A227" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="18" width="21" height="15" rx="5" fill="#0E7C5A"/><rect x="16" y="23" width="8" height="10" rx="3" fill="#0A5C42" opacity=".55"/></svg>
@@ -373,6 +426,26 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 
 </main>
 
+<div id="setSheet" class="sheet-wrap" hidden>
+  <div class="sheet-mask" id="setMask"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="الإعدادات">
+    <div class="sheet-head"><h3>الإعدادات</h3><button class="x" id="setClose" aria-label="إغلاق">×</button></div>
+    <div class="settings-row">
+      <div><div class="lbl2">الوضع الليلي</div><div class="sub">ألوان مريحة للعين بالليل</div></div>
+      <button class="switch" id="swTheme" aria-label="الوضع الليلي"></button>
+    </div>
+    <div class="settings-row">
+      <div><div class="lbl2">حجم الخط</div><div class="sub">تكبير النص لكبار السن</div></div>
+      <div class="fsbtns"><button data-fs="md">أ</button><button data-fs="lg">أ+</button><button data-fs="xl">أ++</button></div>
+    </div>
+    <div class="settings-row">
+      <div><div class="lbl2">المؤثرات الصوتية</div><div class="sub">صوت عند الضغط على الأيقونات</div></div>
+      <button class="switch" id="swSound" aria-label="المؤثرات الصوتية"></button>
+    </div>
+    <div class="hint" style="margin-top:12px">الإعدادات بتتحفظ على الجهاز ده.</div>
+  </div>
+</div>
+
 <nav id="nav">
   <button class="on press" data-v="home"><span class="ic"><svg class="clay" viewBox="0 0 40 40"><path d="M6 19.5 20 8l14 11.5" fill="none" stroke="url(#gGold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="18" width="21" height="15" rx="5" fill="url(#gGreen)"/><rect x="16" y="23" width="8" height="10" rx="3" fill="#0A5C42" opacity=".55"/><ellipse cx="15" cy="21.5" rx="7" ry="3.2" fill="url(#spec)"/></svg></span>الرئيسية</button>
   <button data-v="services" class="press"><span class="ic"><svg class="clay" viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="9" fill="url(#gGreen)"/><path d="M15 13c1.2-.6 2.4.2 2.9 1.5l1 2.6c.4 1-.1 1.7-.9 2.3-.8.6-.9 1.2-.4 2.1.9 1.6 2 2.6 3.6 3.4.9.5 1.5.4 2.1-.4.6-.8 1.3-1.3 2.3-.9l2.6 1c1.3.5 2.1 1.7 1.5 2.9-.7 1.6-2.3 2.9-4.2 2.6-5.6-.9-10.1-5.4-11-11-.3-1.9 1-3.5 2.5-4.1z" fill="#FFFFFF"/><ellipse cx="13" cy="12" rx="7" ry="3.4" fill="url(#spec)"/></svg></span>الخدمات</button>
@@ -407,6 +480,7 @@ async function load(){
     loadFailed=!Array.isArray(j);
   }catch(e){ posts=[]; loadFailed=true; }
   render();
+  renderTicker();
 }
 function render(){
   const box=el('feed');
@@ -441,11 +515,18 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   filter=b.dataset.f;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   render();
+  renderTicker();
 });
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   const v=b.dataset.v;
+  currentView=v;
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['home','services','group','about'].forEach(n=>{ el('view-'+n).hidden = (n!==v); });
+  ['home','services','group','about'].forEach(n=>{
+    const sec=el('view-'+n);
+    sec.hidden = (n!==v);
+    if(n===v){ sec.classList.remove('view-anim'); void sec.offsetWidth; sec.classList.add('view-anim'); }
+  });
+  updateChrome();
   window.scrollTo(0,0);
 });
 // رابط مباشر للنبذة، ومعاينة محلية عند فتح الملف من الجهاز
@@ -573,9 +654,10 @@ let homeSec='village';
 function setHomeSec(v){
   homeSec=v;
   document.querySelectorAll('#segHome button').forEach(b=>b.classList.toggle('on',b.dataset.s===v));
-  const feed=el('feed'), tabs=el('tabs'), ext=el('extBox');
-  if(v==='aga'){ feed.hidden=true; tabs.style.display='none'; ext.hidden=false; if(!document.querySelectorAll('.ext-item').length) loadExtNews(); }
-  else { feed.hidden=false; tabs.style.display=''; ext.hidden=true; }
+  const feed=el('feed'), ext=el('extBox');
+  if(v==='aga'){ feed.hidden=true; ext.hidden=false; if(!document.querySelectorAll('.ext-item').length) loadExtNews(); }
+  else { feed.hidden=false; ext.hidden=true; }
+  updateChrome();
 }
 document.querySelectorAll('#segHome button').forEach(b=>b.onclick=()=>setHomeSec(b.dataset.s));
 
@@ -633,6 +715,68 @@ function pressFx(e){
 document.addEventListener('touchstart', unlockAudio, {passive:true, capture:true});
 document.addEventListener('pointerdown', pressFx, true);
 document.addEventListener('click', function(e){ if(!window.PointerEvent) pressFx(e); }, true);
+
+
+/* ===== الإعدادات: الوضع الليلي، حجم الخط، المؤثرات الصوتية ===== */
+const SET={theme:'light',fs:'md',snd:true};
+try{
+  const _s=JSON.parse(localStorage.getItem('vb_set')||'{}');
+  if(_s.theme==='dark') SET.theme='dark';
+  if(_s.fs==='lg'||_s.fs==='xl') SET.fs=_s.fs;
+  if(_s.snd===false) SET.snd=false;
+  if(localStorage.getItem('vb_snd')==='0') SET.snd=false;
+}catch(e){}
+function saveSet(){ try{ localStorage.setItem('vb_set',JSON.stringify(SET)); localStorage.setItem('vb_snd',SET.snd?'1':'0'); }catch(e){} }
+function applySet(){
+  try{
+    document.documentElement.setAttribute('data-theme',SET.theme);
+    document.documentElement.setAttribute('data-fs',SET.fs);
+  }catch(e){}
+  sndOn=SET.snd;
+  const sw=el('swTheme'), ss=el('swSound');
+  if(sw) sw.classList.toggle('on',SET.theme==='dark');
+  if(ss) ss.classList.toggle('on',!!SET.snd);
+  document.querySelectorAll('.fsbtns button').forEach(b=>b.classList.toggle('on',b.dataset.fs===SET.fs));
+  const m=document.querySelector('meta[name=theme-color]');
+  if(m) m.setAttribute('content', SET.theme==='dark'?'#0A1411':'#0E7C5A');
+}
+function setOpen(){ el('setSheet').hidden=false; document.body.style.overflow='hidden'; }
+function setCloseFn(){ el('setSheet').hidden=true; document.body.style.overflow=''; }
+el('setBtn').onclick=setOpen;
+el('setClose').onclick=setCloseFn;
+el('setMask').onclick=setCloseFn;
+el('swTheme').onclick=function(){ SET.theme=(SET.theme==='dark'?'light':'dark'); saveSet(); applySet(); };
+el('swSound').onclick=function(){ SET.snd=!SET.snd; saveSet(); applySet(); if(SET.snd) tick('tap'); };
+document.querySelectorAll('.fsbtns button').forEach(function(b){ b.onclick=function(){ SET.fs=b.dataset.fs; saveSet(); applySet(); }; });
+
+/* ===== صورة القرية البانورامية (بتظهر لو الملف موجود) ===== */
+(function loadHero(){
+  const w=el('heroWrap'), i=el('heroImg');
+  if(!w||!i) return;
+  i.onload=function(){ w.hidden=false; };
+  i.onerror=function(){ w.hidden=true; };
+  i.src='panorama.jpg';
+})();
+
+/* ===== شريط الأخبار العاجلة ===== */
+function renderTicker(){
+  const t=el('ticker'), tx=el('tickText');
+  if(!t||!tx) return;
+  const show = (typeof currentView==='undefined' || currentView==='home') && homeSec==='village';
+  const urgent=posts.filter(p=>p.kind==='alert');
+  const arr=(urgent.length?urgent:posts).slice(0,3).map(p=>p.title).filter(Boolean);
+  if(!show || !arr.length){ t.hidden=true; return; }
+  tx.textContent=arr.join('   •   ');
+  t.hidden=false;
+}
+/* ===== إظهار/إخفاء تصنيفات الأخبار حسب الصفحة ===== */
+let currentView='home';
+function updateChrome(){
+  const tabs=el('tabs');
+  if(tabs) tabs.style.display = (currentView==='home' && homeSec==='village') ? '' : 'none';
+  renderTicker();
+}
+applySet();
 
 /* ===== تسجيل توكن الإشعارات (من تطبيق الأندرويد) ===== */
 async function saveToken(tok){
