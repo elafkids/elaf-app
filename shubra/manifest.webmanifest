@@ -1,0 +1,19 @@
+{
+  "id": "/shubra/",
+  "name": "شبرا البهو",
+  "short_name": "شبرا البهو",
+  "description": "أخبار قرية شبرا البهو وخدماتها وصفحاتها الرسمية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/shubra/",
+  "scope": "/shubra/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E7C5A",
+  "theme_color": "#0E7C5A",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
