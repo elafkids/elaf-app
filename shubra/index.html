@@ -251,6 +251,11 @@ html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav
 .chips.wrap{flex-wrap:wrap}
 .chips.wrap .chip{flex:0 0 calc(33.333% - 6px)}
 .subitem{margin-top:10px;border:0;background:#F1F6F4;color:var(--green);font-family:inherit;font-weight:900;font-size:13px;padding:11px;border-radius:12px;width:100%;cursor:pointer}
+.asklog{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.amsg{max-width:88%;padding:10px 12px;border-radius:14px;font-size:13.5px;font-weight:700;line-height:1.6}
+.amsg.bot{background:#EEF3F0;color:#10231C;align-self:flex-start}
+.amsg.me{background:var(--green);color:#fff;align-self:flex-end}
+html[data-theme="dark"] .amsg.bot{background:#1C2F28;color:#E8F1EC}
 .dirlist{display:flex;flex-direction:column;gap:8px}
 .diritem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .diritem:last-child{border-bottom:0}
@@ -335,7 +340,7 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <button data-go="services"><span>🧩</span>الخدمات</button>
       <button data-go="prayer"><span>🕌</span>الصلاة</button>
       <button data-go="market"><span>🛒</span>السوق</button>
-      <button data-go="send"><span>✍️</span>ابعت خبر</button>
+      <button data-go="ask"><span>🤖</span>اسأل البلد</button>
     </div>
     <div class="card" id="prayerCard" hidden>
       <div class="section-title">🕌 مواقيت الصلاة · أجا</div>
@@ -653,6 +658,18 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
 
 </main>
 
+<div id="askSheet" class="sheet-wrap" hidden>
+  <div class="sheet-mask" id="askMask"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="اسأل عن البلد">
+    <div class="sheet-head"><h3>🤖 اسأل عن البلد</h3><button class="x" id="askClose" aria-label="إغلاق">×</button></div>
+    <div id="askLog" class="asklog"><div class="amsg bot">اسألني عن مواقيت الصلاة، أرقام الطوارئ، دكتور أو صيدلية أو صنايعي، آخر الأخبار، أو إزاي تروح أجا.</div></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <input id="askInput" class="fld" style="margin:0;flex:1" placeholder="اكتب سؤالك…">
+      <button class="btn btn-green" id="askSend" style="margin:0;width:auto;padding:0 18px">اسأل</button>
+    </div>
+    <div class="hint">بيرد من بيانات التطبيق نفسه (المواقيت، الأرقام، الدليل، الأخبار).</div>
+  </div>
+</div>
 <div id="subSheet" class="sheet-wrap" hidden>
   <div class="sheet-mask" id="subMask"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="ابعت خبر للإدارة">
@@ -1408,6 +1425,7 @@ document.querySelectorAll('.shortcuts button').forEach(function(b){
     else if(go==='prayer'){ const c=el('prayerCard'); if(c){ c.scrollIntoView({block:'center'}); c.classList.add('post-hl'); setTimeout(function(){ c.classList.remove('post-hl'); },1800); } }
     else if(go==='market'){ const n=document.querySelector('#nav button[data-v="services"]'); if(n) n.click(); setTimeout(function(){ const m=el('it-market'); if(m) m.scrollIntoView({block:'center'}); },250); }
     else if(go==='send'){ subShow('news'); }
+    else if(go==='ask'){ askShow(); }
   };
 });
 
@@ -1581,6 +1599,64 @@ if(el('subMask')) el('subMask').onclick=subHide;
 document.querySelectorAll('#subKinds .chip').forEach(function(b){
   b.onclick=function(){ subKind=b.dataset.k; document.querySelectorAll('#subKinds .chip').forEach(function(x){ x.classList.toggle('on',x===b); }); };
 });
+
+
+/* ===== مساعد البلد (من بيانات التطبيق، من غير أي خدمة مدفوعة) ===== */
+function askShow(){ const s=el('askSheet'); if(s){ s.hidden=false; document.body.style.overflow='hidden'; setTimeout(function(){ try{el('askInput').focus();}catch(e){} },200); } }
+function askHide(){ const s=el('askSheet'); if(s){ s.hidden=true; document.body.style.overflow=''; } }
+function askPush(who,text){
+  const log=el('askLog'); if(!log) return;
+  const d=document.createElement('div'); d.className='amsg '+(who==='me'?'me':'bot'); d.textContent=text;
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+function askAnswer(q){
+  const s=(q||'').trim().toLowerCase();
+  if(!s) return 'اكتب سؤالك.';
+  const has=function(){ for(let i=0;i<arguments.length;i++){ if(s.indexOf(arguments[i])>=0) return true; } return false; };
+  if(has('صلاة','مواقيت','فجر','ظهر','عصر','مغرب','عشا')){
+    if(!pTimes) return 'المواقيت بتتحمل من النت — افتح الرئيسية وجرب تاني بعد لحظة.';
+    const np=nextPrayer();
+    return 'مواقيت أجا النهارده: الفجر '+fmt12(pTimes.Fajr)+' · الظهر '+fmt12(pTimes.Dhuhr)+' · العصر '+fmt12(pTimes.Asr)+' · المغرب '+fmt12(pTimes.Maghrib)+' · العشاء '+fmt12(pTimes.Isha)
+      + (np? '\nالصلاة القادمة: '+np.label+' '+fmt12(pTimes[np.k]) : '');
+  }
+  if(has('اسعاف','إسعاف','شرطة','نجدة','مطافي','حريق','كهربا','مياه','غاز','طوارئ')){
+    return 'أرقام الطوارئ: الإسعاف ١٢٣ · الشرطة ١٢٢ · المطافئ ١٨٠ · كهرباء ١٢١ · مياه ١٢٥ · غاز ١٢٩.\n(موجودة كلها في صفحة الخدمات بزرار اتصال.)';
+  }
+  if(has('دكتور','طبيب','عيادة','صيدلية','سباك','كهربائي','نجار','صنايعي','مواصلات','موقف','أجرة')){
+    const cats=[];
+    if(has('دكتور','طبيب')) cats.push('doctor');
+    if(has('صيدلية')) cats.push('pharmacy');
+    if(has('عيادة')) cats.push('clinic');
+    if(has('مواصلات','موقف','أجرة')) cats.push('transport');
+    if(has('سباك','كهربائي','نجار','صنايعي')) cats.push('trade');
+    const found=(dirRows||[]).filter(function(r){ return cats.length? cats.indexOf(r.cat)>=0 : true; });
+    if(!found.length) return 'القسم ده لسه مفيش فيه بيانات — الإدارة بتضيف الأسماء والأرقام أول ما توصل. لو تعرف حد، ابعتلنا وهو يتضاف.';
+    return found.slice(0,6).map(function(r){ return '• '+r.name+(r.phone?' — '+r.phone:'')+(r.address?' ('+r.address+')':''); }).join('\n');
+  }
+  if(has('خبر','أخبار','جديد','آخر')){
+    const list=visiblePosts().slice(0,4);
+    if(!list.length) return 'مفيش أخبار منشورة لحد دلوقتي.';
+    return 'آخر الأخبار:\n'+list.map(function(p){ return '• '+p.title; }).join('\n');
+  }
+  if(has('أجا','اروح','أروح','طريق')){
+    return 'شبرا البهو في مركز أجا — الدقهلية. المواصلات والمواقف والأجرة هتتضاف في صفحة الخدمات أول ما توصل بياناتها من أهل البلد.';
+  }
+  if(has('مين','انت','إيه ده')){
+    return 'أنا مساعد تطبيق شبرا البهو — برد من بيانات التطبيق: المواقيت، الأرقام المهمة، دليل الخدمات، والأخبار.';
+  }
+  return 'مش لاقي إجابة للسؤال ده في بيانات التطبيق. تقدر تسأل الإدارة مباشرة من «شارك مع البلد» → «ابعت خبر للإدارة».';
+}
+function askDo(){
+  const inp=el('askInput'); if(!inp) return;
+  const q=(inp.value||'').trim(); if(!q) return;
+  askPush('me',q); inp.value='';
+  const a=askAnswer(q);
+  setTimeout(function(){ askPush('bot',a); }, 250);
+}
+if(el('askSend')) el('askSend').onclick=askDo;
+if(el('askInput')) el('askInput').addEventListener('keydown',function(e){ if(e.key==='Enter') askDo(); });
+if(el('askClose')) el('askClose').onclick=askHide;
+if(el('askMask')) el('askMask').onclick=askHide;
 
 /* ===== البلاغات: صورة + موقع ===== */
 let subPhotoData='', subLat=null, subLng=null;
