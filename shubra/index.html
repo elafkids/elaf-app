@@ -418,7 +418,7 @@ function render(){
   }
   if(!list.length){
     const LBL={all:'منشورات',news:'أخبار',alert:'تنبيهات',event:'مناسبات'}[filter]||'منشورات';
-    if(posts.length){
+    if(posts.length || filter!=='all'){
       box.innerHTML='<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:34px;margin-bottom:8px">📭</div><h3 style="font-size:16px">مفيش '+LBL+' لحد دلوقتي</h3><p style="color:#6B7C74">أول ما ينزل جديد في القسم ده هيظهر هنا على طول، وهيوصلك إشعار.</p><div style="margin-top:12px"><button class="btn btn-ghost" id="showAllBtn">شوف كل المنشورات</button></div></div>';
       const b=el('showAllBtn'); if(b) b.onclick=function(){ filter='all'; document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on', x.dataset.f==='all'); }); render(); };
       return;
