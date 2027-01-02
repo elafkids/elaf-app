@@ -1285,7 +1285,7 @@ function memPosts(){ return posts.filter(function(p){ return p.kind==='memory'; 
 function renderMemory(){
   const box=el('memList'); if(!box) return;
   const list=memPosts();
-  if(!list.length){ box.innerHTML='<div class="dirempty">لسه مفيش حاجة في ذاكرة البلد — أول صورة أو وثيقة هتظهر هنا.</div>'; return; }
+  if(!list.length){ box.innerHTML='<div class="dirempty">لسه مفيش صور أو وثائق قديمة — أول صورة أو وثيقة توصل من الإدارة هتظهر هنا.</div>'; return; }
   box.innerHTML=list.slice(0,12).map(function(p){
     return '<article class="card" style="margin:8px 0;box-shadow:none;border:1px solid var(--line)">'
       +((p.images&&p.images.length)?'<div class="pimg">'+p.images.slice(0,4).map(function(u){return '<img src="'+esc(u)+'" alt="" loading="lazy">';}).join('')+'</div>':'')
