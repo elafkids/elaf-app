@@ -709,7 +709,7 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <input id="askInput" class="fld" style="margin:0;flex:1" placeholder="اكتب سؤالك…">
       <button class="btn btn-green" id="askSend" style="margin:0;width:auto;padding:0 18px">اسأل</button>
     </div>
-    <div class="hint">بيرد من بيانات التطبيق نفسه (المواقيت، الأرقام، الدليل، الأخبار).</div>
+    <div class="hint">مساعد ذكي بيرد من بيانات التطبيق (المواقيت، الأرقام، الدليل، الأخبار). ممكن يغلط — ومتكتبش بيانات شخصية أو أرقام سرية.</div>
   </div>
 </div>
 <div id="subSheet" class="sheet-wrap" hidden>
@@ -1734,12 +1734,35 @@ function askAnswer(q){
   }
   return 'مش لاقي إجابة للسؤال ده في بيانات التطبيق. تقدر تسأل الإدارة مباشرة من «شارك مع البلد» → «ابعت خبر للإدارة».';
 }
-function askDo(){
+const AI_URL='https://shubra-bahw.sayedreda56.workers.dev/ai';
+function askDev(){ try{ let d=localStorage.getItem('vb_ai_dev'); if(!d){ d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('vb_ai_dev',d); } return d; }catch(e){ return 'anon'; } }
+function askCtx(){
+  const c={};
+  try{ if(pTimes) c.prayer=pTimes; }catch(e){}
+  try{ c.dir=(dirRows||[]).slice(0,30).map(function(r){ return {name:r.name,cat:r.cat,phone:r.phone,address:r.address}; }); }catch(e){}
+  try{ c.news=visiblePosts().slice(0,6).map(function(x){ return x.title; }); }catch(e){}
+  try{ c.items=(itRows||[]).slice(0,10).map(function(r){ return {cat:r.cat,title:r.title,price:r.price,phone:r.phone}; }); }catch(e){}
+  return c;
+}
+async function askAI(q){
+  try{
+    const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q,dev:askDev(),ctx:askCtx()})});
+    if(!r.ok) return null;
+    const j=await r.json();
+    return (j && j.a) ? j.a : null;
+  }catch(e){ return null; }
+}
+async function askDo(){
   const inp=el('askInput'); if(!inp) return;
   const q=(inp.value||'').trim(); if(!q) return;
   askPush('me',q); inp.value='';
-  const a=askAnswer(q);
-  setTimeout(function(){ askPush('bot',a); }, 250);
+  const log=el('askLog');
+  const wait=document.createElement('div'); wait.className='amsg bot'; wait.textContent='…';
+  if(log){ log.appendChild(wait); log.scrollTop=log.scrollHeight; }
+  const a=await askAI(q);
+  if(a){ wait.textContent=a; }
+  else { wait.textContent=askAnswer(q); }
+  if(log) log.scrollTop=log.scrollHeight;
 }
 if(el('askSend')) el('askSend').onclick=askDo;
 if(el('askInput')) el('askInput').addEventListener('keydown',function(e){ if(e.key==='Enter') askDo(); });
