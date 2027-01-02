@@ -401,6 +401,12 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <div class="dirlist" id="dir-trade"></div>
     </div>
     <div class="card">
+      <div class="section-title">🗺️ خريطة القرية</div>
+      <div id="mapBox" style="border-radius:14px;overflow:hidden;height:250px;background:#EEF3F0"></div>
+      <div class="hint" style="margin-top:8px">الخريطة متمركزة على مركز أجا. موقع شبرا البهو بالظبط والمعالم (الجامع، المدرسة، الوحدة الصحية) هتتضاف أول ما توصلنا إحداثياتها من أهل البلد.</div>
+      <a class="subitem" id="mapOpen" style="display:block;text-align:center;text-decoration:none" href="https://www.openstreetmap.org/#map=13/30.9420/31.2904" target="_blank" rel="noopener">افتح خريطة أكبر</a>
+    </div>
+    <div class="card">
       <div class="section-title">🛒 سوق البلد</div>
       <div class="dirlist" id="it-market"></div>
       <button class="subitem" data-subk="market">➕ ابعت إعلان للسوق</button>
@@ -1283,6 +1289,28 @@ function renderDirAdmin(){
 loadDir();
 
 
+
+
+/* ===== خريطة القرية (OpenStreetMap، مجاني بدون مفتاح) ===== */
+let mapDone=false;
+async function loadMap(){
+  if(mapDone) return;
+  const box=el('mapBox'); if(!box) return;
+  mapDone=true;
+  const draw=function(lat,lon,label){
+    const dx=0.012, dy=0.008;
+    const bbox=[(lon-dx).toFixed(4),(lat-dy).toFixed(4),(lon+dx).toFixed(4),(lat+dy).toFixed(4)].join(',');
+    box.innerHTML='<iframe title="خريطة" style="width:100%;height:250px;border:0" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik&marker='+lat+','+lon+'"></iframe>';
+    const a=el('mapOpen'); if(a && label) a.href='https://www.openstreetmap.org/#map=14/'+lat+'/'+lon;
+  };
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent('Aga, Dakahlia, Egypt'),{headers:{'Accept':'application/json'}});
+    const j=await r.json();
+    if(j && j.length){ draw(j[0].lat, j[0].lon, true); return; }
+  }catch(e){}
+  draw(30.9419854, 31.2903765, false);
+}
+document.querySelector('#nav button[data-v="services"]').addEventListener('click', function(){ setTimeout(loadMap, 300); });
 
 /* ===== الطقس والتاريخ (الهجري والميلادي) ===== */
 const WX={0:'صافي',1:'صافي تقريبًا',2:'غيوم متفرقة',3:'غيوم',45:'شبورة',48:'شبورة',51:'رذاذ خفيف',53:'رذاذ',55:'رذاذ كثيف',61:'مطر خفيف',63:'مطر',65:'مطر غزير',71:'ثلج',80:'زخات مطر',81:'زخات',82:'زخات غزيرة',95:'رعد وبرق',96:'رعد وبرد',99:'رعد وبرد شديد'};
