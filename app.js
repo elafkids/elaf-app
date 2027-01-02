@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02d';
+window.__buildTag='2027-01-02e';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -2962,6 +2962,7 @@ else { iceQueue.push(it.c); }
 }
 }
 }catch(e){}
+if(c.answer_kind==='audio'&&callKind==='video'&&callState!=='idle'){callKind='audio';try{drawCall(callState==='calling'?'calling':callState);}catch(e){}try{toast(tr('الطرف التاني رد صوت بس'),3000);}catch(e){}}
 if(c.state&&c.state!=='ringing'&&c.state!=='accepted'&&callState!=='idle'){
 ctrace('poll-end',c.state);
 finishCall(c.state==='declined'?'declined':'peer-ended');
@@ -2982,6 +2983,16 @@ try{ sb.rpc('call_get_offer',{p_call:callId}).then(function(o){ if(o&&o.data&&o.
 sendSig('needring');
 }catch(e){}
 },1500);
+}
+function markVoiceOnly(id){
+if(!id)return;
+try{
+var tok=null;
+try{var st=JSON.parse(localStorage.getItem('sb-uzzxgotfvnhwltdgutzr-auth-token')||'null');tok=st&&st.access_token;}catch(e){}
+if(!tok)return;
+fetch(SUPABASE_URL+'/rest/v1/rpc/call_voiceonly',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+tok},body:JSON.stringify({p_call:id}),keepalive:true}).catch(function(){});
+ctrace('voiceonly-remote',String(id).slice(0,8));
+}catch(e){}
 }
 var deadCalls={};var lastCallId=null;
 function endCallRemote(id,reason){
@@ -3382,7 +3393,7 @@ var got=await getCallMedia();
 if(!got&&callKind==='video'){
 callKind='audio';
 got=await getCallMedia();
-if(got){ toast(tr('الكاميرا مش متاحة، هترد صوت بس.'),3500); try{sendSig('voiceonly');}catch(e){} }
+if(got){ toast(tr('الكاميرا مش متاحة، هترد صوت بس.'),3500); try{sendSig('voiceonly');}catch(e){} try{markVoiceOnly(callId||lastCallId);}catch(e){} }
 }
 if(!got){
 ctrace('no-mic');
@@ -3641,7 +3652,7 @@ function handleCallBtn(t,e){
 if(!t)return;
 if(e&&e.__elafCallHandled)return;
 if(e)e.__elafCallHandled=true;
-if('voiceonly' in t.dataset){callKind='audio';try{drawCall('connecting');}catch(e2){}acceptCall();}
+if('voiceonly' in t.dataset){callKind='audio';try{drawCall('connecting');}catch(e2){}try{markVoiceOnly(callId||lastCallId);}catch(e3){}acceptCall();}
 else if('accept' in t.dataset)acceptCall();
 else if('decline' in t.dataset)declineCall();
 else if('hang' in t.dataset)finishCall('hangup');
