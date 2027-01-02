@@ -248,6 +248,13 @@ html[data-theme="dark"] .acts button{background:#1B2E27;color:#9FE3C9}
 html[data-theme="dark"] .acts button.on{background:var(--gold);color:#3A2C00}
 html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav-toggle{background:#12211C;border-color:#233830;color:#E8F1EC}
 .post-hl{outline:3px solid var(--gold);outline-offset:2px;transition:outline .3s}
+.dirlist{display:flex;flex-direction:column;gap:8px}
+.diritem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.diritem:last-child{border-bottom:0}
+.diritem .nm{font-size:14px;font-weight:800}
+.diritem .sub{font-size:12px;color:#6B7C74;margin-top:2px;font-weight:700}
+.diritem a{background:var(--green);color:#fff;text-decoration:none;font-weight:900;font-size:13px;padding:8px 14px;border-radius:11px;white-space:nowrap}
+.dirempty{font-size:12.5px;color:#6B7C74;font-weight:700;padding:4px 2px}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .pcell{background:#F5F8F7;border-radius:12px;padding:9px 6px;text-align:center}
 .pcell b{display:block;font-size:12px;color:#6B7C74;font-weight:800;margin-bottom:3px}
@@ -348,6 +355,26 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <div class="section-title">🕌 مواقيت الصلاة ومساجد القرية</div>
       <div id="prayerGrid2" class="pgrid"></div>
       <div class="notice" style="margin-top:10px">أسماء المساجد ومواعيد خطبة الجمعة هتتضاف أول ما توصلنا من أهل البلد.</div>
+    </div>
+    <div class="card">
+      <div class="section-title">👨‍⚕️ أطباء</div>
+      <div class="dirlist" id="dir-doctor"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">💊 صيدليات</div>
+      <div class="dirlist" id="dir-pharmacy"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🏥 عيادات ومراكز</div>
+      <div class="dirlist" id="dir-clinic"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🚐 مواصلات</div>
+      <div class="dirlist" id="dir-transport"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🛠️ صنايعية</div>
+      <div class="dirlist" id="dir-trade"></div>
     </div>
     <div class="card">
       <div class="section-title">شارك مع البلد</div>
@@ -491,6 +518,22 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <button class="btn btn-green" id="adminPublish">نشر</button>
       <button class="btn btn-ghost" id="adminCancelEdit" hidden>إلغاء التعديل</button>
       <button class="btn btn-ghost" id="adminOut">خروج من الإدارة</button>
+      <div class="adm-list">
+        <div class="section-title">دليل الخدمات</div>
+        <div class="chips" id="dirKinds">
+          <button class="chip on" data-c="doctor">طبيب</button>
+          <button class="chip" data-c="pharmacy">صيدلية</button>
+          <button class="chip" data-c="clinic">عيادة</button>
+          <button class="chip" data-c="transport">مواصلات</button>
+          <button class="chip" data-c="trade">صنايعي</button>
+        </div>
+        <input id="dirName" class="fld" placeholder="الاسم (مطلوب)">
+        <input id="dirPhone" class="fld" placeholder="التليفون (اختياري)" inputmode="tel">
+        <input id="dirAddr" class="fld" placeholder="العنوان أو المواعيد (اختياري)">
+        <button class="btn btn-ghost" id="dirAdd">إضافة للدليل</button>
+        <div class="err" id="dirErr"></div>
+        <div id="dirAdminList"></div>
+      </div>
       <div class="adm-list">
         <div class="section-title">طلبات الأهالي</div>
         <button class="btn btn-ghost" id="admSubsLoad">تحديث الطلبات</button>
@@ -932,7 +975,7 @@ function setHomeSec(v){
 document.querySelectorAll('#segHome button').forEach(b=>b.onclick=()=>setHomeSec(b.dataset.s));
 
 /* ===== ربط أزرار لوحة الإدارة ===== */
-el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); };
+el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); renderDirAdmin(); };
 el('adminClose').onclick=adminClose;
 el('adminMask').onclick=adminClose;
 el('adminGo').onclick=adminCheck;
@@ -1089,6 +1132,65 @@ if(el('nfClose')) el('nfClose').onclick=function(){ el('notifSheet').hidden=true
 if(el('nfMask')) el('nfMask').onclick=el('nfClose').onclick;
 renderNf();
 
+
+
+/* ===== دليل الخدمات ===== */
+const DIR_CATS=[['doctor','أطباء'],['pharmacy','صيدليات'],['clinic','عيادات'],['transport','مواصلات'],['trade','صنايعية']];
+let dirRows=[];
+function dirItem(r){
+  return '<div class="diritem"><div><div class="nm">'+esc(r.name)+'</div>'
+    +((r.address||r.note)?'<div class="sub">'+esc(r.address||r.note)+'</div>':'')
+    +'</div>'+(r.phone?'<a href="tel:'+esc(r.phone)+'">اتصال</a>':'')+'</div>';
+}
+function renderDir(){
+  DIR_CATS.forEach(function(c){
+    const box=el('dir-'+c[0]); if(!box) return;
+    const rows=dirRows.filter(function(r){ return r.cat===c[0]; });
+    box.innerHTML=rows.length? rows.map(dirItem).join('') : '<div class="dirempty">لسه مفيش بيانات هنا — هتتضاف أول ما توصل من أهل البلد.</div>';
+  });
+}
+async function loadDir(){
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/vb_dir?select=id,cat,name,phone,address,note&status=eq.active&order=cat.asc,created_at.desc&limit=300',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},cache:'no-store'});
+    const j=await r.json();
+    dirRows=Array.isArray(j)?j:[];
+  }catch(e){ dirRows=[]; }
+  renderDir();
+}
+let dirCat='doctor';
+document.querySelectorAll('#dirKinds .chip').forEach(function(b){
+  b.onclick=function(){ dirCat=b.dataset.c; document.querySelectorAll('#dirKinds .chip').forEach(function(x){ x.classList.toggle('on',x===b); }); };
+});
+async function dirAddFn(){
+  const nm=(el('dirName').value||'').trim();
+  if(nm.length<2){ el('dirErr').textContent='اكتب الاسم.'; return; }
+  const b=el('dirAdd'); b.disabled=true; b.textContent='بيضيف…';
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_dir_add',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_cat:dirCat,p_name:nm,p_phone:(el('dirPhone').value||'').trim(),p_address:(el('dirAddr').value||'').trim()})});
+    const j=await r.json();
+    if(j&&j.ok){ el('dirErr').textContent=''; el('dirName').value=''; el('dirPhone').value=''; el('dirAddr').value=''; toast('اتضاف ✅'); await loadDir(); renderDirAdmin(); }
+    else el('dirErr').textContent=(j&&j.error==='bad_code')?'الكود مش مقبول.':'مش قادر أضيف دلوقتي.';
+  }catch(e){ el('dirErr').textContent='مش قادر أضيف دلوقتي.'; }
+  b.disabled=false; b.textContent='إضافة للدليل';
+}
+if(el('dirAdd')) el('dirAdd').onclick=dirAddFn;
+function renderDirAdmin(){
+  const box=el('dirAdminList'); if(!box) return;
+  if(!dirRows.length){ box.innerHTML='<div class="dirempty">الدليل فاضي.</div>'; return; }
+  box.innerHTML=dirRows.map(function(r){
+    const lbl=(DIR_CATS.find(function(c){return c[0]===r.cat;})||['','أخرى'])[1];
+    return '<div class="adm-row" data-id="'+esc(r.id)+'"><span class="t">'+esc(r.name)+' — '+lbl+'</span><button class="mini d" data-deldir="'+esc(r.id)+'">حذف</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-deldir]').forEach(function(b){
+    b.onclick=async function(){
+      try{
+        await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_dir_del',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_id:b.dataset.deldir})});
+        toast('اتحذف'); await loadDir(); renderDirAdmin();
+      }catch(e){ toast('حصلت مشكلة'); }
+    };
+  });
+}
+loadDir();
 
 /* ===== مواقيت الصلاة (أجا) — من واجهة Aladhan المجانية ===== */
 const PRAYERS=[['Fajr','الفجر'],['Sunrise','الشروق'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
