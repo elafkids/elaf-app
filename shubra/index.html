@@ -1736,7 +1736,7 @@ function askAnswer(q){
   }
   return 'مش لاقي إجابة للسؤال ده في بيانات التطبيق. تقدر تسأل الإدارة مباشرة من «شارك مع البلد» → «ابعت خبر للإدارة».';
 }
-const AI_URL='https://shubra-bahw.sayedreda56.workers.dev/ai';
+const AI_URL='/ai';
 function askDev(){ try{ let d=localStorage.getItem('vb_ai_dev'); if(!d){ d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('vb_ai_dev',d); } return d; }catch(e){ return 'anon'; } }
 function askCtx(){
   const c={};
