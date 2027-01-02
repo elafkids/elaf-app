@@ -234,6 +234,11 @@ html[data-theme="dark"] .acts button{background:#1B2E27;color:#9FE3C9}
 html[data-theme="dark"] .acts button.on{background:var(--gold);color:#3A2C00}
 html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav-toggle{background:#12211C;border-color:#233830;color:#E8F1EC}
 .post-hl{outline:3px solid var(--gold);outline-offset:2px;transition:outline .3s}
+.b-urgent{background:#C0392B;color:#fff}
+.card.urgent{border:2px solid #C0392B;background:#FFF5F4}
+.card.urgent h3{color:#B02A1F}
+html[data-theme="dark"] .card.urgent{background:#2A1512;border-color:#E04B3A}
+html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
 </style>
 </head>
 <body>
@@ -260,6 +265,7 @@ html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav
     <button class="tab" data-f="news">أخبار</button>
     <button class="tab" data-f="alert">تنبيهات</button>
     <button class="tab" data-f="event">مناسبات</button>
+    <button class="tab" data-f="urgent">🚨 عاجل</button>
   </div>
   <div class="ticker" id="ticker" hidden><span class="lbl">عاجل</span><div class="track"><span id="tickText"></span></div></div>
 </header>
@@ -425,6 +431,7 @@ html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav
         <button class="chip on" data-k="news">خبر</button>
         <button class="chip" data-k="alert">تنبيه</button>
         <button class="chip" data-k="event">مناسبة</button>
+        <button class="chip urgent-chip" data-k="urgent">🚨 عاجل</button>
       </div>
       <input id="adminTitle" class="fld" placeholder="العنوان">
       <textarea id="adminBody" class="fld" rows="4" placeholder="التفاصيل (اختياري)"></textarea>
@@ -497,7 +504,7 @@ function when(iso){
   if(diff<43200) return 'من '+Math.floor(diff/1440)+' يوم';
   return d.toLocaleDateString('ar-EG',{day:'numeric',month:'long'});
 }
-const KIND={news:['خبر','b-news'],alert:['تنبيه','b-alert'],event:['مناسبة','b-event']};
+const KIND={news:['خبر','b-news'],alert:['تنبيه','b-alert'],event:['مناسبة','b-event'],urgent:['عاجل','b-urgent']};
 
 async function load(){
   try{
@@ -524,7 +531,7 @@ function render(){
     return;
   }
   if(!list.length){
-    const LBL={all:'منشورات',news:'أخبار',alert:'تنبيهات',event:'مناسبات'}[filter]||'منشورات';
+    const LBL={all:'منشورات',news:'أخبار',alert:'تنبيهات',event:'مناسبات',urgent:'أخبار عاجلة'}[filter]||'منشورات';
     if(posts.length || filter!=='all'){
       box.innerHTML='<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:34px;margin-bottom:8px">📭</div><h3 style="font-size:16px">مفيش '+LBL+' لحد دلوقتي</h3><p style="color:#6B7C74">أول ما ينزل جديد في القسم ده هيظهر هنا على طول، وهيوصلك إشعار.</p><div style="margin-top:12px"><button class="btn btn-ghost" id="showAllBtn">شوف كل المنشورات</button></div></div>';
       const b=el('showAllBtn'); if(b) b.onclick=function(){ filter='all'; document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on', x.dataset.f==='all'); }); render(); };
@@ -535,7 +542,7 @@ function render(){
   }
   box.innerHTML=list.map(p=>{
     const k=KIND[p.kind]||KIND.news;
-    return '<article class="card" id="p-'+esc(p.id)+'">'
+    return '<article class="card'+(p.kind==='urgent'?' urgent':'')+'" id="p-'+esc(p.id)+'">'
       +(p.pinned?'<span class="pin">📌 مثبّت</span> ':'')
       +'<span class="badge '+k[1]+'">'+k[0]+'</span>'
       +'<h3>'+esc(p.title)+'</h3>'
@@ -656,9 +663,10 @@ async function adminCheck(){
 }
 
 /* إشعار أخبار البلد فقط — بيتنادى بعد نشر خبر جديد */
-async function pushVillage(title, body){
+async function pushVillage(title, body, kind){
   try{
-    await fetch(SUPABASE_URL+'/functions/v1/vb-push',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({code:adminCode,title:title,body:body||'خبر جديد من شبرا البهو'})});
+    const t = (kind==='urgent') ? ('عاجل: '+title) : title;
+    await fetch(SUPABASE_URL+'/functions/v1/vb-push',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({code:adminCode,title:t,body:body||(kind==='urgent'?'خبر عاجل من شبرا البهو':'خبر جديد من شبرا البهو')})});
   }catch(e){}
 }
 
@@ -719,7 +727,7 @@ async function adminPublish(){
   try{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(payload)});
     const j=await r.json();
-    if(j&&j.ok){ const wasEdit=!!editId; cancelEdit(); toast(wasEdit?'اتحفظ التعديل ✅':'اتنشر ✅'); await load(); renderAdminList(); if(!wasEdit){ adminClose(); pushVillage(t,bd); } }
+    if(j&&j.ok){ const wasEdit=!!editId; cancelEdit(); toast(wasEdit?'اتحفظ التعديل ✅':'اتنشر ✅'); await load(); renderAdminList(); if(!wasEdit){ adminClose(); pushVillage(t,bd,adminKind); } }
     else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
     else { el('adminErr2').textContent='مش متاح دلوقتي.'; }
   }catch(e){ el('adminErr2').textContent='مش قادر أحفظ دلوقتي.'; }
@@ -846,7 +854,7 @@ function renderTicker(){
   const t=el('ticker'), tx=el('tickText');
   if(!t||!tx) return;
   const show = (typeof currentView==='undefined' || currentView==='home') && homeSec==='village';
-  const urgent=posts.filter(p=>p.kind==='alert');
+  const urgent=posts.filter(p=>p.kind==='urgent'||p.kind==='alert').sort((a,b)=>(a.kind==='urgent'?0:1)-(b.kind==='urgent'?0:1));
   const arr=(urgent.length?urgent:posts).slice(0,3).map(p=>p.title).filter(Boolean);
   if(!show || !arr.length){ t.hidden=true; return; }
   tx.textContent=arr.join('   •   ');
