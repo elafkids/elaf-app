@@ -47,6 +47,8 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(req.url); } catch (_) { return; }
   if (url.origin !== self.location.origin) return;
+  // مسارات مش تابعة لإيلاف شات (زي تطبيق شبرا البهو) متتلمسش خالص
+  if (url.pathname.indexOf('/shubra/') !== -1) return;
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then((res) => {
