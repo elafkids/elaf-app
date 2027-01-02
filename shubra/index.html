@@ -451,6 +451,11 @@ async function loadExtNews(){
 }
 loadExtNews();
 setInterval(loadExtNews, 15*60*1000);
+
+/* ===== service worker خاص بتطبيق شبرا البهو (نطاق مستقل) ===== */
+if('serviceWorker' in navigator){
+  try{ navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}); }catch(e){}
+}
 </script>
 </body>
 </html>
