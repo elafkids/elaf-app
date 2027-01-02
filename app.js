@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02a';
+window.__buildTag='2027-01-02b';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -3102,6 +3102,7 @@ callKind=kind==='video'?'video':'audio';
 if(callState!=='idle')return toast(tr('فيه مكالمة شغالة دلوقتي'));
 if(!current||current.is_group||!current.peer_id)return toast(tr('المكالمات في المحادثات الفردية بس'));
 callPeer=current.peer_id;callConv=current.conversation_id;callId=crypto.randomUUID();
+clearTimeout(callRingT);callRingT=null;clearTimeout(callIncomingT);callIncomingT=null;clearInterval(callReRingIv);callReRingIv=null;
 try{
 const sc=await sb.rpc('start_call',{p_callee:callPeer,p_kind:callKind});
 if(sc&&sc.error){ toast(sc.error.message,3500); return; }
@@ -3138,7 +3139,8 @@ await makePc();
 const offer=await callPc.createOffer();await callPc.setLocalDescription(offer);
 try{await sb.rpc('call_set_offer',{p_call:callId,p_sdp:callPc.localDescription});}catch(e){ctrace('offer-store-fail',(e&&e.message)||'err');}
 sendSig('ring',{sdp:callPc.localDescription,info:myProfile?{name:myProfile.display_name,emoji:myProfile.avatar_emoji,color:myProfile.avatar_color}:null});
-callRingT=setTimeout(()=>{if(callState==='calling')finishCall('no-answer');},60000);
+const _rid=callId;
+callRingT=setTimeout(()=>{if(callState==='calling'&&callId===_rid)finishCall('no-answer');},60000);
 }
 function fmtSize(n){
 n=Number(n)||0;
@@ -3540,7 +3542,7 @@ callPeer=p.from;callConv=p.conv;callId=p.callId;callOffer=p.sdp;callKind=(p.kind
 callState='incoming';drawCall('incoming');
 startRing(); startCallPoll();
 clearTimeout(callIncomingT);
-callIncomingT=setTimeout(()=>{ if(callState==='incoming'){ stopRingTone(); stopRing(); finishCall('missed'); } },60000);
+callIncomingT=setTimeout(()=>{ if(callState==='incoming'&&callId===p.callId){ stopRingTone(); stopRing(); finishCall('missed'); } },60000);
 startRingTone();
 return;
 }
