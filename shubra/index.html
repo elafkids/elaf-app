@@ -75,6 +75,28 @@ nav button.on{color:var(--green)}
 @keyframes sh{0%{background-position:0 0}100%{background-position:-200% 0}}
 .notice{background:#FFF9E6;border:1px solid #F2E3B0;color:#7A5C00;font-size:12px;padding:10px 12px;border-radius:14px;margin-bottom:12px;line-height:1.6}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 6px}
+
+/* ===== لوحة الإدارة (شيت داخلي) ===== */
+.sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet-mask{position:absolute;inset:0;background:rgba(16,35,28,.45);backdrop-filter:blur(2px)}
+.sheet{position:relative;width:100%;max-width:520px;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(16,35,28,.25);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sheet-head h3{margin:0;font-size:16px;font-weight:900}
+.sheet .x{border:0;background:#EEF3F0;color:#10231C;width:32px;height:32px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer}
+.fld{width:100%;border:1px solid var(--line);background:#F8FAF9;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;color:var(--ink);margin-top:8px}
+.fld:focus{outline:2px solid rgba(14,124,90,.35);border-color:var(--green)}
+textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
+.chips{display:flex;gap:8px;margin-top:4px}
+.chip{flex:1;border:1px solid var(--line);background:#F8FAF9;color:var(--ink);font-family:inherit;font-weight:900;font-size:13px;padding:10px;border-radius:12px;cursor:pointer}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;font-weight:700;color:#2C3A34}
+.chk input{width:18px;height:18px;accent-color:var(--green)}
+.err{color:var(--alert);font-size:12.5px;font-weight:800;margin-top:8px;min-height:16px}
+.hint{color:var(--muted);font-size:13px;margin:2px 0 4px}
+.sheet .btn{margin-top:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#10231C;color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:800;z-index:70;box-shadow:0 8px 24px rgba(16,35,28,.3)}
+
 </style>
 </head>
 <body>
@@ -155,6 +177,35 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 6px}
     </div>
     <footer>شبرا البهو · تطبيق القرية</footer>
   </section>
+
+<div id="adminSheet" class="sheet-wrap" hidden>
+  <div class="sheet-mask" id="adminMask"></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head"><h3>لوحة الإدارة</h3><button class="x" id="adminClose" aria-label="إغلاق">×</button></div>
+
+    <div id="adminStep1">
+      <p class="hint">اكتب كود الإدارة للدخول.</p>
+      <input id="adminCode" class="fld" inputmode="numeric" autocomplete="off" placeholder="••••" maxlength="12">
+      <div class="err" id="adminErr1"></div>
+      <button class="btn btn-green" id="adminGo">دخول</button>
+    </div>
+
+    <div id="adminStep2" hidden>
+      <div class="chips" id="adminKinds">
+        <button class="chip on" data-k="news">خبر</button>
+        <button class="chip" data-k="alert">تنبيه</button>
+        <button class="chip" data-k="event">مناسبة</button>
+      </div>
+      <input id="adminTitle" class="fld" placeholder="العنوان">
+      <textarea id="adminBody" class="fld" rows="4" placeholder="التفاصيل (اختياري)"></textarea>
+      <label class="chk"><input type="checkbox" id="adminPin"> تثبيت في الأعلى</label>
+      <div class="err" id="adminErr2"></div>
+      <button class="btn btn-green" id="adminPublish">نشر</button>
+      <button class="btn btn-ghost" id="adminOut">خروج من الإدارة</button>
+    </div>
+  </div>
+</div>
+
 </main>
 
 <nav id="nav">
@@ -225,17 +276,55 @@ el('notifyBtn').onclick=async function(){
   const p=await Notification.requestPermission();
   st.textContent = p==='granted' ? 'الإشعارات اتفعّلت ✅' : 'الإشعارات متقفلة — تقدر تفتحها من إعدادات المتصفح.';
 };
-el('adminBtn').onclick=()=>{
-  const code=prompt('كود الإدارة:');
-  if(!code) return;
-  const t=prompt('عنوان الخبر:');
-  if(!t) return;
-  const b=prompt('التفاصيل:')||'';
-  fetch(SUPABASE_URL+'/rest/v1/rpc/vb_post',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:code,p_kind:'news',p_title:t,p_body:b,p_pinned:false})})
-    .then(r=>r.json()).then(j=>{ if(j&&j.ok){ alert('اتنشر ✅'); load(); } else alert('الكود غلط أو النشر مش متاح.'); })
-    .catch(()=>alert('مش قادر أنشر دلوقتي.'));
-};
-
+/* ===== لوحة الإدارة ===== */
+let adminCode='';
+try{ adminCode=sessionStorage.getItem('vb_admin')||''; }catch(e){}
+let adminKind='news';
+function toast(msg){
+  const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2600);
+}
+function adminOpen(){
+  el('adminSheet').hidden=false; document.body.style.overflow='hidden';
+  el('adminErr1').textContent=''; el('adminErr2').textContent='';
+  if(adminCode){ el('adminStep1').hidden=true; el('adminStep2').hidden=false; }
+  else { el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminCode').value=''; setTimeout(()=>{try{el('adminCode').focus();}catch(e){}},150); }
+}
+function adminClose(){ el('adminSheet').hidden=true; document.body.style.overflow=''; }
+async function adminCheck(){
+  const c=(el('adminCode').value||'').trim();
+  if(!c){ el('adminErr1').textContent='اكتب الكود.'; return; }
+  const b=el('adminGo'); b.disabled=true; b.textContent='بيتحقق…';
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_admin_check',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:c})});
+    const ok=await r.json();
+    if(ok===true){ adminCode=c; try{sessionStorage.setItem('vb_admin',c);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; }
+    else { el('adminErr1').textContent='الكود غلط.'; }
+  }catch(e){ el('adminErr1').textContent='مش قادر أتحقق دلوقتي. جرّب تاني.'; }
+  b.disabled=false; b.textContent='دخول';
+}
+async function adminPublish(){
+  const t=(el('adminTitle').value||'').trim();
+  const bd=(el('adminBody').value||'').trim();
+  if(!t){ el('adminErr2').textContent='اكتب العنوان.'; return; }
+  const btn=el('adminPublish'); btn.disabled=true; btn.textContent='بيتنشر…';
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_post',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked})});
+    const j=await r.json();
+    if(j&&j.ok){ adminClose(); el('adminTitle').value=''; el('adminBody').value=''; el('adminPin').checked=false; toast('اتنشر ✅'); load(); }
+    else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
+    else { el('adminErr2').textContent='النشر مش متاح دلوقتي.'; }
+  }catch(e){ el('adminErr2').textContent='مش قادر أنشر دلوقتي.'; }
+  btn.disabled=false; btn.textContent='نشر';
+}
+el('adminBtn').onclick=adminOpen;
+el('adminClose').onclick=adminClose;
+el('adminMask').onclick=adminClose;
+el('adminGo').onclick=adminCheck;
+el('adminPublish').onclick=adminPublish;
+el('adminOut').onclick=()=>{ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} adminClose(); };
+el('adminCode').addEventListener('keydown',e=>{ if(e.key==='Enter') adminCheck(); });
+document.querySelectorAll('#adminKinds .chip').forEach(c=>c.onclick=()=>{ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(x=>x.classList.toggle('on',x===c)); });
 
 /* ===== مؤثرات صوتية (WebAudio — من غير أي ملفات) ===== */
 let _ac=null, sndOn=true;
