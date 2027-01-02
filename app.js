@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02e';
+window.__buildTag='2027-01-02f';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -3037,8 +3037,16 @@ const mini='<div class="cact"><button class="cbtn spk" data-mini>▭</button><sp
 const hang='<div class="cact"><button class="cbtn no" data-hang>✕</button><span class="clabel">إقفال</span></div>';
 return mute+cam+scr+spk+mini+(noHang?'':hang);
 }
+var callConnectT=null;
+function startConnectTimer(){
+clearTimeout(callConnectT);
+callConnectT=setTimeout(function(){
+if(callState==='connecting'){ try{toast(tr('المكالمة مش متاحة دلوقتي'),3500);}catch(e){} try{finishCall('connect-timeout');}catch(e){} }
+},20000);
+}
 function drawCall(mode){
 const ov=$('#callOverlay');ov.classList.remove('hidden');
+if(mode==='connecting')startConnectTimer();else clearTimeout(callConnectT);
 const vid=(callKind==='video'&&(mode==='active'||mode==='connecting')&&remoteLive);
 ov.classList.toggle('video',vid);
 $('#remoteVideo').classList.toggle('hidden',!vid);
@@ -3505,7 +3513,7 @@ setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},400);
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},1100);
 try{ if(_byeId){ endCallRemote(_byeId,reason||'end'); } }catch(e){}
 try{ if(callPeer){ fetch('https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/push-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'cancel',to:callPeer,from:me.id,callId:_byeId||'',conv:conv||''})}).catch(function(){}); } }catch(e){}
-clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
+clearTimeout(callRingT);clearTimeout(callConnectT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
 if(callPc){try{callPc.onicecandidate=null;callPc.ontrack=null;callPc.onconnectionstatechange=null;callPc.close();}catch(e){}callPc=null;}
 if(callLocal){callLocal.getTracks().forEach(t=>t.stop());callLocal=null;}
 const a=$('#remoteAudio');if(a)a.srcObject=null;
