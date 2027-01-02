@@ -123,6 +123,13 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 .ext-meta{font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center}
 .ext-src{color:var(--green2);font-weight:900}
 
+
+/* ===== مبدّل قسمين: أخبار شبرا / أخبار أجا ===== */
+.seg{display:flex;gap:10px;margin:2px 0 14px}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;font-family:inherit;font-weight:900;font-size:13px;color:var(--ink);cursor:pointer;box-shadow:0 2px 6px rgba(16,35,28,.05)}
+.seg button.on{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-color:var(--green);box-shadow:0 6px 16px rgba(14,124,90,.25)}
+.seg svg{width:26px;height:26px;flex:0 0 26px}
+
 </style>
 </head>
 <body>
@@ -161,8 +168,18 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 
 <main>
   <section id="view-home">
+    <div class="seg" id="segHome">
+      <button class="on" data-s="village">
+        <svg viewBox="0 0 40 40"><path d="M6 19.5 20 8l14 11.5" fill="none" stroke="#C9A227" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="18" width="21" height="15" rx="5" fill="#0E7C5A"/><rect x="16" y="23" width="8" height="10" rx="3" fill="#0A5C42" opacity=".55"/></svg>
+        أخبار شبرا البهو
+      </button>
+      <button data-s="aga">
+        <svg viewBox="0 0 40 40"><rect x="6" y="8" width="28" height="24" rx="6" fill="#0E7C5A"/><rect x="10" y="13" width="12" height="3.4" rx="1.7" fill="#fff"/><rect x="10" y="19" width="20" height="3.4" rx="1.7" fill="#DCEAE4"/><rect x="10" y="25" width="16" height="3.4" rx="1.7" fill="#DCEAE4"/><circle cx="30" cy="14" r="3" fill="#C9A227"/></svg>
+        أخبار أجا والدقهلية
+      </button>
+    </div>
     <div id="feed"><div class="skel"></div><div class="skel" style="margin-top:10px"></div></div>
-    <div class="ext" id="extBox" hidden>
+    <div class="ext" id="extBox" hidden style="margin-top:0">
       <div class="ext-head"><span class="ext-badge">أخبار عامة</span> مركز أجا والدقهلية</div>
       <p class="ext-note">من مصادر صحفية خارجية، بتتحدث تلقائيًا. المحتوى ده مش منشور من إدارة القرية.</p>
       <div id="extList"></div>
@@ -405,7 +422,19 @@ async function adminPublish(){
   btn.disabled=false; btn.textContent=editId?'حفظ التعديل':(lbl||'نشر');
 }
 
-/* ===== أخبار عامة (من دالة vb-news) ===== */
+
+/* ===== تبديل بين أخبار شبرا وأخبار أجا ===== */
+let homeSec='village';
+function setHomeSec(v){
+  homeSec=v;
+  document.querySelectorAll('#segHome button').forEach(b=>b.classList.toggle('on',b.dataset.s===v));
+  const feed=el('feed'), tabs=el('tabs'), ext=el('extBox');
+  if(v==='aga'){ feed.hidden=true; tabs.style.display='none'; ext.hidden=false; if(!document.querySelectorAll('.ext-item').length) loadExtNews(); }
+  else { feed.hidden=false; tabs.style.display=''; ext.hidden=true; }
+}
+document.querySelectorAll('#segHome button').forEach(b=>b.onclick=()=>setHomeSec(b.dataset.s));
+
+/* ===== أخبار عامة ===== */
 async function loadExtNews(){
   const box=el('extBox'), list=el('extList');
   if(!box||!list) return;
@@ -417,7 +446,7 @@ async function loadExtNews(){
     list.innerHTML=arr.map(it=>'<a class="ext-item" href="'+esc(it.link)+'" target="_blank" rel="noopener">'
         +'<h4>'+esc(it.title)+'</h4>'
         +'<div class="ext-meta"><span class="ext-src">'+esc(it.source||'مصدر خارجي')+'</span><span>·</span><span>'+esc(when(it.pub_at))+'</span></div></a>').join('');
-    box.hidden=false;
+    box.hidden = (homeSec!=='aga');
   }catch(e){ box.hidden=true; }
 }
 loadExtNews();
