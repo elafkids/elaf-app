@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02c';
+window.__buildTag='2027-01-02d';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -2984,10 +2984,22 @@ sendSig('needring');
 },1500);
 }
 var deadCalls={};var lastCallId=null;
+function endCallRemote(id,reason){
+if(!id)return;
+try{
+var tok=null;
+try{var st=JSON.parse(localStorage.getItem('sb-uzzxgotfvnhwltdgutzr-auth-token')||'null');tok=st&&st.access_token;if(tok&&st.expires_at&&st.expires_at*1000<Date.now())tok=null;}catch(e){}
+if(!tok){ try{ sb.rpc('call_end',{p_call:id,p_reason:reason||'end'}); }catch(e){} return; }
+var H={'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+tok};
+fetch(SUPABASE_URL+'/rest/v1/rpc/answer_call',{method:'POST',headers:H,body:JSON.stringify({p_call:id,p_accept:false}),keepalive:true}).catch(function(){});
+fetch(SUPABASE_URL+'/rest/v1/rpc/call_end',{method:'POST',headers:H,body:JSON.stringify({p_call:id,p_reason:reason||'end'}),keepalive:true}).catch(function(){});
+ctrace('end-remote',String(id).slice(0,8)+' '+String(reason||'end'));
+}catch(e){}
+}
 function declineCall(){
 var id=callId||lastCallId;
 try{ stopRingTone(); stopRing(); }catch(e){}
-try{ if(id){ sb.rpc('answer_call',{p_call:id,p_accept:false}); sb.rpc('call_end',{p_call:id,p_reason:'decline'}); } }catch(e){}
+endCallRemote(id,'decline');
 try{ sendSig('decline'); }catch(e){}
 setTimeout(function(){try{sendSig('decline');}catch(e){}},400);
 setTimeout(function(){try{sendSig('decline');}catch(e){}},900);
@@ -3475,12 +3487,12 @@ const wasActive=callState==='active';
 const prev=callState;
 const conv=callConv;
 const kind=callKind;
-const _byeId=callId;
+const _byeId=callId||lastCallId;
 if(_byeId){ deadCalls[_byeId]=Date.now(); var dk=Object.keys(deadCalls); if(dk.length>40){ for(var i=0;i<dk.length-20;i++) delete deadCalls[dk[i]]; } }
 try{if(callTx)sendSig('bye');}catch(e){}
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},400);
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},1100);
-try{ if(_byeId){ sb.rpc('answer_call',{p_call:_byeId,p_accept:false}); sb.rpc('call_end',{p_call:_byeId,p_reason:reason||'end'}); setTimeout(function(){try{sb.rpc('call_end',{p_call:_byeId,p_reason:reason||'end'});}catch(e){}},1200); } }catch(e){}
+try{ if(_byeId){ endCallRemote(_byeId,reason||'end'); } }catch(e){}
 try{ if(callPeer){ fetch('https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/push-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'cancel',to:callPeer,from:me.id,callId:_byeId||'',conv:conv||''})}).catch(function(){}); } }catch(e){}
 clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
 if(callPc){try{callPc.onicecandidate=null;callPc.ontrack=null;callPc.onconnectionstatechange=null;callPc.close();}catch(e){}callPc=null;}
