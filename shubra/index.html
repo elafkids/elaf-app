@@ -779,6 +779,7 @@ async function load(){
   }catch(e){ posts=[]; loadFailed=true; }
   render();
   renderTicker();
+  renderMemory();
 }
 function visiblePosts(){
   const now=Date.now();
