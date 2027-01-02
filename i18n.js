@@ -99,6 +99,7 @@
   }
   function render(){
     const list=$('qList'); if(!list) return;
+    if(qtab==='song'){ renderSongs(list); return; }
     if(qtab==='rec'){
       list.innerHTML=RECITERS.map((r,i)=>'<div class="q-item'+(r.s===rec.s?' on':'')+'" data-rec="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(r.n)+'<div class="q-sub">القرآن الكريم كامل</div></div><button class="q-play">'+(r.s===rec.s?'✓':'▶')+'</button></div>').join('');
       list.querySelectorAll('[data-rec]').forEach(el=>el.onclick=()=>{ rec=RECITERS[+el.dataset.rec]; try{ localStorage.setItem(LS_REC,JSON.stringify(rec)); }catch(e){} qtab='surah'; document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='surah')); render(); });
@@ -138,10 +139,101 @@
     list.innerHTML=SURAHS.map((n,i)=>'<div class="q-item'+(mode==='quran'&&i===idx?' on':'')+'" data-s="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(n)+'<div class="q-sub">'+esc(rec.n)+'</div></div><button class="q-play">'+(mode==='quran'&&i===idx&&audio&&!audio.paused?'⏸':'▶')+'</button></div>').join('');
     list.querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{ const i=+el.dataset.s; if(mode==='quran'&&i===idx&&audio&&!audio.paused){ audio.pause(); render(); return; } play(i); });
   }
+
+  /* ===== أغاني: بحث بالمطرب + تشغيل صوت من يوتيوب (الفيديو مخفي) ===== */
+  var YT_API_KEY='AIzaSyC2kx8lKQu-aI5yYMjCoypVMrrVF0_6uyo';
+  var SONG_ARTISTS=['عمرو دياب','محمد منير','تامر حسني','شيرين عبد الوهاب','أنغام','محمد حماقي','رامي صبري','هاني شاكر','بهاء سلطان','أصالة','نانسي عجرم','وائل كفوري','راغب علامة','ماجدة الرومي','فيروز','كاظم الساهر','محمد عبده','راشد الماجد','طلال مداح','عبد الحليم حافظ','أم كلثوم','فايزة أحمد','محمد فوزي','صباح'];
+  var songState={q:'',items:[],idx:-1,playing:false,loading:false,err:''};
+  function songFrame(){
+    var f=document.getElementById('songFrame');
+    if(!f){
+      f=document.createElement('iframe');
+      f.id='songFrame'; f.setAttribute('allow','autoplay; encrypted-media');
+      f.style.cssText='position:fixed;width:1px;height:1px;left:-20px;bottom:-20px;border:0;opacity:0;pointer-events:none';
+      document.body.appendChild(f);
+    }
+    return f;
+  }
+  function songCmd(fn){
+    var f=document.getElementById('songFrame'); if(!f||!f.contentWindow)return;
+    try{ f.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:[]}),'*'); }catch(e){}
+  }
+  async function ytSongSearch(q){
+    var u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q='+encodeURIComponent(q)+'&key='+YT_API_KEY;
+    var r=await fetch(u); var j=await r.json();
+    if(j.error) throw new Error(j.error.message||'search failed');
+    return (j.items||[]).filter(function(x){return x.id&&x.id.videoId;}).map(function(x){
+      var t=x.snippet.title.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+      return {id:x.id.videoId,title:t,ch:x.snippet.channelTitle};
+    });
+  }
+  function songPlay(i){
+    var it=songState.items[i]; if(!it)return;
+    songState.idx=i; songState.playing=true;
+    var f=songFrame();
+    f.src='https://www.youtube-nocookie.com/embed/'+it.id+'?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+    songRenderBar();
+  }
+  function songToggle(){
+    if(songState.idx<0){ if(songState.items.length)songPlay(0); return; }
+    songState.playing=!songState.playing;
+    songCmd(songState.playing?'playVideo':'pauseVideo');
+    songRenderBar();
+  }
+  function songNext(){ if(!songState.items.length)return; songPlay((songState.idx+1)%songState.items.length); }
+  function songPrev(){ if(!songState.items.length)return; songPlay((songState.idx-1+songState.items.length)%songState.items.length); }
+  function songRenderBar(){
+    var bar=document.getElementById('songPlayer'); if(!bar)return;
+    var it=songState.items[songState.idx];
+    if(!it){ bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    var t=document.getElementById('songTitle'); if(t)t.textContent=it.title;
+    var a=document.getElementById('songArtist'); if(a)a.textContent=it.ch||'';
+    var b=document.getElementById('songToggle'); if(b)b.textContent=songState.playing?'⏸':'▶';
+    var list=document.getElementById('qList');
+    if(list)list.querySelectorAll('[data-song]').forEach(function(el){el.classList.toggle('on',+el.dataset.song===songState.idx);});
+  }
+  async function songDoSearch(q){
+    q=(q||'').trim(); if(!q)return;
+    songState.q=q; songState.loading=true; songState.err=''; songState.items=[]; songState.idx=-1; songState.playing=false;
+    render();
+    try{ songState.items=await ytSongSearch(q); }catch(e){ songState.err=(e&&e.message)||'err'; }
+    songState.loading=false;
+    if(songState.items.length){ songState.idx=-1; }
+    render();
+  }
+  function renderSongs(list){
+    var chips=SONG_ARTISTS.map(function(n){return '<button class="songChip" data-artist="'+esc(n)+'">'+esc(n)+'</button>';}).join('');
+    var rows='';
+    if(songState.loading) rows='<div style="padding:26px 16px;text-align:center;color:#8A8A99">'+esc(tr('بيدوّر...'))+'</div>';
+    else if(songState.items.length) rows=songState.items.map(function(it,i){
+      return '<div class="q-item'+(i===songState.idx?' on':'')+'" data-song="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(it.title)+'<div class="q-sub">'+esc(it.ch||'')+'</div></div><button class="q-play">'+(i===songState.idx&&songState.playing?'⏸':'▶')+'</button></div>';
+    }).join('');
+    else if(songState.q) rows='<div style="padding:26px 16px;text-align:center;color:#8A8A99">'+esc(songState.err?tr('مش قادر أجيب الأغاني دلوقتي، جرّب تاني'):tr('مفيش نتايج، جرّب اسم تاني'))+'</div>';
+    list.innerHTML='<div class="songSearch"><input id="songQ" placeholder="'+esc(tr('اكتب اسم المطرب أو الأغنية'))+'" value="'+esc(songState.q)+'"><button id="songGo">'+esc(tr('بحث'))+'</button></div>'
+      +'<div class="songChipsH">'+esc(tr('أشهر المطربين'))+'</div><div class="songChips">'+chips+'</div>'
+      +'<div class="songPlayerWrap'+(songState.idx<0?' hidden':'')+'" id="songPlayer"><div class="spTop"><div class="spT"><b id="songTitle">—</b><span id="songArtist">—</span></div><div class="spCtl"><button id="songPrev">⏮</button><button id="songToggle">▶</button><button id="songNext">⏭</button></div></div><div class="spHint">'+esc(tr('صوت فقط — الفيديو مخفي'))+'</div></div>'
+      +rows;
+    var inp=list.querySelector('#songQ');
+    if(inp){ inp.onkeydown=function(e){ if(e.key==='Enter'){ songDoSearch(inp.value); } }; }
+    var go=list.querySelector('#songGo'); if(go)go.onclick=function(){ songDoSearch(inp?inp.value:''); };
+    list.querySelectorAll('[data-artist]').forEach(function(b){ b.onclick=function(){ songDoSearch(b.dataset.artist); }; });
+    list.querySelectorAll('[data-song]').forEach(function(el){ el.onclick=function(){
+      var i=+el.dataset.song;
+      if(i===songState.idx&&songState.playing){ songToggle(); return; }
+      songPlay(i);
+    }; });
+    var pv=list.querySelector('#songPrev'); if(pv)pv.onclick=songPrev;
+    var nx=list.querySelector('#songNext'); if(nx)nx.onclick=songNext;
+    var tg=list.querySelector('#songToggle'); if(tg)tg.onclick=songToggle;
+    songRenderBar();
+  }
+  function openSongs(){ qtab='song'; const s=$('quranScreen'); if(s){ setListenMode('song'); s.classList.remove('hidden'); } document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('on',b.dataset.qtab==='song')); render(); setListenMode('song'); }
+
   function setListenMode(mode){
     try{
       var m=mode||'quran';
-      var titles={quran:'القرآن الكريم',taw:'التواشيح والابتهالات',pod:'البودكاست'};
+      var titles={quran:'القرآن الكريم',taw:'التواشيح والابتهالات',pod:'البودكاست',song:'أغاني'};
       var head=document.getElementById('qHead');
       if(head) head.textContent=(typeof tr==='function')?tr(titles[m]||titles.quran):(titles[m]||titles.quran);
       var scr=document.getElementById('quranScreen');
@@ -170,9 +262,10 @@
     const top=$('quranTopBtn'); if(top) top.onclick=openQuran;
     const pb=$('podBtn'); if(pb) pb.onclick=openPodcasts;
     const tw=$('tawBtn'); if(tw) tw.onclick=openTaw;
+    const sg=$('songBtn'); if(sg) sg.onclick=openSongs;
     const pt=$('podTopBtn'); if(pt) pt.onclick=openPodcasts;
   });
-  window.openQuran=openQuran; window.closeQuran=closeQuran; window.openPodcasts=openPodcasts; window.openTaw=openTaw; window.setListenMode=setListenMode;
+  window.openQuran=openQuran; window.closeQuran=closeQuran; window.openPodcasts=openPodcasts; window.openTaw=openTaw; window.openSongs=openSongs; window.setListenMode=setListenMode;
 })();
 /* ===== اللغة: مصري / خليجي / English ===== */
 (function(){
@@ -640,6 +733,15 @@
     'إلغاء':          {g:'إلغاء', e:'Cancel'},
     'اتحذفت القناة':  {g:'انحذفت القناة', e:'Channel deleted'},
     '🎵 تواشيح وابتهالات': {g:'🎵 تواشيح وابتهالات', e:'🎵 Tawasheeh & chants'},
+    '🎤 أغاني': {g:'🎤 أغاني', e:'🎤 Songs'},
+    'أغاني': {g:'أغاني', e:'Songs'},
+    'اكتب اسم المطرب أو الأغنية': {g:'اكتب اسم المطرب أو الأغنية', e:'Type an artist or song name'},
+    'بحث': {g:'بحث', e:'Search'},
+    'أشهر المطربين': {g:'أشهر المطربين', e:'Top artists'},
+    'بيدوّر...': {g:'يدوّر...', e:'Searching...'},
+    'مفيش نتايج، جرّب اسم تاني': {g:'ما فيه نتايج، جرّب اسم ثاني', e:'No results, try another name'},
+    'مش قادر أجيب الأغاني دلوقتي، جرّب تاني': {g:'ما أقدر أجيب الأغاني الحين، جرّب مرة ثانية', e:'Could not load songs, try again'},
+    'صوت فقط — الفيديو مخفي': {g:'صوت بس — الفيديو مخفي', e:'Audio only - video hidden'},
     'تواشيح':          {g:'تواشيح', e:'Tawasheeh'},
     '📷 غيّر صورتك':  {g:'📷 غيّر صورتك', e:'📷 Change your photo'},
     'خروج':           {g:'خروج', e:'Sign out'},
