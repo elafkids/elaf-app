@@ -414,6 +414,7 @@ async function loadExtNews(){
     box.hidden=false;
   }catch(e){ box.hidden=true; }
 }
+loadExtNews();
 setInterval(loadExtNews, 15*60*1000);
 </script>
 </body>
