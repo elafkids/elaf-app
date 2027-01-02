@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02i';
+window.__buildTag='2027-01-02j';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -3200,6 +3200,14 @@ var j=null; try{ j=await r.json(); }catch(e){}
 if(!r.ok||!j||!j.url) throw new Error((j&&j.error)||('sign '+r.status));
 return j.url;
 }
+async function fbUpload(path,file){
+var st=null; try{ st=JSON.parse(localStorage.getItem('sb-uzzxgotfvnhwltdgutzr-auth-token')||'null'); }catch(e){}
+var tok=st&&st.access_token; if(!tok) throw new Error('no session');
+var r=await fetch(SUPABASE_URL+'/functions/v1/cloud-sign?upload=1&path='+encodeURIComponent(path),{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream',apikey:SUPABASE_KEY,Authorization:'Bearer '+tok},body:file});
+var j=null; try{ j=await r.json(); }catch(e){}
+if(!r.ok||!j||!j.ok) throw new Error((j&&j.error)||('upload '+r.status));
+return true;
+}
 async function renderCloud(sh){
 var box=sh.querySelector('#clBody'); if(!box) return;
 var rows=[], folders=[], used=0, lim=157286400;
@@ -3269,9 +3277,7 @@ try{
 var safe=String(f.name||'file').replace(/[^\w.\-]+/g,'_').slice(-60);
 var path=me.id+'/'+crypto.randomUUID()+'-'+safe;
 var fbPath='fb/'+me.id+'/'+path.split('/').slice(1).join('/');
-var putUrl=await fbSign('put',fbPath,900);
-var putRes=await fetch(putUrl,{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
-if(!putRes.ok) throw new Error('رفع '+putRes.status);
+await fbUpload(fbPath,f);
 path=fbPath;
 var ins2=await sb.from('cloud_files').insert({user_id:me.id,folder:cfFolder||'',name:f.name||safe,path:path,size_bytes:f.size,mime:f.type||null}).select().single();
 if(ins2.error){ try{ await sb.storage.from('cloud').remove([path]); }catch(_){}; throw ins2.error; }
