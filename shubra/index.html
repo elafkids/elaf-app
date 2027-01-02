@@ -248,6 +248,9 @@ html[data-theme="dark"] .acts button{background:#1B2E27;color:#9FE3C9}
 html[data-theme="dark"] .acts button.on{background:var(--gold);color:#3A2C00}
 html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav-toggle{background:#12211C;border-color:#233830;color:#E8F1EC}
 .post-hl{outline:3px solid var(--gold);outline-offset:2px;transition:outline .3s}
+.chips.wrap{flex-wrap:wrap}
+.chips.wrap .chip{flex:0 0 calc(33.333% - 6px)}
+.subitem{margin-top:10px;border:0;background:#F1F6F4;color:var(--green);font-family:inherit;font-weight:900;font-size:13px;padding:11px;border-radius:12px;width:100%;cursor:pointer}
 .dirlist{display:flex;flex-direction:column;gap:8px}
 .diritem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .diritem:last-child{border-bottom:0}
@@ -379,14 +382,17 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
     <div class="card">
       <div class="section-title">🛒 سوق البلد</div>
       <div class="dirlist" id="it-market"></div>
+      <button class="subitem" data-subk="market">➕ ابعت إعلان للسوق</button>
     </div>
     <div class="card">
       <div class="section-title">🔍 مفقودات ومعثور عليه</div>
       <div class="dirlist" id="it-lost"></div>
+      <button class="subitem" data-subk="lost">➕ ابعت مفقود/معثور عليه</button>
     </div>
     <div class="card">
       <div class="section-title">💼 فرص عمل</div>
       <div class="dirlist" id="it-job"></div>
+      <button class="subitem" data-subk="job">➕ ابعت وظيفة</button>
     </div>
     <div class="card">
       <div class="section-title">شارك مع البلد</div>
@@ -580,12 +586,16 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
   <div class="sheet-mask" id="subMask"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="ابعت خبر للإدارة">
     <div class="sheet-head"><h3>ابعت خبر للإدارة</h3><button class="x" id="subClose" aria-label="إغلاق">×</button></div>
-    <div class="chips" id="subKinds">
+    <div class="chips wrap" id="subKinds">
       <button class="chip on" data-k="news">خبر</button>
       <button class="chip" data-k="alert">تنبيه</button>
       <button class="chip" data-k="event">مناسبة</button>
+      <button class="chip" data-k="deaths">وفيات</button>
+      <button class="chip" data-k="market">سوق</button>
+      <button class="chip" data-k="lost">مفقودات</button>
+      <button class="chip" data-k="job">وظيفة</button>
     </div>
-    <input id="subTitle" class="fld" placeholder="عنوان الخبر" maxlength="120">
+    <input id="subTitle" class="fld" placeholder="العنوان" maxlength="120">
     <textarea id="subBody" class="fld" rows="4" placeholder="التفاصيل (اختياري)"></textarea>
     <input id="subContact" class="fld" placeholder="اسمك أو رقمك (اختياري)">
     <button class="btn btn-green" id="subSend">ابعت للإدارة</button>
@@ -1373,7 +1383,16 @@ async function wpState(){
 
 /* ===== ابعت خبر للإدارة (طلبات الأهالي) ===== */
 let subKind='news';
-function subShow(){ const s=el('subSheet'); if(s){ s.hidden=false; document.body.style.overflow='hidden'; } }
+function subShow(kind){
+  const s=el('subSheet'); if(!s) return;
+  if(kind){
+    subKind=kind;
+    document.querySelectorAll('#subKinds .chip').forEach(function(x){ x.classList.toggle('on',x.dataset.k===kind); });
+    const t=el('subTitle'); if(t) t.placeholder=(kind==='market'||kind==='job'||kind==='lost')?'عنوان الإعلان':'العنوان';
+  }
+  s.hidden=false; document.body.style.overflow='hidden';
+}
+document.querySelectorAll('[data-subk]').forEach(function(b){ b.onclick=function(){ subShow(b.dataset.subk); }; });
 function subHide(){ const s=el('subSheet'); if(s){ s.hidden=true; document.body.style.overflow=''; } }
 if(el('subOpen')) el('subOpen').onclick=subShow;
 if(el('subClose')) el('subClose').onclick=subHide;
@@ -1404,7 +1423,8 @@ async function loadSubs(){
     if(!Array.isArray(j)){ box.innerHTML='<p class="hint">مش قادر أجيب الطلبات.</p>'; return; }
     if(!j.length){ box.innerHTML='<p class="hint">مفيش طلبات جديدة.</p>'; return; }
     box.innerHTML=j.map(function(s){
-      const k=KIND[s.kind]||KIND.news;
+      const ITL={market:['سوق','b-news'],lost:['مفقودات','b-alert'],job:['وظيفة','b-event']};
+      const k=KIND[s.kind]||ITL[s.kind]||KIND.news;
       return '<div class="card" style="margin:8px 0"><span class="badge '+k[1]+'">'+k[0]+'</span><h3>'+esc(s.title)+'</h3>'
         +(s.body?'<p>'+esc(s.body).replace(/\n/g,'<br>')+'</p>':'')
         +(s.contact?'<div class="meta"><span>📞 '+esc(s.contact)+'</span></div>':'')
@@ -1420,13 +1440,16 @@ async function subAct(id,what,list){
   const H={'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY};
   try{
     if(what==='publish'){
-      const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_post_full',{method:'POST',headers:H,body:JSON.stringify({p_code:adminCode,p_kind:s.kind||'news',p_title:s.title,p_body:s.body||'',p_pinned:false})});
+      const isItem=['market','lost','job'].indexOf(s.kind)>=0;
+      const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+(isItem?'vb_item_add':'vb_post_full'),{method:'POST',headers:H,body:JSON.stringify(isItem
+        ?{p_code:adminCode,p_cat:s.kind,p_title:s.title,p_body:s.body||'',p_price:null,p_phone:s.contact||null}
+        :{p_code:adminCode,p_kind:s.kind||'news',p_title:s.title,p_body:s.body||'',p_pinned:false})});
       const j=await r.json();
       if(!j||!j.ok){ toast('مش قادر أنشر'); return; }
     }
     await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_subs_set',{method:'POST',headers:H,body:JSON.stringify({p_code:adminCode,p_id:id,p_status:(what==='publish'?'published':'rejected')})});
     toast(what==='publish'?'اتنشر ✅':'اترفض');
-    loadSubs(); load();
+    loadSubs(); load(); loadItems(); renderItemsAdmin();
   }catch(e){ toast('حصلت مشكلة'); }
 }
 if(el('admSubsLoad')) el('admSubsLoad').onclick=loadSubs;
