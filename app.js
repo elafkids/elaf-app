@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-01c';
+window.__buildTag='2027-01-02a';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -2983,6 +2983,7 @@ sendSig('needring');
 }catch(e){}
 },1500);
 }
+var deadCalls={};
 function declineCall(){
 var id=callId;
 try{ stopRingTone(); stopRing(); }catch(e){}
@@ -2990,6 +2991,7 @@ try{ if(id){ sb.rpc('answer_call',{p_call:id,p_accept:false}); sb.rpc('call_end'
 try{ sendSig('decline'); }catch(e){}
 setTimeout(function(){try{sendSig('decline');}catch(e){}},400);
 setTimeout(function(){try{sendSig('decline');}catch(e){}},900);
+setTimeout(function(){try{ if(id) sb.rpc('call_end',{p_call:id,p_reason:'decline'}); }catch(e){}},900);
 finishCall('declined-by-me');
 }
 function sendSig(type,extra){
@@ -3472,10 +3474,11 @@ const prev=callState;
 const conv=callConv;
 const kind=callKind;
 const _byeId=callId;
+if(_byeId){ deadCalls[_byeId]=Date.now(); var dk=Object.keys(deadCalls); if(dk.length>40){ for(var i=0;i<dk.length-20;i++) delete deadCalls[dk[i]]; } }
 try{if(callTx)sendSig('bye');}catch(e){}
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},400);
 setTimeout(function(){try{if(callTx)sendSig('bye');}catch(e){}},1100);
-try{ if(_byeId){ sb.rpc('answer_call',{p_call:_byeId,p_accept:false}); sb.rpc('call_end',{p_call:_byeId,p_reason:reason||'end'}); } }catch(e){}
+try{ if(_byeId){ sb.rpc('answer_call',{p_call:_byeId,p_accept:false}); sb.rpc('call_end',{p_call:_byeId,p_reason:reason||'end'}); setTimeout(function(){try{sb.rpc('call_end',{p_call:_byeId,p_reason:reason||'end'});}catch(e){}},1200); } }catch(e){}
 try{ if(callPeer){ fetch('https://uzzxgotfvnhwltdgutzr.supabase.co/functions/v1/push-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'cancel',to:callPeer,from:me.id,callId:_byeId||'',conv:conv||''})}).catch(function(){}); } }catch(e){}
 clearTimeout(callRingT);clearInterval(callTimerIv);callTimerIv=null;clearInterval(callReRingIv);callReRingIv=null;stopRingTone();stopRing();
 if(callPc){try{callPc.onicecandidate=null;callPc.ontrack=null;callPc.onconnectionstatechange=null;callPc.close();}catch(e){}callPc=null;}
@@ -3517,6 +3520,7 @@ if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
 if(p.type==='ring'){
 ctrace('ring-in','sdp='+(p.sdp?'yes':'no')+' kind='+p.kind+' cid='+String(p.callId||'').slice(0,8)+' my='+String(callId||'').slice(0,8)+' state='+callState);
 if(!p.callId) return;
+if(deadCalls[p.callId] && (Date.now()-deadCalls[p.callId])<600000) { ctrace('ring-dead',String(p.callId).slice(0,8)); return; }
 if(callId&&p.callId===callId){
 callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo;
 if(callState==='incoming'){
@@ -3619,10 +3623,11 @@ const me2=$('#miniEnd');if(me2)me2.onclick=()=>{restoreCall();finishCall('hangup
 function wireCallUI(){
 const b1=$('#callBtn');if(b1)b1.onclick=()=>startCall('audio');
 const b2=$('#callVideoBtn');if(b2)b2.onclick=()=>startCall('video');
-const acts=$('#callActions');
-if(acts)acts.addEventListener('click',(e)=>{
-const t=e.target.closest('button');if(!t)return;
-if('voiceonly' in t.dataset){callKind='audio';try{drawCall('connecting');}catch(e){}acceptCall();}
+function handleCallBtn(t,e){
+if(!t)return;
+if(e&&e.__elafCallHandled)return;
+if(e)e.__elafCallHandled=true;
+if('voiceonly' in t.dataset){callKind='audio';try{drawCall('connecting');}catch(e2){}acceptCall();}
 else if('accept' in t.dataset)acceptCall();
 else if('decline' in t.dataset)declineCall();
 else if('hang' in t.dataset)finishCall('hangup');
@@ -3631,7 +3636,17 @@ else if('cam' in t.dataset)toggleCam(t);
 else if('spk' in t.dataset)toggleSpeaker(t);
 else if('screen' in t.dataset)toggleScreenShare(t);
 else if('mini' in t.dataset)minimizeCall();
+}
+const acts=$('#callActions');
+if(acts)acts.addEventListener('click',(e)=>{
+const t=e.target.closest('button');if(!t)return;
+handleCallBtn(t,e);
 });
+document.addEventListener('click',function(e){
+const el=e.target&&e.target.closest?e.target.closest('[data-accept],[data-decline],[data-hang],[data-voiceonly],[data-mute],[data-cam],[data-spk],[data-screen],[data-mini]'):null;
+if(!el)return;
+handleCallBtn(el,e);
+},true);
 }
 wireCallUI();
 function setNet(st){
