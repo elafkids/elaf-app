@@ -511,6 +511,10 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <div><div class="lbl2">المؤثرات الصوتية</div><div class="sub">صوت عند الضغط على الأيقونات</div></div>
       <button class="switch" id="swSound" aria-label="المؤثرات الصوتية"></button>
     </div>
+    <div class="settings-row" id="webPushRow" hidden>
+      <div><div class="lbl2">إشعارات المتصفح</div><div class="sub" id="wpSub">تفعيل الإشعارات على الآيفون والكمبيوتر</div></div>
+      <button class="switch" id="swWebPush" aria-label="إشعارات المتصفح"></button>
+    </div>
     <div class="settings-row">
       <div><div class="lbl2">الإشعارات</div><div class="sub">أنواع الإشعارات وسجلها</div></div>
       <button class="btn btn-ghost" id="nfBtn" style="margin:0;padding:8px 14px;font-size:13px;width:auto">تعديل</button>
@@ -953,6 +957,62 @@ if(el('nfBtn')) el('nfBtn').onclick=function(){ renderNf(); el('notifSheet').hid
 if(el('nfClose')) el('nfClose').onclick=function(){ el('notifSheet').hidden=true; };
 if(el('nfMask')) el('nfMask').onclick=el('nfClose').onclick;
 renderNf();
+
+/* ===== إشعارات الويب (Web Push) — للآيفون والكمبيوتر ===== */
+const VAPID_PUBLIC='BPHo1fbXqzxd7hZbz6_aonLMl-ALbHkUYW4vQfwaJ5gxUIAjyprfyYTh43OXzNytCwr638i8bN3_ew7Xb1AiJzI';
+function b64ToU8(s){
+  s=(s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(s), out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+function wpSupported(){
+  return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window) && !window.AndroidRing;
+}
+async function wpSubscribe(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted') return {ok:false,msg:'الإشعارات مرفوضة من إعدادات المتصفح'};
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+    const r=await fetch(SUPABASE_URL+'/rest/v1/vb_ws',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({sub:sub.toJSON(),ua:(navigator.userAgent||'').slice(0,180)})});
+    return {ok:r.ok,msg:r.ok?'تم تفعيل الإشعارات ✅':'تعذر حفظ الاشتراك'};
+  }catch(e){ return {ok:false,msg:'مش قادر أفعّل الإشعارات هنا'}; }
+}
+async function wpState(){
+  const sw=el('swWebPush'), sub=el('wpSub'), row=el('webPushRow');
+  if(!row) return;
+  if(!wpSupported()){ row.hidden=true; return; }
+  row.hidden=false;
+  let on=false;
+  try{
+    if('serviceWorker' in navigator){
+      const reg=await navigator.serviceWorker.ready;
+      const s=await reg.pushManager.getSubscription();
+      on=!!s && Notification.permission==='granted';
+    }
+  }catch(e){}
+  if(sw) sw.classList.toggle('on',on);
+  if(sub && Notification.permission==='denied') sub.textContent='الإشعارات مقفولة من إعدادات المتصفح';
+}
+if(el('swWebPush')) el('swWebPush').onclick=async function(){
+  const cur=el('swWebPush').classList.contains('on');
+  if(cur){
+    try{
+      const reg=await navigator.serviceWorker.ready;
+      const s=await reg.pushManager.getSubscription();
+      if(s){ await s.unsubscribe(); }
+      toast('الإشعارات اتقفلت على الجهاز ده');
+    }catch(e){}
+    wpState(); return;
+  }
+  const r=await wpSubscribe();
+  toast(r.msg);
+  wpState();
+};
+if('serviceWorker' in navigator && 'Notification' in window && Notification.permission==='granted'){ wpState(); }
+
 
 
 /* ===== صورة القرية البانورامية (بتظهر لو الملف موجود) ===== */
