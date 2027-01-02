@@ -248,6 +248,7 @@ html[data-theme="dark"] .acts button{background:#1B2E27;color:#9FE3C9}
 html[data-theme="dark"] .acts button.on{background:var(--gold);color:#3A2C00}
 html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav-toggle{background:#12211C;border-color:#233830;color:#E8F1EC}
 .post-hl{outline:3px solid var(--gold);outline-offset:2px;transition:outline .3s}
+.imgpick{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-weight:800;color:var(--green)}
 .pimg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 10px}
 .pimg img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#EEF3F0}
 .pimg img:first-child:nth-last-child(1){grid-column:1/-1;aspect-ratio:16/9}
@@ -457,6 +458,9 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       </div>
       <input id="adminTitle" class="fld" placeholder="العنوان">
       <textarea id="adminBody" class="fld" rows="4" placeholder="التفاصيل (اختياري)"></textarea>
+      <input id="adminSource" class="fld" placeholder="المصدر (اختياري)">
+      <label class="fld imgpick" for="adminImg">📷 إضافة صور للخبر<input type="file" id="adminImg" accept="image/*" multiple hidden></label>
+      <div id="adminImgPrev" class="pimg" style="margin:6px 0"></div>
       <label class="chk"><input type="checkbox" id="adminPin"> تثبيت في الأعلى</label>
       <div class="err" id="adminErr2"></div>
       <button class="btn btn-green" id="adminPublish">نشر</button>
@@ -798,6 +802,8 @@ function renderAdminList(){
 function startEdit(id){
   const p=posts.find(x=>String(x.id)===String(id)); if(!p) return;
   editId=id;
+  if(el('adminSource')) el('adminSource').value=p.source||'';
+  adminImages=(p.images||[]).slice(); renderImgPrev();
   adminKind=p.kind||'news';
   document.querySelectorAll('#adminKinds .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===adminKind));
   el('adminTitle').value=p.title||'';
@@ -808,8 +814,43 @@ function startEdit(id){
   el('adminErr2').textContent='';
   try{ el('adminTitle').scrollIntoView({block:'center'}); }catch(e){}
 }
+let adminImages=[];
+function renderImgPrev(){
+  const box=el('adminImgPrev'); if(!box) return;
+  box.innerHTML=adminImages.map(function(u,i){ return '<span style="position:relative;display:block"><img src="'+esc(u)+'" alt=""><button data-rm="'+i+'" style="position:absolute;top:4px;inset-inline-start:4px;border:0;background:rgba(0,0,0,.6);color:#fff;width:26px;height:26px;border-radius:8px;cursor:pointer">×</button></span>'; }).join('');
+  box.querySelectorAll('[data-rm]').forEach(function(b){ b.onclick=function(){ adminImages.splice(Number(b.dataset.rm),1); renderImgPrev(); }; });
+}
+async function compressImg(file){
+  try{
+    const bmp=await createImageBitmap(file);
+    const max=1280, r=Math.min(1, max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(bmp.width*r)); c.height=Math.max(1,Math.round(bmp.height*r));
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',0.82).split(',')[1];
+  }catch(e){ return null; }
+}
+async function uploadImg(file){
+  const b64=await compressImg(file); if(!b64) return null;
+  const r=await fetch(SUPABASE_URL+'/functions/v1/vb-upload',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({code:adminCode,filename:file.name||'img.jpg',ctype:'image/jpeg',data:b64})});
+  const j=await r.json().catch(function(){ return null; });
+  return (j&&j.ok)?j.url:null;
+}
+if(el('adminImg')) el('adminImg').addEventListener('change',async function(){
+  const files=[].slice.call(this.files||[]); this.value='';
+  if(!files.length) return;
+  const prev=el('adminImgPrev'); const note=document.createElement('div');
+  note.className='hint'; note.textContent='بنرفع الصور…'; if(prev) prev.after(note);
+  for(const f of files){
+    if(adminImages.length>=4){ toast('أقصى عدد ٤ صور'); break; }
+    const u=await uploadImg(f);
+    if(u){ adminImages.push(u); renderImgPrev(); } else { toast('صورة ما اترفعتش'); }
+  }
+  note.remove();
+});
 function cancelEdit(){
   editId=null; el('adminTitle').value=''; el('adminBody').value=''; el('adminPin').checked=false;
+  if(el('adminSource')) el('adminSource').value='';
+  adminImages=[]; renderImgPrev();
   el('adminPublish').textContent='نشر'; el('adminCancelEdit').hidden=true; el('adminErr2').textContent='';
 }
 function askDelete(id,row){
@@ -833,9 +874,11 @@ async function adminPublish(){
   const bd=(el('adminBody').value||'').trim();
   if(!t){ el('adminErr2').textContent='اكتب العنوان.'; return; }
   const btn=el('adminPublish'); btn.disabled=true; const lbl=btn.textContent; btn.textContent='بيتحفظ…';
-  const url=SUPABASE_URL+'/rest/v1/rpc/'+(editId?'vb_edit':'vb_post');
-  const payload=editId?{p_code:adminCode,p_id:editId,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked}
-                      :{p_code:adminCode,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked};
+  const url=SUPABASE_URL+'/rest/v1/rpc/'+(editId?'vb_edit_full':'vb_post_full');
+  const src=(el('adminSource')?el('adminSource').value:'').trim();
+  const imgs=adminImages.slice();
+  const base={p_code:adminCode,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked,p_source:(src||null),p_images:imgs};
+  const payload=editId?Object.assign({p_id:editId},base):base;
   try{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(payload)});
     const j=await r.json();
