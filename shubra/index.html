@@ -258,6 +258,15 @@ html[data-theme="dark"] .searchbar input,html[data-theme="dark"] .searchbar .fav
 .diritem .sub{font-size:12px;color:#6B7C74;margin-top:2px;font-weight:700}
 .diritem a{background:var(--green);color:#fff;text-decoration:none;font-weight:900;font-size:13px;padding:8px 14px;border-radius:11px;white-space:nowrap}
 .dirempty{font-size:12.5px;color:#6B7C74;font-weight:700;padding:4px 2px}
+.toprow{display:flex;align-items:stretch;gap:10px}
+.tcell{flex:1;text-align:center;padding:2px 4px}
+.tlbl{font-size:11px;font-weight:800;color:#6B7C74;margin-bottom:3px}
+.tval{font-size:16px;font-weight:900;color:#10231C}
+html[data-theme="dark"] .tval{color:#E8F1EC}
+.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.shortcuts button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:9px 4px;font-family:inherit;font-weight:800;font-size:11.5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.shortcuts button span{font-size:19px}
+html[data-theme="dark"] .shortcuts button{background:#12211C;color:#E8F1EC}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .pcell{background:#F5F8F7;border-radius:12px;padding:9px 6px;text-align:center}
 .pcell b{display:block;font-size:12px;color:#6B7C74;font-weight:800;margin-bottom:3px}
@@ -315,6 +324,18 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
 <main>
   <section id="view-home">
     <div class="hero" id="heroWrap" hidden><img id="heroImg" alt="شبرا البهو" loading="lazy"></div>
+    <div class="card" id="topCard">
+      <div class="toprow">
+        <div class="tcell"><div class="tlbl">الطقس</div><div class="tval" id="wxVal">—</div></div>
+        <div class="tcell" style="border-inline-start:1px solid var(--line)"><div class="tlbl">التاريخ</div><div class="tval" id="dateVal" style="font-size:12.5px">—</div></div>
+      </div>
+    </div>
+    <div class="shortcuts">
+      <button data-go="services"><span>🧩</span>الخدمات</button>
+      <button data-go="prayer"><span>🕌</span>الصلاة</button>
+      <button data-go="market"><span>🛒</span>السوق</button>
+      <button data-go="send"><span>✍️</span>ابعت خبر</button>
+    </div>
     <div class="card" id="prayerCard" hidden>
       <div class="section-title">🕌 مواقيت الصلاة · أجا</div>
       <div id="prayerNext" class="pnext"></div>
@@ -1261,6 +1282,51 @@ function renderDirAdmin(){
 }
 loadDir();
 
+
+
+/* ===== الطقس والتاريخ (الهجري والميلادي) ===== */
+const WX={0:'صافي',1:'صافي تقريبًا',2:'غيوم متفرقة',3:'غيوم',45:'شبورة',48:'شبورة',51:'رذاذ خفيف',53:'رذاذ',55:'رذاذ كثيف',61:'مطر خفيف',63:'مطر',65:'مطر غزير',71:'ثلج',80:'زخات مطر',81:'زخات',82:'زخات غزيرة',95:'رعد وبرق',96:'رعد وبرد',99:'رعد وبرد شديد'};
+function arDate(){
+  const d=new Date();
+  let greg='', hij='';
+  try{ greg=d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){ greg=d.toLocaleDateString(); }
+  try{ hij=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d)+' هـ'; }catch(e){ hij=''; }
+  return hij? (greg+' · '+hij) : greg;
+}
+async function loadWeather(){
+  const box=el('wxVal'), dbox=el('dateVal');
+  if(dbox) dbox.textContent=arDate();
+  if(!box) return;
+  try{
+    const c=JSON.parse(localStorage.getItem('vb_wx')||'null');
+    if(c && Date.now()-c.t < 30*60*1000){ box.textContent=c.v; return; }
+  }catch(e){}
+  try{
+    const g=await fetch('https://geocoding-api.open-meteo.com/v1/search?name=Aga&count=1&language=ar&countryCode=EG',{cache:'no-store'});
+    const gj=await g.json();
+    const hit=gj && gj.results && gj.results[0];
+    if(!hit) return;
+    const w=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+hit.latitude+'&longitude='+hit.longitude+'&current=temperature_2m,weather_code&timezone=Africa%2FCairo',{cache:'no-store'});
+    const wj=await w.json();
+    const cur=wj && wj.current;
+    if(!cur) return;
+    const t=Math.round(cur.temperature_2m);
+    const desc=WX[cur.weather_code]||'';
+    const txt=t+'° · '+desc;
+    box.textContent=txt;
+    try{ localStorage.setItem('vb_wx',JSON.stringify({t:Date.now(),v:txt})); }catch(e){}
+  }catch(e){}
+}
+loadWeather();
+document.querySelectorAll('.shortcuts button').forEach(function(b){
+  b.onclick=function(){
+    const go=b.dataset.go;
+    if(go==='services'){ const n=document.querySelector('#nav button[data-v="services"]'); if(n) n.click(); }
+    else if(go==='prayer'){ const c=el('prayerCard'); if(c){ c.scrollIntoView({block:'center'}); c.classList.add('post-hl'); setTimeout(function(){ c.classList.remove('post-hl'); },1800); } }
+    else if(go==='market'){ const n=document.querySelector('#nav button[data-v="services"]'); if(n) n.click(); setTimeout(function(){ const m=el('it-market'); if(m) m.scrollIntoView({block:'center'}); },250); }
+    else if(go==='send'){ subShow('news'); }
+  };
+});
 
 /* ===== السوق / المفقودات / الوظائف ===== */
 const IT_CATS=[['market','السوق'],['lost','مفقودات'],['job','وظائف'],['edu','تعليم'],['agri','زراعة'],['sport','رياضة'],['charity','أهل الخير']];
