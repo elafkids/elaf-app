@@ -144,15 +144,7 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 
 <header>
   <div class="brand">
-    <div class="logo">
-      <svg width="30" height="30" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M6 40c6-3 10-3 16 0s10 3 20 0" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
-        <path d="M15 34V22l9-7 9 7v12" stroke="#FFFFFF" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M21 34v-6h6v6" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M33 20c0-4 2-7 5-8" stroke="#C9A227" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M38 12c-2.6 0-4.6 1.6-5 4 2.6.6 4.6-.6 5-4z" fill="#C9A227"/>
-      </svg>
-    </div>
+    <div class="logo" style="background:#fff;padding:0;overflow:hidden"><img src="icon-192.png" alt="شبرا البهو" style="width:100%;height:100%;object-fit:cover;border-radius:12px"></div>
     <div>
       <h1>شبرا البهو</h1>
       <p>مركز أجا · محافظة الدقهلية</p>
@@ -206,9 +198,9 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
       <a class="btn btn-fb" id="fbBtn" href="#" target="_blank" rel="noopener">افتح جروب فيسبوك</a>
     </div>
     <div class="card">
-      <h3>إشعارات التحديثات</h3>
-      <p>أي خبر أو تنبيه ينزل هنا، هيوصلك إشعار على الموبايل حتى لو التطبيق مقفول.</p>
-      <div style="margin-top:12px"><button class="btn btn-green" id="notifyBtn">فعّل الإشعارات</button></div>
+      <h3>إشعارات أخبار البلد</h3>
+      <p>أي خبر أو تنبيه أو مناسبة تخص شبرا البهو، هيوصلك إشعار على الموبايل حتى لو التطبيق مقفول. <b>الإشعارات لأخبار البلد بس</b> — أخبار أجا والدقهلية العامة مش بتبعت إشعارات.</p>
+      <div style="margin-top:12px"><button class="btn btn-green" id="notifyBtn">فعّل إشعارات أخبار البلد</button></div>
       <div id="notifyState" class="meta"></div>
     </div>
   </section>
@@ -358,6 +350,14 @@ async function adminCheck(){
   }catch(e){ el('adminErr1').textContent='مش قادر أتحقق دلوقتي. جرّب تاني.'; }
   b.disabled=false; b.textContent='دخول';
 }
+
+/* إشعار أخبار البلد فقط — بيتنادى بعد نشر خبر جديد */
+async function pushVillage(title, body){
+  try{
+    await fetch(SUPABASE_URL+'/functions/v1/vb-push',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({code:adminCode,title:title,body:body||'خبر جديد من شبرا البهو'})});
+  }catch(e){}
+}
+
 function renderAdminList(){
   const box=el('adminList');
   if(!box) return;
@@ -415,7 +415,7 @@ async function adminPublish(){
   try{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(payload)});
     const j=await r.json();
-    if(j&&j.ok){ const wasEdit=!!editId; cancelEdit(); toast(wasEdit?'اتحفظ التعديل ✅':'اتنشر ✅'); await load(); renderAdminList(); if(!wasEdit){ adminClose(); } }
+    if(j&&j.ok){ const wasEdit=!!editId; cancelEdit(); toast(wasEdit?'اتحفظ التعديل ✅':'اتنشر ✅'); await load(); renderAdminList(); if(!wasEdit){ adminClose(); pushVillage(t,bd); } }
     else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
     else { el('adminErr2').textContent='مش متاح دلوقتي.'; }
   }catch(e){ el('adminErr2').textContent='مش قادر أحفظ دلوقتي.'; }
