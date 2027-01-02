@@ -1,5 +1,5 @@
 // شبرا البهو — service worker مستقل، نطاقه /shubra/ فقط
-const CACHE = 'shubra-shell-v2';
+const CACHE = 'shubra-shell-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
