@@ -624,9 +624,10 @@ function tick(kind){
 function pressFx(e){
   unlockAudio();
   var t=e.target;
-  var b=(t&&t.closest)?t.closest('button,.btn,a.tab,.card,.seg button,#nav button'):null;
+  /* الصوت للأيقونات والأزرار بس — مش لأي حتة في الصفحة */
+  var b=(t&&t.closest)?t.closest('button,.btn,.tab,.chip,.svc a,.seg button,#nav button,[role="button"],summary'):null;
   if(!b) return;
-  var soft = b.classList.contains('tab') || (b.closest && b.closest('.seg'));
+  var soft = b.classList.contains('tab') || (b.closest && b.closest('.seg')) || b.tagName==='SUMMARY';
   tick(soft?'soft':'tap');
 }
 document.addEventListener('touchstart', unlockAudio, {passive:true, capture:true});
