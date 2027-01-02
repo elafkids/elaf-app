@@ -97,6 +97,26 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 .sheet .btn{margin-top:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#10231C;color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:800;z-index:70;box-shadow:0 8px 24px rgba(16,35,28,.3)}
 
+
+/* ===== قائمة إدارة المنشورات ===== */
+.adm-list{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;max-height:210px;overflow:auto}
+.adm-row{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #F0F4F2}
+.adm-row:last-child{border-bottom:0}
+.adm-row .t{flex:1;font-size:12.5px;font-weight:800;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mini{border:0;border-radius:10px;padding:8px 11px;font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+.mini.e{background:#EEF3F0;color:var(--green2)}
+.mini.d{background:#FDECEA;color:var(--alert)}
+.mini.y{background:var(--alert);color:#fff}
+/* ===== قسم الأخبار العامة ===== */
+.ext{margin:6px 0 14px}
+.ext-head{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:900;color:var(--ink);margin:0 4px 6px}
+.ext-badge{background:#FFF4D6;color:#8A6D0B;font-size:10.5px;font-weight:900;padding:3px 9px;border-radius:999px}
+.ext-note{margin:0 4px 10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.ext-item{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:9px}
+.ext-item h4{margin:0 0 6px;font-size:13.5px;font-weight:800;line-height:1.55;color:var(--ink)}
+.ext-meta{font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.ext-src{color:var(--green2);font-weight:900}
+
 </style>
 </head>
 <body>
@@ -136,6 +156,11 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 <main>
   <section id="view-home">
     <div id="feed"><div class="skel"></div><div class="skel" style="margin-top:10px"></div></div>
+    <div class="ext" id="extBox" hidden>
+      <div class="ext-head"><span class="ext-badge">أخبار عامة</span> مركز أجا والدقهلية</div>
+      <p class="ext-note">من مصادر صحفية خارجية، بتتحدث تلقائيًا. المحتوى ده مش منشور من إدارة القرية.</p>
+      <div id="extList"></div>
+    </div>
   </section>
 
   <section id="view-services" hidden>
@@ -201,7 +226,12 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
       <label class="chk"><input type="checkbox" id="adminPin"> تثبيت في الأعلى</label>
       <div class="err" id="adminErr2"></div>
       <button class="btn btn-green" id="adminPublish">نشر</button>
+      <button class="btn btn-ghost" id="adminCancelEdit" hidden>إلغاء التعديل</button>
       <button class="btn btn-ghost" id="adminOut">خروج من الإدارة</button>
+      <div class="adm-list">
+        <div class="section-title">المنشورات الحالية</div>
+        <div id="adminList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -280,6 +310,7 @@ el('notifyBtn').onclick=async function(){
 let adminCode='';
 try{ adminCode=sessionStorage.getItem('vb_admin')||''; }catch(e){}
 let adminKind='news';
+let editId=null;
 function toast(msg){
   const d=document.createElement('div'); d.className='toast'; d.textContent=msg; document.body.appendChild(d);
   setTimeout(()=>d.remove(),2600);
@@ -298,30 +329,100 @@ async function adminCheck(){
   try{
     const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_admin_check',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:c})});
     const ok=await r.json();
-    if(ok===true){ adminCode=c; try{sessionStorage.setItem('vb_admin',c);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; }
+    if(ok===true){ adminCode=c; try{sessionStorage.setItem('vb_admin',c);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; renderAdminList(); }
     else { el('adminErr1').textContent='الكود غلط.'; }
   }catch(e){ el('adminErr1').textContent='مش قادر أتحقق دلوقتي. جرّب تاني.'; }
   b.disabled=false; b.textContent='دخول';
+}
+function renderAdminList(){
+  const box=el('adminList');
+  if(!box) return;
+  if(!posts.length){ box.innerHTML='<div class="ext-note" style="margin:6px 2px">مفيش منشورات لحد دلوقتي.</div>'; return; }
+  box.innerHTML=posts.map(p=>{
+    const k=KIND[p.kind]||KIND.news;
+    return '<div class="adm-row" data-id="'+p.id+'"><span class="t">'+esc(p.title)+'</span>'
+      +'<button class="mini e" data-act="edit" data-id="'+p.id+'">تعديل</button>'
+      +'<button class="mini d" data-act="del" data-id="'+p.id+'">حذف</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-act=edit]').forEach(b=>b.onclick=()=>startEdit(b.dataset.id));
+  box.querySelectorAll('[data-act=del]').forEach(b=>b.onclick=()=>askDelete(b.dataset.id,b.closest('.adm-row')));
+}
+function startEdit(id){
+  const p=posts.find(x=>String(x.id)===String(id)); if(!p) return;
+  editId=id;
+  adminKind=p.kind||'news';
+  document.querySelectorAll('#adminKinds .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===adminKind));
+  el('adminTitle').value=p.title||'';
+  el('adminBody').value=p.body||'';
+  el('adminPin').checked=!!p.pinned;
+  el('adminPublish').textContent='حفظ التعديل';
+  el('adminCancelEdit').hidden=false;
+  el('adminErr2').textContent='';
+  try{ el('adminTitle').scrollIntoView({block:'center'}); }catch(e){}
+}
+function cancelEdit(){
+  editId=null; el('adminTitle').value=''; el('adminBody').value=''; el('adminPin').checked=false;
+  el('adminPublish').textContent='نشر'; el('adminCancelEdit').hidden=true; el('adminErr2').textContent='';
+}
+function askDelete(id,row){
+  if(!row) return;
+  row.innerHTML='<span class="t" style="color:#C0392B">تحذف الخبر ده؟</span>'
+    +'<button class="mini y" data-act="yes">حذف</button><button class="mini e" data-act="no">إلغاء</button>';
+  row.querySelector('[data-act=yes]').onclick=()=>doDelete(id);
+  row.querySelector('[data-act=no]').onclick=()=>renderAdminList();
+}
+async function doDelete(id){
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_delete',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_id:id})});
+    const j=await r.json();
+    if(j&&j.ok){ toast('اتحذف ✅'); await load(); if(editId===id) cancelEdit(); renderAdminList(); }
+    else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
+    else { toast('مش قادر أحذف دلوقتي'); }
+  }catch(e){ toast('مش قادر أحذف دلوقتي'); }
 }
 async function adminPublish(){
   const t=(el('adminTitle').value||'').trim();
   const bd=(el('adminBody').value||'').trim();
   if(!t){ el('adminErr2').textContent='اكتب العنوان.'; return; }
-  const btn=el('adminPublish'); btn.disabled=true; btn.textContent='بيتنشر…';
+  const btn=el('adminPublish'); btn.disabled=true; const lbl=btn.textContent; btn.textContent='بيتحفظ…';
+  const url=SUPABASE_URL+'/rest/v1/rpc/'+(editId?'vb_edit':'vb_post');
+  const payload=editId?{p_code:adminCode,p_id:editId,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked}
+                      :{p_code:adminCode,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked};
   try{
-    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_post',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode,p_kind:adminKind,p_title:t,p_body:bd,p_pinned:el('adminPin').checked})});
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify(payload)});
     const j=await r.json();
-    if(j&&j.ok){ adminClose(); el('adminTitle').value=''; el('adminBody').value=''; el('adminPin').checked=false; toast('اتنشر ✅'); load(); }
+    if(j&&j.ok){ const wasEdit=!!editId; cancelEdit(); toast(wasEdit?'اتحفظ التعديل ✅':'اتنشر ✅'); await load(); renderAdminList(); if(!wasEdit){ adminClose(); } }
     else if(j&&j.error==='bad_code'){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} el('adminStep1').hidden=false; el('adminStep2').hidden=true; el('adminErr1').textContent='الكود مش مقبول — ادخل تاني.'; }
-    else { el('adminErr2').textContent='النشر مش متاح دلوقتي.'; }
-  }catch(e){ el('adminErr2').textContent='مش قادر أنشر دلوقتي.'; }
-  btn.disabled=false; btn.textContent='نشر';
+    else { el('adminErr2').textContent='مش متاح دلوقتي.'; }
+  }catch(e){ el('adminErr2').textContent='مش قادر أحفظ دلوقتي.'; }
+  btn.disabled=false; btn.textContent=editId?'حفظ التعديل':(lbl||'نشر');
 }
-el('adminBtn').onclick=adminOpen;
+
+/* ===== أخبار عامة (من دالة vb-news) ===== */
+async function loadExtNews(){
+  const box=el('extBox'), list=el('extList');
+  if(!box||!list) return;
+  try{
+    const r=await fetch(SUPABASE_URL+'/functions/v1/vb-news',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}});
+    const j=await r.json();
+    const items=(j&&j.items)||[];
+    if(!items.length){ box.hidden=true; return; }
+    list.innerHTML=items.slice(0,10).map(it=>{
+      const k=KIND.news;
+      return '<a class="ext-item" href="'+esc(it.link)+'" target="_blank" rel="noopener">'
+        +'<h4>'+esc(it.title)+'</h4>'
+        +'<div class="ext-meta"><span class="ext-src">'+esc(it.source||'مصدر خارجي')+'</span><span>·</span><span>'+esc(when(it.date))+'</span></div></a>';
+    }).join('');
+    box.hidden=false;
+  }catch(e){ box.hidden=true; }
+}
+
+el('adminBtn').onclick=()=>{ adminOpen(); renderAdminList(); };
 el('adminClose').onclick=adminClose;
 el('adminMask').onclick=adminClose;
 el('adminGo').onclick=adminCheck;
 el('adminPublish').onclick=adminPublish;
+el('adminCancelEdit').onclick=cancelEdit;
 el('adminOut').onclick=()=>{ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} adminClose(); };
 el('adminCode').addEventListener('keydown',e=>{ if(e.key==='Enter') adminCheck(); });
 document.querySelectorAll('#adminKinds .chip').forEach(c=>c.onclick=()=>{ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(x=>x.classList.toggle('on',x===c)); });
@@ -362,6 +463,8 @@ async function registerDevice(){
   }catch(e){}
 }
 setInterval(registerDevice, 120000);
+loadExtNews();
+setInterval(loadExtNews, 15*60*1000);
 </script>
 </body>
 </html>
