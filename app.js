@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02j';
+window.__buildTag='2027-01-02k';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -3208,6 +3208,14 @@ var j=null; try{ j=await r.json(); }catch(e){}
 if(!r.ok||!j||!j.ok) throw new Error((j&&j.error)||('upload '+r.status));
 return true;
 }
+async function fbDelete(path){
+var st=null; try{ st=JSON.parse(localStorage.getItem('sb-uzzxgotfvnhwltdgutzr-auth-token')||'null'); }catch(e){}
+var tok=st&&st.access_token; if(!tok) throw new Error('no session');
+var r=await fetch(SUPABASE_URL+'/functions/v1/cloud-sign?delete=1&path='+encodeURIComponent(path),{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+tok}});
+var j=null; try{ j=await r.json(); }catch(e){}
+if(!r.ok||!j||!j.ok) throw new Error((j&&j.error)||('delete '+r.status));
+return true;
+}
 async function renderCloud(sh){
 var box=sh.querySelector('#clBody'); if(!box) return;
 var rows=[], folders=[], used=0, lim=157286400;
@@ -3372,7 +3380,7 @@ box.querySelectorAll('[data-cfdel]').forEach(function(b){
 b.onclick=async function(){
 var id=b.getAttribute('data-cfdel'); var r=rows.find(function(x){return x.id===id;}); if(!r) return;
 try{
-if(String(r.path).indexOf('fb/')===0){ var durl=await fbSign('delete',r.path,120); await fetch(durl,{method:'DELETE'}); }
+if(String(r.path).indexOf('fb/')===0){ await fbDelete(r.path); }
 else { await sb.storage.from('cloud').remove([r.path]); }
 }catch(e){}
 try{ await sb.from('cloud_files').delete().eq('id',id); }catch(e){}
