@@ -612,6 +612,7 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
           <button data-adm="items"><span>🛒</span>سوق ومفقودات ووظائف</button>
           <button data-adm="subs"><span>📥</span>طلبات الأهالي</button>
           <button data-adm="posts" class="wide"><span>🗂️</span>المنشورات الحالية</button>
+          <button data-adm="code" class="wide"><span>🔑</span>تغيير كود الإدارة</button>
         </div>
         <button class="btn btn-ghost" id="adminOut2">خروج من الإدارة</button>
       </div>
@@ -677,6 +678,16 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
         <div class="section-title">طلبات الأهالي</div>
         <button class="btn btn-ghost" id="admSubsLoad">تحديث الطلبات</button>
         <div id="admSubsBox"></div>
+      </div>
+      <div id="admCode" class="admview" hidden>
+        <button class="admback" data-back="1">‹ رجوع</button>
+        <div class="section-title">🔑 تغيير كود الإدارة</div>
+        <p class="hint">الكود الجديد ٦ خانات على الأقل (أرقام أو حروف). بعد التغيير كل الأجهزة اللي داخلة هتخرج وتدخل بالكود الجديد.</p>
+        <input id="codeOld" class="fld" inputmode="text" autocomplete="off" placeholder="الكود الحالي">
+        <input id="codeNew" class="fld" inputmode="text" autocomplete="off" placeholder="الكود الجديد (٦ خانات على الأقل)">
+        <input id="codeNew2" class="fld" inputmode="text" autocomplete="off" placeholder="اكتب الكود الجديد تاني">
+        <div class="err" id="codeErr"></div>
+        <button class="btn btn-green" id="codeSave">حفظ الكود الجديد</button>
       </div>
       <div id="admPosts" class="admview" hidden>
         <button class="admback" data-back="1">‹ رجوع</button>
@@ -1154,7 +1165,7 @@ document.querySelectorAll('#segHome button').forEach(b=>b.onclick=()=>setHomeSec
 function admGo(view){
   const home=el('admHome');
   if(home) home.hidden = (view!=='home');
-  ['admPost','admDir','admItems','admSubs','admPosts'].forEach(function(id){
+  ['admPost','admDir','admItems','admSubs','admPosts','admCode'].forEach(function(id){
     const v=el(id); if(v) v.hidden = (id!=='adm'+view.charAt(0).toUpperCase()+view.slice(1));
   });
   const sheet=document.querySelector('#adminSheet .sheet'); if(sheet) sheet.scrollTop=0;
@@ -1169,6 +1180,24 @@ document.querySelectorAll('#admHome [data-adm]').forEach(function(b){
 document.querySelectorAll('#adminSheet [data-back]').forEach(function(b){
   b.onclick=function(){ admGo('home'); };
 });
+
+if(el('codeSave')) el('codeSave').onclick=async function(){
+  const o=(el('codeOld').value||'').trim(), n1=(el('codeNew').value||'').trim(), n2=(el('codeNew2').value||'').trim();
+  const err=el('codeErr'); err.textContent='';
+  if(!o){ err.textContent='اكتب الكود الحالي.'; return; }
+  if(n1.length<6){ err.textContent='الكود الجديد لازم ٦ خانات على الأقل.'; return; }
+  if(n1!==n2){ err.textContent='الكودين الجداد مش زي بعض.'; return; }
+  this.disabled=true; const lbl=this.textContent; this.textContent='بيتحفظ…';
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_change_code',{method:'POST',headers:ah(),body:JSON.stringify({p_old:o,p_new:n1})});
+    const j=await r.json();
+    if(j&&j.ok){ adminReset('اتغير الكود ✅ — ادخل بالكود الجديد.'); toast('اتغير الكود ✅'); }
+    else if(j&&j.error==='too_short'){ err.textContent='الكود الجديد لازم ٦ خانات على الأقل.'; }
+    else if(j&&j.error==='locked'){ err.textContent='محاولات كتير — استنى ربع ساعة وجرب تاني.'; }
+    else { err.textContent='الكود الحالي غلط.'; }
+  }catch(e){ err.textContent='مش قادر أحفظ دلوقتي.'; }
+  this.disabled=false; this.textContent=lbl;
+};
 
 /* ===== ربط أزرار لوحة الإدارة ===== */
 el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); renderDirAdmin(); renderItemsAdmin(); if(el('adminStep2') && !el('adminStep2').hidden) admGo('home'); };
