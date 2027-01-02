@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02h';
+window.__buildTag='2027-01-02i';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -3192,6 +3192,14 @@ var b='display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding
 b+= active? 'border:0;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff;' : 'border:1px solid var(--line);background:var(--card);color:var(--ink);';
 return b+(extra||'');
 }
+async function fbSign(action,path,expires){
+var st=null; try{ st=JSON.parse(localStorage.getItem('sb-uzzxgotfvnhwltdgutzr-auth-token')||'null'); }catch(e){}
+var tok=st&&st.access_token; if(!tok) throw new Error('no session');
+var r=await fetch(SUPABASE_URL+'/functions/v1/cloud-sign',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+tok},body:JSON.stringify({action:action,path:path,expires:expires||900})});
+var j=null; try{ j=await r.json(); }catch(e){}
+if(!r.ok||!j||!j.url) throw new Error((j&&j.error)||('sign '+r.status));
+return j.url;
+}
 async function renderCloud(sh){
 var box=sh.querySelector('#clBody'); if(!box) return;
 var rows=[], folders=[], used=0, lim=157286400;
@@ -3260,8 +3268,11 @@ toast(tr('بنرفع...'),2500);
 try{
 var safe=String(f.name||'file').replace(/[^\w.\-]+/g,'_').slice(-60);
 var path=me.id+'/'+crypto.randomUUID()+'-'+safe;
-var up=await sb.storage.from('cloud').upload(path,f,{contentType:f.type||'application/octet-stream'});
-if(up.error) throw up.error;
+var fbPath='fb/'+me.id+'/'+path.split('/').slice(1).join('/');
+var putUrl=await fbSign('put',fbPath,900);
+var putRes=await fetch(putUrl,{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
+if(!putRes.ok) throw new Error('رفع '+putRes.status);
+path=fbPath;
 var ins2=await sb.from('cloud_files').insert({user_id:me.id,folder:cfFolder||'',name:f.name||safe,path:path,size_bytes:f.size,mime:f.type||null}).select().single();
 if(ins2.error){ try{ await sb.storage.from('cloud').remove([path]); }catch(_){}; throw ins2.error; }
 toast(tr('اتحفظ في إيلاف كلاود'),2200);
@@ -3274,7 +3285,12 @@ toast(/cloud_full/i.test(m)?tr('مساحة إيلاف كلاود اتملت'):(t
 box.querySelectorAll('[data-cfopen]').forEach(function(b){
 b.onclick=async function(){
 var id=b.getAttribute('data-cfopen'); var r=rows.find(function(x){return x.id===id;}); if(!r) return;
-try{ var s2=await sb.storage.from('cloud').createSignedUrl(r.path,600); if(s2.data&&s2.data.signedUrl){ window.open(s2.data.signedUrl,'_blank'); } else toast(tr('مش قادر أفتح الملف'),3000); }catch(e){ toast(tr('مش قادر أفتح الملف'),3000); }
+try{
+var ourl=null;
+if(String(r.path).indexOf('fb/')===0){ ourl=await fbSign('get',r.path,600); }
+else { var s2=await sb.storage.from('cloud').createSignedUrl(r.path,600); ourl=s2.data&&s2.data.signedUrl; }
+if(ourl){ window.open(ourl,'_blank'); } else toast(tr('مش قادر أفتح الملف'),3000);
+}catch(e){ toast(tr('مش قادر أفتح الملف'),3000); }
 };
 });
 box.querySelectorAll('[data-cfmove]').forEach(function(b){
@@ -3330,9 +3346,9 @@ var secs=Number(o.getAttribute('data-cfexp'))||3600;
 var out=sh2.querySelector('#cfShareOut');
 out.innerHTML='<div style="font-size:12px;color:var(--muted);padding:6px">'+tr('بنجهّز الرابط...')+'</div>';
 try{
-var s3=await sb.storage.from('cloud').createSignedUrl(r.path,secs);
-if(!s3.data||!s3.data.signedUrl) throw (s3.error||new Error('no url'));
-var url=s3.data.signedUrl;
+var url=null;
+if(String(r.path).indexOf('fb/')===0){ url=await fbSign('get',r.path,secs); }
+else { var s3=await sb.storage.from('cloud').createSignedUrl(r.path,secs); if(!s3.data||!s3.data.signedUrl) throw (s3.error||new Error('no url')); url=s3.data.signedUrl; }
 out.innerHTML='<input id="cfShareUrl" readonly value="'+esc(url)+'" style="width:100%;border:1px solid var(--line);border-radius:14px;padding:11px;font-family:inherit;font-size:12px;background:var(--card);color:var(--ink);direction:ltr">'
 +'<button id="cfShareCopy" style="width:100%;margin-top:8px;border:0;border-radius:16px;padding:13px;font-family:inherit;font-weight:900;font-size:14.5px;background:linear-gradient(95deg,var(--pink),var(--pink2));color:#fff">'+tr('انسخ الرابط')+'</button>';
 out.querySelector('#cfShareCopy').onclick=function(){
@@ -3349,7 +3365,10 @@ toast(tr('اتنسخ ✅'),1600);
 box.querySelectorAll('[data-cfdel]').forEach(function(b){
 b.onclick=async function(){
 var id=b.getAttribute('data-cfdel'); var r=rows.find(function(x){return x.id===id;}); if(!r) return;
-try{ await sb.storage.from('cloud').remove([r.path]); }catch(e){}
+try{
+if(String(r.path).indexOf('fb/')===0){ var durl=await fbSign('delete',r.path,120); await fetch(durl,{method:'DELETE'}); }
+else { await sb.storage.from('cloud').remove([r.path]); }
+}catch(e){}
 try{ await sb.from('cloud_files').delete().eq('id',id); }catch(e){}
 toast(tr('اتشال'),1800);
 await renderCloud(sh);
