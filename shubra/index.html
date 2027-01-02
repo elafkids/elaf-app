@@ -1290,7 +1290,7 @@ function arDate(){
   const d=new Date();
   let greg='', hij='';
   try{ greg=d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }catch(e){ greg=d.toLocaleDateString(); }
-  try{ hij=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d)+' هـ'; }catch(e){ hij=''; }
+  try{ hij=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d); if(hij.indexOf('هـ')<0) hij+=' هـ'; }catch(e){ hij=''; }
   return hij? (greg+' · '+hij) : greg;
 }
 async function loadWeather(){
