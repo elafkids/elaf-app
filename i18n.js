@@ -141,6 +141,7 @@
   }
 
   /* ===== أغاني: بحث بالمطرب + تشغيل صوت من يوتيوب (الفيديو مخفي) ===== */
+  var tr2=function(x){try{return (typeof tr==='function')?tr(x):((window.elafT)?window.elafT(x):x);}catch(e){return x;}};
   var YT_API_KEY='AIzaSyC2kx8lKQu-aI5yYMjCoypVMrrVF0_6uyo';
   var SONG_ARTISTS=['عمرو دياب','محمد منير','تامر حسني','شيرين عبد الوهاب','أنغام','محمد حماقي','رامي صبري','هاني شاكر','بهاء سلطان','أصالة','نانسي عجرم','وائل كفوري','راغب علامة','ماجدة الرومي','فيروز','كاظم الساهر','محمد عبده','راشد الماجد','طلال مداح','عبد الحليم حافظ','أم كلثوم','فايزة أحمد','محمد فوزي','صباح'];
   var songState={q:'',items:[],idx:-1,playing:false,loading:false,err:''};
@@ -205,14 +206,14 @@
   function renderSongs(list){
     var chips=SONG_ARTISTS.map(function(n){return '<button class="songChip" data-artist="'+esc(n)+'">'+esc(n)+'</button>';}).join('');
     var rows='';
-    if(songState.loading) rows='<div style="padding:26px 16px;text-align:center;color:#8A8A99">'+esc(tr('بيدوّر...'))+'</div>';
+    if(songState.loading) rows='<div style="padding:26px 16px;text-align:center;color:#8A8A99">'+esc(tr2('بيدوّر...'))+'</div>';
     else if(songState.items.length) rows=songState.items.map(function(it,i){
       return '<div class="q-item'+(i===songState.idx?' on':'')+'" data-song="'+i+'"><div class="q-num">'+(i+1)+'</div><div class="q-name">'+esc(it.title)+'<div class="q-sub">'+esc(it.ch||'')+'</div></div><button class="q-play">'+(i===songState.idx&&songState.playing?'⏸':'▶')+'</button></div>';
     }).join('');
-    else if(songState.q) rows='<div style="padding:26px 16px;text-align:center;color:#8A8A99">'+esc(songState.err?tr('مش قادر أجيب الأغاني دلوقتي، جرّب تاني'):tr('مفيش نتايج، جرّب اسم تاني'))+'</div>';
-    list.innerHTML='<div class="songSearch"><input id="songQ" placeholder="'+esc(tr('اكتب اسم المطرب أو الأغنية'))+'" value="'+esc(songState.q)+'"><button id="songGo">'+esc(tr('بحث'))+'</button></div>'
-      +'<div class="songChipsH">'+esc(tr('أشهر المطربين'))+'</div><div class="songChips">'+chips+'</div>'
-      +'<div class="songPlayerWrap'+(songState.idx<0?' hidden':'')+'" id="songPlayer"><div class="spTop"><div class="spT"><b id="songTitle">—</b><span id="songArtist">—</span></div><div class="spCtl"><button id="songPrev">⏮</button><button id="songToggle">▶</button><button id="songNext">⏭</button></div></div><div class="spHint">'+esc(tr('صوت فقط — الفيديو مخفي'))+'</div></div>'
+    else if(songState.q) rows='<div style="padding:26px 16px;text-align:center;color:#8A8A99">'+esc(songState.err?tr2('مش قادر أجيب الأغاني دلوقتي، جرّب تاني'):tr2('مفيش نتايج، جرّب اسم تاني'))+'</div>';
+    list.innerHTML='<div class="songSearch"><input id="songQ" placeholder="'+esc(tr2('اكتب اسم المطرب أو الأغنية'))+'" value="'+esc(songState.q)+'"><button id="songGo">'+esc(tr2('بحث'))+'</button></div>'
+      +'<div class="songChipsH">'+esc(tr2('أشهر المطربين'))+'</div><div class="songChips">'+chips+'</div>'
+      +'<div class="songPlayerWrap'+(songState.idx<0?' hidden':'')+'" id="songPlayer"><div class="spTop"><div class="spT"><b id="songTitle">—</b><span id="songArtist">—</span></div><div class="spCtl"><button id="songPrev">⏮</button><button id="songToggle">▶</button><button id="songNext">⏭</button></div></div><div class="spHint">'+esc(tr2('صوت فقط — الفيديو مخفي'))+'</div></div>'
       +rows;
     var inp=list.querySelector('#songQ');
     if(inp){ inp.onkeydown=function(e){ if(e.key==='Enter'){ songDoSearch(inp.value); } }; }
