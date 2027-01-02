@@ -1,5 +1,5 @@
 
-window.__buildTag='2027-01-02b';
+window.__buildTag='2027-01-02c';
 const SUPABASE_URL = 'https://uzzxgotfvnhwltdgutzr.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6enhnb3Rmdm5od2x0ZGd1dHpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Nzg5NzYsImV4cCI6MjExNDA1NDk3Nn0.mqWkENc1GV1xVq7MjBrH_yhQ-lUkL4U1JlKsRP0VfLo';
 const EMAIL_DOMAIN = 'elaf.chat';
@@ -2983,9 +2983,9 @@ sendSig('needring');
 }catch(e){}
 },1500);
 }
-var deadCalls={};
+var deadCalls={};var lastCallId=null;
 function declineCall(){
-var id=callId;
+var id=callId||lastCallId;
 try{ stopRingTone(); stopRing(); }catch(e){}
 try{ if(id){ sb.rpc('answer_call',{p_call:id,p_accept:false}); sb.rpc('call_end',{p_call:id,p_reason:'decline'}); } }catch(e){}
 try{ sendSig('decline'); }catch(e){}
@@ -3522,7 +3522,7 @@ if(p.type==='pong'){ lastPeerPing=Date.now(); return; }
 if(p.type==='ring'){
 ctrace('ring-in','sdp='+(p.sdp?'yes':'no')+' kind='+p.kind+' cid='+String(p.callId||'').slice(0,8)+' my='+String(callId||'').slice(0,8)+' state='+callState);
 if(!p.callId) return;
-if(deadCalls[p.callId] && (Date.now()-deadCalls[p.callId])<600000) { ctrace('ring-dead',String(p.callId).slice(0,8)); return; }
+lastCallId=p.callId;
 if(callId&&p.callId===callId){
 callOffer=p.sdp||callOffer; callPeerInfo=p.info||callPeerInfo;
 if(callState==='incoming'){
