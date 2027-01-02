@@ -130,6 +130,47 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 .seg button.on{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;border-color:var(--green);box-shadow:0 6px 16px rgba(14,124,90,.25)}
 .seg svg{width:26px;height:26px;flex:0 0 26px}
 
+/* نبذة القرية */
+#view-about .sb-story{padding:0;overflow:hidden;border-radius:20px;box-shadow:0 5px 18px #164c3910}
+.sb-land{margin:0;position:relative;height:clamp(169px,45vw,213px);isolation:isolate}
+.sb-fields{width:100%;height:100%;display:block}
+.sb-logo{position:absolute;height:74%;width:auto;top:9%;left:50%;transform:translateX(-50%);mix-blend-mode:multiply}
+.sb-inner{padding:3px clamp(16px,5vw,36px) 18px}
+.sb-story h2{display:flex;align-items:center;justify-content:center;gap:12px;color:#09543e;font-size:clamp(20px,5vw,24px);line-height:1.65;margin:0 0 7px;font-weight:850}
+.sb-story h2:before,.sb-story h2:after{content:"";height:2px;width:32px;background:linear-gradient(to right,#bd9333,#f7eac9);border-radius:2px}
+.sb-story h2:after{transform:scaleX(-1)}
+.sb-inner .sb-intro{font-size:15px;color:#28463b;line-height:1.95;text-align:center;text-wrap:pretty;max-width:55ch;margin:auto}
+.sb-more{margin:15px auto 0}
+.sb-more summary{list-style:none;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:9px;min-height:46px;padding:9px;border-radius:13px;background:#e8f6f0;color:#075d44;font-weight:750;font-size:14px;line-height:1.65;user-select:none}
+.sb-more summary::-webkit-details-marker{display:none}
+.sb-more summary:hover{background:#dcf2e7}
+.sb-story :is(summary,a):focus-visible{outline:3px solid #b17f00;outline-offset:3px}
+.sb-more .sb-fold,.sb-more[open] .sb-read{display:none}
+.sb-more[open] .sb-fold{display:inline}
+.sb-more[open] .sb-arrow{transform:rotate(180deg)}
+.sb-history{padding-top:18px}
+.sb-events{list-style:none;padding:0;margin:0}
+.sb-events li{position:relative;padding:0 23px 17px 0}
+.sb-events li:before{content:"";position:absolute;right:5px;top:15px;bottom:-15px;border-right:1px solid #c9e0d3}
+.sb-events li:last-child:before{display:none}
+.sb-events li:after{content:"";position:absolute;top:8px;right:0;border:2px solid #fff;background:#b58528;box-shadow:0 0 0 1px #d1ab63;width:7px;height:7px;border-radius:50%}
+.sb-events h3{color:#0b654a;font-size:15px;margin:0 0 3px;line-height:1.75}
+
+.sb-atlas{display:block;margin:9px 0 0;overflow:hidden;border:1px solid #e6dfca;border-radius:12px;text-decoration:none;background:#fbf8ef}
+.sb-window{display:block;position:relative;aspect-ratio:2.75;overflow:hidden}
+.sb-window img{width:130%;height:auto;position:absolute;top:50%;left:50%;transform:translate(-58%,-50%)}
+.sb-caption{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;color:#68502d;font-size:12px;gap:6px;font-weight:700}
+.sb-memory{margin:0!important;text-align:start}
+.sb-coda{color:var(--green2);font-size:15px;line-height:1.9;text-align:center;margin:15px auto;padding:13px 10px;background:#f3f9f5;border-radius:12px;font-weight:800}
+.sb-references{display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px;line-height:2.2;font-size:12px}
+.sb-references a{color:var(--green2);text-underline-offset:4px}
+@media(min-width:600px){.sb-inner .sb-intro{font-size:16px}.sb-land{height:224px}.sb-more:not([open]){max-width:275px}.sb-events p{font-size:15px!important}}
+.sb-land::after{content:"";position:absolute;height:91%;aspect-ratio:0.84;top:4%;left:50%;transform:translateX(-50%);border-radius:50% 50% 42% 42%;background:#fff;box-shadow:0 2px 12px #28664e14,0 0 0 4px #ffffff8c;z-index:1}
+.sb-logo{z-index:2;mix-blend-mode:multiply;top:10%}
+.sb-window img{width:210%;transform:translate(-61%,-49%)}
+.sb-window{aspect-ratio:2.35}
+.sb-window::after{content:"";position:absolute;top:50%;left:51.5%;width:28%;height:22%;border:2px solid #9c3b22;border-radius:50%;transform:translate(-50%,-50%) rotate(-3deg);box-shadow:0 0 0 1px #fffb}
+.sb-story .sb-events p,.sb-story .sb-memory{font-size:14px;line-height:1.95;text-wrap:pretty}
 </style>
 </head>
 <body>
@@ -206,9 +247,84 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
   </section>
 
   <section id="view-about" hidden>
-    <div class="card" style="text-align:center">
-      <img src="logo-full.png?v=2" alt="شبرا البهو" style="width:200px;max-width:70%;height:auto;margin:6px auto 10px;display:block">
-    </div>
+    <article class="card sb-story" lang="ar" aria-labelledby="sb-heading">
+      <div class="sb-land">
+        <svg viewBox="0 0 420 196" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true" focusable="false" class="sb-fields">
+<defs>
+ <linearGradient id="sbSky" x2="0" y2="1"><stop stop-color="#eef9f6"/><stop offset=".56" stop-color="#fffdf3"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <linearGradient id="sbRiver" x2="0.2" y2="1"><stop stop-color="#8bd2d1"/><stop offset="1" stop-color="#d8f3ef"/></linearGradient>
+ <linearGradient id="sbGrass" x2="0.4" y2="1"><stop stop-color="#87b962"/><stop offset="1" stop-color="#288667"/></linearGradient>
+ <g id="sbPalm">
+  <path d="M-3 2Q3-32 0-61Q6-26 2 3Z" fill="#997548"/>
+  <path d="M0-58Q-19-75-30-60Q-17-65 0-55Q-23-63-26-41Q-20-52-11-51L-9-54L-9-51L1-57Q-15-52-10-35Q-5-53 1-54Q9-46 11-39Q15-54 4-57Q23-54 29-46Q25-61 3-59Q16-67 29-63Q19-74 3-63Q3-70 10-79Q-2-77-1-63Q-8-79-20-76Q-5-67 0-58" fill="currentColor"/>
+ </g>
+ <g id="sbHome"><path fill="#ffedc6" d="M0 0h23v20H0z"/><path fill="#dfb678" d="M23 0h8v20h-8z"/><path d="M-1 0H32M2-2H31" stroke="#c08d59" stroke-width="1.6"/><path d="M4 6h4v5H4zm9 1h5v13h-5z" fill="#5b8777"/></g>
+</defs>
+<path fill="url(#sbSky)" d="M0 0h420v196H0z"/>
+<circle fill="#ffdf88" cx="336" cy="93" r="30"/>
+<g fill="white" opacity=".9"><path d="M273 89q11-8 20-6 11-12 23-1 16-1 30 7zM0 55q20-14 37-10 18-18 35-3 12-4 35 13zM360 36q17-10 25-6 13-12 26-4l9-1v11z"/></g>
+<path d="M84 71q6-2 9 3 1-5 7-6m8-11q4-1 7 3 2-4 6-5m172-6q6-2 10 3 2-6 8-6m-37 19q5-1 8 3 0-5 6-6" stroke="#639688" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+<g fill="#c1dac0"><path d="M0 127v-21h19v7h27v-13h10v7h7v7h15v-7h14v10h18v-6h18v9h23v-4h14v15H0m254 1v-14h23v-5h7v-2h16v-12h11v9h13v7h5v-9h12v-3h9v9h10v-11h36v-4h24v42z"/></g>
+<path fill="#9cc28b" d="M0 109Q58 103 126 120T257 122Q342 103 420 109V143H0Z"/>
+<use href="#sbPalm" transform="translate(99 123) scale(.49)" color="#75a675"/>
+<use href="#sbPalm" transform="translate(349 120) scale(.55)" color="#689e6b"/>
+<use href="#sbHome" transform="translate(58 108) scale(.89)"/>
+<use href="#sbHome" transform="translate(28 101) scale(1.24)"/>
+<use href="#sbHome" transform="translate(296 110) scale(.72)"/>
+<use href="#sbHome" transform="translate(317 104) scale(1)"/>
+<use href="#sbHome" transform="translate(356 96) scale(1.3)"/>
+<use href="#sbPalm" transform="translate(384 129) scale(1.02)" color="#12684f"/>
+<use href="#sbPalm" transform="translate(409 130) scale(.78)" color="#2f8a5b"/>
+<use href="#sbPalm" transform="translate(27 128) scale(1.06)" color="#12684f"/>
+<use href="#sbPalm" transform="translate(65 125) scale(.7)" color="#28875c"/>
+<path fill="#86b354" d="M0 122Q110 113 187 128Q342 109 420 122V196H0Z"/>
+<path fill="#eac95b" d="M0 131Q139 116 254 132L100 146L0 144ZM270 130Q350 117 420 130V143Z"/>
+<path fill="#bed473" d="M0 128Q100 128 199 146L0 173ZM269 140Q329 128 420 133V170Z"/>
+<path fill="url(#sbGrass)" d="M0 138Q75 133 247 157Q325 127 420 149V196H0Z"/>
+<path fill="#1c8263" d="M0 141Q74 148 120 165L0 159ZM0 169Q65 166 96 179L0 188ZM420 146Q356 144 306 161L420 159Z"/>
+<path fill="#f7eeac" d="M64 134Q138 140 175 158L159 162Q135 147 64 134M420 136Q332 133 255 165L280 162Q338 140 420 136"/>
+<path d="M252 124Q421 133 293 149C80 167 410 147 435 186L430 203H-1Q42 167 145 162C347 148 394 135 252 124" fill="url(#sbRiver)"/>
+<path d="M32 182Q107 172 196 174T370 177M277 150l27-3m-171 21 47-1m106 19 36 1m-232 1 32-1" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2" opacity=".76"/>
+<path fill="#fff" d="M0 171Q102 202 207 182Q336 161 420 180V197H0Z"/>
+</svg>
+
+        <img class="sb-logo" src="logo-village.webp" alt="شبرا البهو" width="323" height="450">
+      </div>
+      <div class="sb-inner">
+        <h2 id="sb-heading">عن القرية</h2>
+        <p class="sb-intro">بين الحقول والترع في قلب دلتا النيل، تقع قرية شُبرا البهو بمركز أجا في محافظة الدقهلية. يمتدّ تاريخها المدوّن لأكثر من سبعة قرون، وارتبطت حياة أهلها بالأرض والزراعة جيلًا بعد جيل.</p>
+        <details class="sb-more">
+          <summary>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+            <span class="sb-read">اكتشف تاريخ القرية</span><span class="sb-fold">إخفاء التفاصيل</span>
+            <svg class="sb-arrow" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+          </summary>
+          <div class="sb-history">
+            <ol class="sb-events">
+              <li><h3>١٣١٥م · شُبرى البهو</h3>
+                <p>ورد اسم القرية بصيغة «شبرى البهو» ضمن قرى الروك الناصري، وهو مسح للأراضي بدأ في عهد السلطان الناصر محمد بن قلاوون. ونقل ابن الجيعان اسمها في كتابه «التحفة السنية بأسماء البلاد المصرية».</p>
+              </li>
+              <li><h3>القرن التاسع عشر · بيوت الطوب اللَّبِن</h3>
+                <p>وصف علي مبارك القرية في «الخطط التوفيقية الجديدة». كانت قريبة من ترعة أم سلمة، وفيها جامع، وأغلب بيوتها من الطوب اللَّبِن. وكانت الفلاحة من سبل الرزق لأهلها.</p>
+              </li>
+              <li><h3>١٩٤١م · القرية على الخريطة</h3>
+                <p>يظهر اسم شبرا البهو إلى الشمال من البهو فريك، بالقرب من قرموط البهو، في هذه الخريطة التاريخية للدلتا.</p>
+                <a class="sb-atlas" href="https://commons.wikimedia.org/wiki/File%3AMap_by_the_US_Army_Map_Service_-_Tanta_-_egypt_-_txu-pclmaps-oclc-6559596-tanta.jpg" target="_blank" rel="noopener noreferrer">
+                 <span class="sb-window"><img loading="lazy" width="1200" height="730" src="map-1941.webp" alt="اسم القرية على خريطة الدلتا مكتوب بالإنجليزية Shubra el Bahw، إلى الشرق من أجا"></span>
+                 <span class="sb-caption">عرض خريطة ١٩٤١ على ويكيميديا <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12 4 4m0 7V4h7"/></svg></span>
+                </a>
+              </li>
+              <li><h3>٢٠٠٦م · تعداد السكان</h3>
+                <p>بلغ عدد سكان شبرا البهو ٢٬٩٠٦ نسمة وفقًا لتعداد ذلك العام.</p>
+              </li>
+            </ol>
+            <p class="sb-memory">وفي حارات القرية وبيوتها، وبين الحقول على ضفاف الترع، تتناقل الأجيال حكايات أهل البلد وذكرياتهم.</p>
+            <blockquote class="sb-coda">شُبرا البهو… قرية صغيرة على خريطة مصر، كبيرة بتاريخها وأهلها.</blockquote>
+            <div class="sb-references"><strong>المصادر</strong><a href="https://ar.wikisource.org/wiki/%D8%B5%D9%81%D8%AD%D8%A9%3A%D8%A7%D9%84%D8%AA%D8%AD%D9%81%D8%A9_%D8%A7%D9%84%D8%B3%D9%86%D9%8A%D8%A9_%D8%A8%D8%A3%D8%B3%D9%85%D8%A7%D8%A1_%D8%A7%D9%84%D8%A8%D9%84%D8%A7%D8%AF_%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A%D8%A9.pdf/54" rel="noopener noreferrer" target="_blank">التحفة السنية</a><a href="https://turath.io/book/1468?page=3411" rel="noopener noreferrer" target="_blank">الخطط التوفيقية</a><a href="https://3rabica.org/%D8%B4%D8%A8%D8%B1%D8%A7_%D8%A7%D9%84%D8%A8%D9%87%D9%88" rel="noopener noreferrer" target="_blank">بيانات القرية</a></div>
+          </div>
+        </details>
+      </div>
+    </article>
     <div class="card">
       <h3>عن التطبيق</h3>
       <p>تطبيق شبرا البهو بيجمع أخبار القرية وتنبيهاتها وأرقامها المهمة في مكان واحد، وبيربطك بجروب القرية على فيسبوك. التطبيق مستقل تمامًا، ومش تابع لأي جهة.</p>
@@ -332,6 +448,10 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   ['home','services','group','about'].forEach(n=>{ el('view-'+n).hidden = (n!==v); });
   window.scrollTo(0,0);
 });
+// رابط مباشر للنبذة، ومعاينة محلية عند فتح الملف من الجهاز
+if (location.hash === '#about' || location.protocol === 'file:') {
+  document.querySelector('#nav [data-v="about"]').click();
+}
 el('fbBtn').href=FB_GROUP;
 
 el('notifyBtn').onclick=async function(){
