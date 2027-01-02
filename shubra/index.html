@@ -198,6 +198,20 @@ html[data-fs="lg"] body{zoom:1.1}
 html[data-fs="xl"] body{zoom:1.2}
 .gear{border:0;background:rgba(255,255,255,.16);color:#fff;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;cursor:pointer;flex:0 0 38px;margin-inline-start:auto}
 .gear svg{width:22px;height:22px}
+.gear+.gear{margin-inline-start:8px}
+.gear.bell{position:relative}
+.gear .dot{position:absolute;top:-5px;inset-inline-end:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#E23B2E;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid rgba(255,255,255,.92)}
+.nlist{max-height:58vh;overflow:auto;margin-top:4px}
+.nrow{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 2px;text-align:start;font-family:inherit;color:inherit;cursor:pointer}
+.nrow:last-child{border-bottom:0}
+.nrow .ic{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:#EEF3F0}
+.nrow.urgent .ic{background:#FDE7E4}
+.nrow .t{display:block;font-size:13.5px;font-weight:800;line-height:1.45}
+.nrow .m{display:block;font-size:11.5px;color:#6B7C74;margin-top:2px;font-weight:700}
+.nrow.unread .t{color:var(--green)}
+.nrow .ndot{flex:0 0 9px;height:9px;border-radius:50%;background:#E23B2E}
+html[data-theme="dark"] .nrow .ic{background:#1C2F28}
+html[data-theme="dark"] .nrow.urgent .ic{background:#3A1F1B}
 .ticker{display:flex;align-items:center;gap:8px;margin-top:11px;background:rgba(255,255,255,.15);border-radius:12px;padding:7px 10px;overflow:hidden}
 .ticker[hidden]{display:none!important}
 .ticker .lbl{background:#fff;color:var(--green2);font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:999px;flex:0 0 auto}
@@ -258,6 +272,7 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <h1>شبرا البهو</h1>
       <p>مركز أجا · محافظة الدقهلية</p>
     </div>
+    <button class="gear bell" id="bellBtn" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span class="dot" id="bellDot" hidden>0</span></button>
     <button class="gear" id="setBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="tabs" id="tabs">
@@ -450,6 +465,36 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
 
 </main>
 
+<div id="logSheet" class="sheet-wrap" hidden>
+  <div class="sheet-mask" id="logMask"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="الإشعارات">
+    <div class="sheet-head"><h3>الإشعارات</h3><button class="x" id="logClose" aria-label="إغلاق">×</button></div>
+    <div class="nlist" id="nList"></div>
+  </div>
+</div>
+<div id="notifSheet" class="sheet-wrap" hidden style="z-index:66">
+  <div class="sheet-mask" id="nfMask"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="أنواع الإشعارات">
+    <div class="sheet-head"><h3>أنواع الإشعارات</h3><button class="x" id="nfClose" aria-label="إغلاق">×</button></div>
+    <div class="settings-row">
+      <div><div class="lbl2">🚨 عاجل</div><div class="sub">شغال دايمًا، مينفعش يتقفل</div></div>
+      <button class="switch on" disabled aria-label="عاجل"></button>
+    </div>
+    <div class="settings-row">
+      <div><div class="lbl2">⚠️ تنبيهات</div><div class="sub">ميه وكهربا وغاز وتعليمات</div></div>
+      <button class="switch" data-nf="alert" aria-label="تنبيهات"></button>
+    </div>
+    <div class="settings-row">
+      <div><div class="lbl2">📰 أخبار</div><div class="sub">أخبار البلد وأجا</div></div>
+      <button class="switch" data-nf="news" aria-label="أخبار"></button>
+    </div>
+    <div class="settings-row">
+      <div><div class="lbl2">🎉 مناسبات</div><div class="sub">أفراح وخطوبات وتعازي</div></div>
+      <button class="switch" data-nf="event" aria-label="مناسبات"></button>
+    </div>
+    <div class="hint" style="margin-top:12px">ده بيتحكم في اللي يظهر في سجل الإشعارات جوه التطبيق. صوت إشعارات الموبايل نفسه من إعدادات الجهاز.</div>
+  </div>
+</div>
 <div id="setSheet" class="sheet-wrap" hidden>
   <div class="sheet-mask" id="setMask"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="الإعدادات">
@@ -465,6 +510,10 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
     <div class="settings-row">
       <div><div class="lbl2">المؤثرات الصوتية</div><div class="sub">صوت عند الضغط على الأيقونات</div></div>
       <button class="switch" id="swSound" aria-label="المؤثرات الصوتية"></button>
+    </div>
+    <div class="settings-row">
+      <div><div class="lbl2">الإشعارات</div><div class="sub">أنواع الإشعارات وسجلها</div></div>
+      <button class="btn btn-ghost" id="nfBtn" style="margin:0;padding:8px 14px;font-size:13px;width:auto">تعديل</button>
     </div>
     <div class="hint" style="margin-top:12px">الإعدادات بتتحفظ على الجهاز ده.</div>
   </div>
@@ -840,6 +889,72 @@ el('swTheme').onclick=function(){ SET.theme=(SET.theme==='dark'?'light':'dark');
 el('swSound').onclick=function(){ SET.snd=!SET.snd; saveSet(); applySet(); if(SET.snd) tick('tap'); };
 document.querySelectorAll('.fsbtns button').forEach(function(b){ b.onclick=function(){ SET.fs=b.dataset.fs; saveSet(); applySet(); }; });
 
+/* ===== الإشعارات: الأنواع + السجل ===== */
+SET.nf={news:true,alert:true,event:true};
+try{
+  const _n=JSON.parse(localStorage.getItem('vb_nf')||'{}');
+  if(_n&&typeof _n==='object'){ ['news','alert','event'].forEach(function(k){ if(_n[k]===false) SET.nf[k]=false; }); }
+}catch(e){}
+function saveNf(){ try{ localStorage.setItem('vb_nf',JSON.stringify(SET.nf)); }catch(e){} }
+function notifPosts(){
+  return posts.filter(function(p){ return p.kind==='urgent' || SET.nf[p.kind]!==false; })
+    .slice().sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+}
+function seenTs(){ try{ const v=localStorage.getItem('vb_seen'); return v?new Date(v).getTime():0; }catch(e){ return 0; } }
+function renderBell(){
+  const d=el('bellDot'); if(!d) return;
+  const t=seenTs();
+  const n=notifPosts().filter(function(p){ return new Date(p.created_at).getTime()>t; }).length;
+  d.textContent = n>9?'9+':String(n);
+  d.hidden = n===0;
+}
+function renderLog(){
+  const box=el('nList'); if(!box) return;
+  const list=notifPosts(), t=seenTs();
+  if(!list.length){ box.innerHTML='<div style="text-align:center;padding:24px 8px;color:#6B7C74">مفيش إشعارات لحد دلوقتي.</div>'; return; }
+  box.innerHTML=list.slice(0,40).map(function(p){
+    const k=KIND[p.kind]||KIND.news;
+    const ic=p.kind==='urgent'?'🚨':p.kind==='alert'?'⚠️':p.kind==='event'?'🎉':'📰';
+    const un=new Date(p.created_at).getTime()>t;
+    return '<button class="nrow'+(p.kind==='urgent'?' urgent':'')+(un?' unread':'')+'" data-nid="'+esc(p.id)+'">'
+      +'<span class="ic">'+ic+'</span>'
+      +'<span style="flex:1"><span class="t">'+esc(p.title||k[0])+'</span><span class="m">'+k[0]+' · '+when(p.created_at)+'</span></span>'
+      +(un?'<span class="ndot"></span>':'')
+      +'</button>';
+  }).join('');
+  box.querySelectorAll('[data-nid]').forEach(function(b){ b.onclick=function(){ goToPost(b.dataset.nid); }; });
+}
+function goToPost(id){
+  el('logSheet').hidden=true; document.body.style.overflow='';
+  if(currentView!=='home'){ const nb=document.querySelector('#nav button[data-v="home"]'); if(nb) nb.click(); }
+  if(homeSec!=='village'){ const sb=document.querySelector('#segHome button[data-s="village"]'); if(sb) sb.click(); }
+  filter='all'; q=''; favOnly=false;
+  const qi=el('q'); if(qi) qi.value='';
+  const fb=el('favBtn'); if(fb) fb.classList.remove('on');
+  document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on',x.dataset.f==='all'); });
+  render(); renderTicker();
+  const card=el('p-'+id);
+  if(card){ setTimeout(function(){ card.scrollIntoView({block:'center'}); card.classList.add('post-hl'); setTimeout(function(){ card.classList.remove('post-hl'); },2600); },80); }
+  else toast('الخبر ده مش موجود أو اتمسح');
+}
+function renderNf(){ document.querySelectorAll('#notifSheet [data-nf]').forEach(function(b){ b.classList.toggle('on',SET.nf[b.dataset.nf]!==false); }); }
+document.querySelectorAll('#notifSheet [data-nf]').forEach(function(b){
+  b.onclick=function(){ const k=b.dataset.nf; SET.nf[k]=(SET.nf[k]===false); saveNf(); renderNf(); renderBell(); renderLog(); tick('tap'); };
+});
+if(el('bellBtn')) el('bellBtn').onclick=function(){
+  renderLog();
+  el('logSheet').hidden=false; document.body.style.overflow='hidden';
+  try{ localStorage.setItem('vb_seen',new Date().toISOString()); }catch(e){}
+  setTimeout(renderBell,400);
+};
+if(el('logClose')) el('logClose').onclick=function(){ el('logSheet').hidden=true; document.body.style.overflow=''; };
+if(el('logMask')) el('logMask').onclick=el('logClose').onclick;
+if(el('nfBtn')) el('nfBtn').onclick=function(){ renderNf(); el('notifSheet').hidden=false; };
+if(el('nfClose')) el('nfClose').onclick=function(){ el('notifSheet').hidden=true; };
+if(el('nfMask')) el('nfMask').onclick=el('nfClose').onclick;
+renderNf();
+
+
 /* ===== صورة القرية البانورامية (بتظهر لو الملف موجود) ===== */
 (function loadHero(){
   const w=el('heroWrap'), i=el('heroImg');
@@ -856,9 +971,10 @@ function renderTicker(){
   const show = (typeof currentView==='undefined' || currentView==='home') && homeSec==='village';
   const urgent=posts.filter(p=>p.kind==='urgent'||p.kind==='alert').sort((a,b)=>(a.kind==='urgent'?0:1)-(b.kind==='urgent'?0:1));
   const arr=(urgent.length?urgent:posts).slice(0,3).map(p=>p.title).filter(Boolean);
-  if(!show || !arr.length){ t.hidden=true; return; }
+  if(!show || !arr.length){ t.hidden=true; renderBell(); return; }
   tx.textContent=arr.join('   •   ');
   t.hidden=false;
+  renderBell();
 }
 /* ===== إظهار/إخفاء تصنيفات الأخبار حسب الصفحة ===== */
 let currentView='home';
