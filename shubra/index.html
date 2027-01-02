@@ -85,7 +85,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0 6px}
 .sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
 .sheet-wrap[hidden]{display:none!important}
 .sheet-mask{position:absolute;inset:0;background:rgba(16,35,28,.45);backdrop-filter:blur(2px)}
-.sheet{position:relative;width:100%;max-width:520px;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(16,35,28,.25);animation:up .22s ease-out}
+.sheet{position:relative;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(16,35,28,.25);animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sheet-head h3{margin:0;font-size:16px;font-weight:900}
@@ -101,6 +101,13 @@ textarea.fld{resize:vertical;min-height:88px;line-height:1.6}
 .err{color:var(--alert);font-size:12.5px;font-weight:800;margin-top:8px;min-height:16px}
 .hint{color:var(--muted);font-size:13px;margin:2px 0 4px}
 .sheet .btn{margin-top:12px}
+.admnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.admnav button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border:1px solid var(--line);border-radius:16px;background:#F8FAF9;font-family:inherit;font-size:13.5px;font-weight:900;color:var(--ink);cursor:pointer;line-height:1.3}
+.admnav button span{font-size:24px;line-height:1}
+.admnav button.wide{grid-column:1 / -1;flex-direction:row;justify-content:center;gap:10px;padding:14px}
+html[data-theme="dark"] .admnav button{background:#0E1B17;border-color:#233830;color:#E8F1EC}
+.admback{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--green);font-family:inherit;font-size:13px;font-weight:900;padding:4px 0;cursor:pointer;margin-bottom:4px}
+.admview[hidden]{display:none!important}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#10231C;color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:800;z-index:70;box-shadow:0 8px 24px rgba(16,35,28,.3)}
 
 
@@ -597,6 +604,19 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
     </div>
 
     <div id="adminStep2" hidden>
+      <div id="admHome">
+        <p class="hint" style="margin:2px 0 10px">اختار عايز تنشر إيه:</p>
+        <div class="admnav">
+          <button data-adm="post"><span>📰</span>خبر أو تنبيه</button>
+          <button data-adm="dir"><span>📞</span>دليل الخدمات</button>
+          <button data-adm="items"><span>🛒</span>سوق ومفقودات ووظائف</button>
+          <button data-adm="subs"><span>📥</span>طلبات الأهالي</button>
+          <button data-adm="posts" class="wide"><span>🗂️</span>المنشورات الحالية</button>
+        </div>
+        <button class="btn btn-ghost" id="adminOut2">خروج من الإدارة</button>
+      </div>
+      <div id="admPost" class="admview" hidden>
+      <button class="admback" data-back="1">‹ رجوع</button>
       <div class="chips" id="adminKinds">
         <button class="chip on" data-k="news">خبر</button>
         <button class="chip" data-k="alert">تنبيه</button>
@@ -614,8 +634,9 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
       <div class="err" id="adminErr2"></div>
       <button class="btn btn-green" id="adminPublish">نشر</button>
       <button class="btn btn-ghost" id="adminCancelEdit" hidden>إلغاء التعديل</button>
-      <button class="btn btn-ghost" id="adminOut">خروج من الإدارة</button>
-      <div class="adm-list">
+      </div>
+      <div id="admDir" class="admview" hidden>
+        <button class="admback" data-back="1">‹ رجوع</button>
         <div class="section-title">دليل الخدمات</div>
         <div class="chips wrap" id="dirKinds">
           <button class="chip on" data-c="doctor">طبيب</button>
@@ -631,7 +652,8 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
         <div class="err" id="dirErr"></div>
         <div id="dirAdminList"></div>
       </div>
-      <div class="adm-list">
+      <div id="admItems" class="admview" hidden>
+        <button class="admback" data-back="1">‹ رجوع</button>
         <div class="section-title">السوق والمفقودات والوظائف</div>
         <div class="chips wrap" id="itKinds">
           <button class="chip on" data-c="market">سوق</button>
@@ -650,12 +672,14 @@ html[data-theme="dark"] .card.urgent h3{color:#FF8B7A}
         <div class="err" id="itErr"></div>
         <div id="itAdminList"></div>
       </div>
-      <div class="adm-list">
+      <div id="admSubs" class="admview" hidden>
+        <button class="admback" data-back="1">‹ رجوع</button>
         <div class="section-title">طلبات الأهالي</div>
         <button class="btn btn-ghost" id="admSubsLoad">تحديث الطلبات</button>
-        <div id="admSubs"></div>
+        <div id="admSubsBox"></div>
       </div>
-      <div class="adm-list">
+      <div id="admPosts" class="admview" hidden>
+        <button class="admback" data-back="1">‹ رجوع</button>
         <div class="section-title">المنشورات الحالية</div>
         <div id="adminList"></div>
       </div>
@@ -989,7 +1013,7 @@ async function adminCheck(){
   try{
     const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_admin_check',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:c})});
     const ok=await r.json();
-    if(ok===true){ adminCode=c; try{sessionStorage.setItem('vb_admin',c);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; renderAdminList(); }
+    if(ok===true){ adminCode=c; try{sessionStorage.setItem('vb_admin',c);}catch(e){} el('adminErr1').textContent=''; el('adminStep1').hidden=true; el('adminStep2').hidden=false; admGo('home'); renderAdminList(); }
     else { el('adminErr1').textContent='الكود غلط.'; }
   }catch(e){ el('adminErr1').textContent='مش قادر أتحقق دلوقتي. جرّب تاني.'; }
   b.disabled=false; b.textContent='دخول';
@@ -1029,6 +1053,7 @@ function startEdit(id){
   el('adminPublish').textContent='حفظ التعديل';
   el('adminCancelEdit').hidden=false;
   el('adminErr2').textContent='';
+  admGo('post');
   try{ el('adminTitle').scrollIntoView({block:'center'}); }catch(e){}
 }
 let adminImages=[];
@@ -1119,14 +1144,35 @@ function setHomeSec(v){
 }
 document.querySelectorAll('#segHome button').forEach(b=>b.onclick=()=>setHomeSec(b.dataset.s));
 
+/* ===== تنقل لوحة الإدارة (شاشة لكل قسم) ===== */
+function admGo(view){
+  const home=el('admHome');
+  if(home) home.hidden = (view!=='home');
+  ['admPost','admDir','admItems','admSubs','admPosts'].forEach(function(id){
+    const v=el(id); if(v) v.hidden = (id!=='adm'+view.charAt(0).toUpperCase()+view.slice(1));
+  });
+  const sheet=document.querySelector('#adminSheet .sheet'); if(sheet) sheet.scrollTop=0;
+  if(view==='subs') loadSubs();
+  if(view==='dir' && typeof renderDirAdmin==='function') renderDirAdmin();
+  if(view==='items' && typeof renderItemsAdmin==='function') renderItemsAdmin();
+  if(view==='posts') renderAdminList();
+}
+document.querySelectorAll('#admHome [data-adm]').forEach(function(b){
+  b.onclick=function(){ admGo(b.dataset.adm); };
+});
+document.querySelectorAll('#adminSheet [data-back]').forEach(function(b){
+  b.onclick=function(){ admGo('home'); };
+});
+
 /* ===== ربط أزرار لوحة الإدارة ===== */
-el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); renderDirAdmin(); renderItemsAdmin(); };
+el('adminBtn').onclick=function(){ adminOpen(); renderAdminList(); renderDirAdmin(); renderItemsAdmin(); if(el('adminStep2') && !el('adminStep2').hidden) admGo('home'); };
 el('adminClose').onclick=adminClose;
 el('adminMask').onclick=adminClose;
 el('adminGo').onclick=adminCheck;
 el('adminPublish').onclick=adminPublish;
 el('adminCancelEdit').onclick=cancelEdit;
 el('adminOut').onclick=function(){ adminCode=''; try{sessionStorage.removeItem('vb_admin');}catch(e){} adminClose(); };
+if(el('adminOut2')) el('adminOut2').onclick=el('adminOut').onclick;
 el('adminCode').addEventListener('keydown',function(e){ if(e.key==='Enter') adminCheck(); });
 document.querySelectorAll('#adminKinds .chip').forEach(function(c){ c.onclick=function(){ adminKind=c.dataset.k; document.querySelectorAll('#adminKinds .chip').forEach(function(x){ x.classList.toggle('on',x===c); }); }; });
 
@@ -1719,7 +1765,7 @@ if(el('subSend')) el('subSend').onclick=subSendFn;
 
 /* ===== الإدارة: مراجعة طلبات الأهالي ===== */
 async function loadSubs(){
-  const box=el('admSubs'); if(!box) return;
+  const box=el('admSubsBox'); if(!box) return;
   box.innerHTML='<p class="hint">بنجيب الطلبات…</p>';
   try{
     const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vb_subs_list',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_code:adminCode})});
